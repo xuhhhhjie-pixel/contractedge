@@ -10,6 +10,8 @@ from dataclasses import asdict, dataclass, fields, replace
 
 SWITCHES = ('graph', 'linkers', 'closure', 'probes', 'checkpoint', 'attribution', 'stop_rule')
 BEHAVIOR_SWITCHES = ('behavior_requirements', 'behavior_feedback', 'behavior_impact')
+M2_SUMMARIZERS = ('off', '8B', '12B', 'flash')
+M2_DEFAULTS = {'m2_retrieval': False, 'm2_summarizer': 'off', 'm2_checks': False, 'm2_dedupe': False}
 
 
 @dataclass(frozen=True)
@@ -57,8 +59,19 @@ class Variant:
     behavior_driver_abandon_fraction: float = 0.65  # no calibrated driver by then: stop the examples
     # Calibration builds the original copy cold (KEDA-7777: about 9 minutes); capped by the remaining time.
     behavior_calibration_timeout: int = 900
+    # M2 (draft skeleton, 2026-11-30): local retrieval, summarizer role, compiled checks, repeated-read dedupe.
+    # All off by default; when every M2 switch abstains, serialization and model-visible content are byte-identical
+    # to the baseline (tests/graph_repair/test_m2_noop.py).
+    m2_retrieval: bool = False
+    m2_summarizer: str = 'off'                 # 'off' | '8B' | '12B' | 'flash'
+    m2_checks: bool = False
+    m2_dedupe: bool = False
 
     def __post_init__(self):
+        if self.m2_summarizer not in M2_SUMMARIZERS:
+            raise ValueError(f'm2_summarizer must be one of {M2_SUMMARIZERS}')
+        if self.m2_summarizer != 'off' and not self.m2_retrieval:
+            raise ValueError('m2_summarizer summarizes retrieved material; it needs m2_retrieval')
         if self.behavior_impact:
             raise ValueError('behavior_impact is not implemented in this version')
         if self.behavior_feedback and not self.behavior_requirements:
@@ -78,8 +91,13 @@ class Variant:
     def any_mechanism(self) -> bool:
         return any(getattr(self, name) for name in SWITCHES + BEHAVIOR_SWITCHES)
 
+    @property
+    def m2_active(self) -> bool:
+        return any(getattr(self, name) != M2_DEFAULTS[name] for name in M2_DEFAULTS)
+
     def to_json(self) -> dict:
-        return asdict(self)
+        # M2 fields at their defaults are omitted so frozen variant identities (dumps/hashes) stay unchanged.
+        return {k: v for k, v in asdict(self).items() if not (k in M2_DEFAULTS and v == M2_DEFAULTS[k])}
 
     @classmethod
     def from_json(cls, value: dict) -> 'Variant':

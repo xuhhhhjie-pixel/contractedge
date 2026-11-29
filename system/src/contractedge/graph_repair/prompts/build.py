@@ -111,4 +111,9 @@ def agent_config(live_yaml: str, variant) -> dict:
         template = cfg['instance_template']
         end = template.index(END)
         cfg['instance_template'] = template[:end] + behavior_section(variant) + template[end:]
+    if getattr(variant, 'm2_active', False):       # M2 abstaining: template untouched (byte-identical)
+        from contractedge.graph_repair import m2
+        template = cfg['instance_template']
+        end = template.index(END)
+        cfg['instance_template'] = template[:end] + m2.prompt_section(variant) + template[end:]
     return {'config': config, 'agent': cfg}
