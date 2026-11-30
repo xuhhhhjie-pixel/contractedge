@@ -1,5 +1,6 @@
 """Owned method-container lifecycle and explicit public-tool dispatch."""
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -37,6 +38,7 @@ class CommonEnvironment(DockerEnvironment):
         self.public_closure_confirmed = True
         self.tool_count = 0
         self.limits = None
+        self.checkpoints = {'base_tree': None, 'last_tree': None, 'count': 0, 'errors': 0}
         self.mounts = {
             '/testbed': (source, True),
             '/testbed/.git': (source / '.git', False),
@@ -103,6 +105,46 @@ class CommonEnvironment(DockerEnvironment):
         return {'system': system, 'node': node, 'release': release, 'version': version,
                 'machine': machine, 'processor': ''}, 'uname'
 
+    def _ckpt_git(self, *args, deadline, bind=True):
+        # A private repository under the run output; the workspace and its .git are only read.
+        env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
+        env.update(GIT_CONFIG_GLOBAL='/dev/null', GIT_CONFIG_NOSYSTEM='1', GIT_OPTIONAL_LOCKS='0')
+        if bind:
+            env.update(GIT_DIR=str(self.out / 'checkpoints.git'), GIT_WORK_TREE=str(self.source),
+                       GIT_INDEX_FILE=str(self.out / 'checkpoints.index'))
+        return subprocess.run(['git', '-c', 'core.hooksPath=/dev/null', *args], env=env, check=True,
+                              capture_output=True, timeout=min(60, remaining(deadline))).stdout
+
+    def checkpoint(self, after):
+        """Record the editable tree after a tool call; a changed tree also gets a patch against Broken."""
+        state = self.checkpoints
+        try:
+            deadline = self.final_deadline
+            if state['base_tree'] is None and not (self.out / 'checkpoints.git').exists():
+                repo = str(self.out / 'checkpoints.git')
+                self._ckpt_git('init', '-q', '--bare', repo, deadline=deadline, bind=False)
+                self._ckpt_git('--git-dir', repo, 'config', 'core.bare', 'false', deadline=deadline, bind=False)
+            self._ckpt_git('add', '-A', '--', '.', deadline=deadline)
+            tree = self._ckpt_git('write-tree', deadline=deadline).decode().strip()
+            if state['base_tree'] is None:
+                state['base_tree'] = state['last_tree'] = tree
+                return
+            if tree == state['last_tree']:
+                return
+            state['count'] += 1
+            folder = self.out / 'checkpoints'
+            folder.mkdir(exist_ok=True)
+            patch = folder / f"{state['count']:04d}.patch"
+            patch.write_bytes(self._ckpt_git('diff', '--binary', '--no-renames', state['base_tree'], tree,
+                                             deadline=deadline))
+            state['last_tree'] = tree
+            append_jsonl(folder / 'index.jsonl', {'n': state['count'], 'tree': tree, 'base_tree': state['base_tree'],
+                                                  'after_tool': after, 'patch': patch.name,
+                                                  'at_monotonic': time.monotonic()})
+        except Exception as exc:   # a record, never a reason to stop the run
+            state['errors'] += 1
+            append_jsonl(self.out / 'checkpoint_errors.jsonl', {'after_tool': after, 'error': f'{type(exc).__name__}: {exc}'})
+
     def start(self):
         end = self.action_deadline
         cpus = next(a for a in self.config.run_args if a.startswith('--cpus='))
@@ -135,6 +177,7 @@ class CommonEnvironment(DockerEnvironment):
         platform_info, probe = self.platform_info(end)
         self.limits['platform_probe'] = probe
         write_json(self.out / 'container_platform.json', platform_info)
+        self.checkpoint(0)
         self.accepting = True
         return platform_info
 
@@ -212,3 +255,4 @@ class CommonEnvironment(DockerEnvironment):
             raise ToolStop('Tool infrastructure or deadline failure') from exc
         finally:
             append_jsonl(self.out / 'tools.jsonl', {**record, 'end_monotonic': time.monotonic()})
+            self.checkpoint(self.tool_count)

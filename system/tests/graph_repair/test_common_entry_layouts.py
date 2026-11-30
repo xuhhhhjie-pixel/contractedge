@@ -151,3 +151,32 @@ def test_platform_probe_other_failures_still_fail(tmp_path):
     fake_daemon(env, python3=1)
     with pytest.raises(subprocess.CalledProcessError):
         env.start()
+
+
+def test_controller_checkpoints_record_versions_outside_the_workspace(tmp_path):
+    env = environment(tmp_path)
+    (env.source / 'chart').mkdir()
+    (env.source / 'chart' / 'values.yaml').write_text('a: 1\n')
+    git_before = sorted(p.name for p in (env.source / '.git').rglob('*'))
+    env.checkpoint(0)                                  # Broken baseline
+    env.checkpoint(1)                                  # unchanged: no version
+    (env.source / 'chart' / 'values.yaml').write_text('a: 2\n')
+    env.checkpoint(2)
+    (env.source / 'chart' / 'new.yaml').write_text('b: 1\n')
+    env.checkpoint(3)
+    rows = [json.loads(line) for line in (env.out / 'checkpoints' / 'index.jsonl').read_text().splitlines()]
+    assert [r['after_tool'] for r in rows] == [2, 3] and env.checkpoints['count'] == 2 and env.checkpoints['errors'] == 0
+    first = (env.out / 'checkpoints' / '0001.patch').read_text()
+    assert '-a: 1' in first and '+a: 2' in first and 'new.yaml' not in first
+    assert 'new.yaml' in (env.out / 'checkpoints' / '0002.patch').read_text()
+    assert sorted(p.name for p in (env.source / '.git').rglob('*')) == git_before
+
+
+def test_checkpoint_failure_is_recorded_not_raised(tmp_path, monkeypatch):
+    env = environment(tmp_path)
+
+    def broken(*args, deadline, bind=True):
+        raise subprocess.CalledProcessError(128, ['git'])
+    monkeypatch.setattr(env, '_ckpt_git', broken)
+    env.checkpoint(1)
+    assert env.checkpoints['errors'] == 1 and (env.out / 'checkpoint_errors.jsonl').exists()

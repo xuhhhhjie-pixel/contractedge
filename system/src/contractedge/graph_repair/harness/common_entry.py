@@ -285,6 +285,7 @@ def run(args):
                                         'elapsed_seconds': time.monotonic() - started,
                                         'local_accounting': model.money.summary() if model else None,
                                         'resource_limits': env.limits if env is not None else None,
+                                        'checkpoints': env.checkpoints if env is not None else None,
                                         'real_provider_called': False})
     return 0 if delivery['status'] in {'SEALED', 'EMPTY_PATCH'} else 2
 
