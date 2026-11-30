@@ -13,16 +13,20 @@ import time
 from types import SimpleNamespace
 
 import minisweagent
+import yaml
 from minisweagent.agents.default import AgentConfig
 
 from contractedge.dataset.benchmark import checked_public_file, editable_policy, file_sha, public_task
 from contractedge.execution.public import BenchmarkPublicRunner
 from contractedge.graph_repair import agent
-from contractedge.graph_repair.config import variant
+from contractedge.graph_repair.config import VARIANTS, variant
 from contractedge.graph_repair.prompts.build import agent_config
 from contractedge.graph_repair.state import write_json
 from contractedge.graph_repair.harness import common_model, common_runtime
 from contractedge.graph_repair.harness.common_runtime import remaining
+
+
+DEFAULT_VARIANT = 'live-equivalent'
 
 
 def tool_identity(root):
@@ -36,6 +40,32 @@ def tool_identity(root):
         if path.is_file():
             files[path.relative_to(root).as_posix()] = file_sha(path)
     return hashlib.sha256(json.dumps(files, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+def public_inputs(directory, manifest, task):
+    """Requirement text, execution inputs and how to re-check the prepared copy.
+
+    R3 v3.3 tasks name both files (`requirement_file`, `environment_file`); that path is unchanged.
+    R1 v4.2 tasks carry the requirement inline in the hash-checked task.yaml and name the execution
+    file in `execution_config`. Every file read is checked against the public manifest.
+    """
+    if 'requirement_file' in task or 'environment_file' in task:
+        requirement = checked_public_file(directory, manifest, task['requirement_file']).read_text()
+        inputs = json.loads(checked_public_file(directory, manifest, task['environment_file']).read_text())
+        return requirement, inputs, ('file', task['requirement_file'])
+    requirement, name = task.get('requirement'), task.get('execution_config')
+    if not isinstance(requirement, str) or not requirement.strip() or not isinstance(name, str):
+        raise ValueError('The public task names neither requirement/environment files nor an inline requirement with execution_config')
+    inputs = json.loads(checked_public_file(directory, manifest, name).read_text())
+    if not isinstance(inputs, dict):
+        raise ValueError('The public execution configuration must be an object')
+    return requirement, inputs, ('inline', 'task.yaml')
+
+
+def prepared_requirement(inputs_path, layout):
+    kind, name = layout
+    text = (inputs_path / name).read_text()
+    return text if kind == 'file' else (yaml.safe_load(text) or {}).get('requirement')
 
 
 def load_profile(path):
@@ -168,6 +198,8 @@ def run(args):
     if str(minisweagent.__version__) != '1.17.5':
         raise ValueError('The formal Live entry requires mini-swe-agent 1.17.5')
     profile = load_profile(args.profile)
+    # The default keeps the frozen Live-equivalent run; other registered variants are opt-in.
+    selected = variant(getattr(args, 'variant', DEFAULT_VARIANT))
     out, tools, public = args.out.resolve(), args.tools.resolve(strict=True), args.public.resolve(strict=True)
     if any(out.is_relative_to(root) for root in (tools, public, Path(__file__).resolve().parents[5])):
         raise ValueError('The output must be outside tools, data and the system worktree')
@@ -177,8 +209,7 @@ def run(args):
     row, directory, task, manifest = public_task(public, case['id'])
     if any(row[key] != case[key] for key in ('task_manifest_sha256', 'source_sha256')):
         raise ValueError('The public case differs from the frozen accepted identity')
-    requirement = checked_public_file(directory, manifest, task['requirement_file']).read_text()
-    inputs = json.loads(checked_public_file(directory, manifest, task['environment_file']).read_text())
+    requirement, inputs, layout = public_inputs(directory, manifest, task)
     policy = editable_policy(task, inputs)
     if not policy['allowed_paths']:
         raise ValueError('An explicit public edit allowlist is required')
@@ -196,7 +227,7 @@ def run(args):
         'started_monotonic': started, 'action_deadline_monotonic': action_end, 'final_deadline_monotonic': end,
         'usage_kind': 'SYNTHETIC_LOCAL', 'real_provider_usage': None,
         'real_billing': None, 'cache_attribution': None,
-        'variant': variant('live-equivalent').to_json(),
+        'variant': selected.to_json(),
     })
     workspace = out / 'candidate'
     runner = BenchmarkPublicRunner(public, tools, lock_root=out / 'public-lock',
@@ -215,9 +246,9 @@ def run(args):
                 or git(source, action_end, 'remote').strip()
                 or git(source, action_end, 'fsck', '--full', '--no-reflogs', '--unreachable').strip()):
             raise ValueError('Broken Git custody check failed')
-        if (inputs_path / task['requirement_file']).read_text() != requirement:
+        if prepared_requirement(inputs_path, layout) != requirement:
             raise ValueError('Prepared task differs from the verified public requirement')
-        active = variant('live-equivalent')
+        active = selected
         config = agent_config(args.live_yaml.read_text(), active)
         fields = {f.name for f in dataclasses.fields(AgentConfig)}
         settings = {k: v for k, v in config['agent'].items() if k in fields}
@@ -253,6 +284,8 @@ def run(args):
         write_json(out / 'result.json', {'run_status': run_status, 'detail': detail, 'delivery': delivery,
                                         'elapsed_seconds': time.monotonic() - started,
                                         'local_accounting': model.money.summary() if model else None,
+                                        'resource_limits': env.limits if env is not None else None,
+                                        'checkpoints': env.checkpoints if env is not None else None,
                                         'real_provider_called': False})
     return 0 if delivery['status'] in {'SEALED', 'EMPTY_PATCH'} else 2
 
@@ -262,6 +295,8 @@ def main(argv=None):
     for name in ('profile', 'public', 'tools', 'live-yaml', 'out'):
         parser.add_argument('--' + name, type=Path, required=True)
     parser.add_argument('--endpoint', required=True)
+    parser.add_argument('--variant', default=DEFAULT_VARIANT, choices=sorted(VARIANTS),
+                        help='registered method variant; default %(default)s (the frozen Live-equivalent run)')
     # The published setup and export commands invoke Git themselves.
     for key in list(os.environ):
         if key.startswith('GIT_'):
