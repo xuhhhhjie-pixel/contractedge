@@ -18,11 +18,14 @@ from minisweagent.agents.default import AgentConfig
 from contractedge.dataset.benchmark import checked_public_file, editable_policy, file_sha, public_task
 from contractedge.execution.public import BenchmarkPublicRunner
 from contractedge.graph_repair import agent
-from contractedge.graph_repair.config import variant
+from contractedge.graph_repair.config import VARIANTS, variant
 from contractedge.graph_repair.prompts.build import agent_config
 from contractedge.graph_repair.state import write_json
 from contractedge.graph_repair.harness import common_model, common_runtime
 from contractedge.graph_repair.harness.common_runtime import remaining
+
+
+DEFAULT_VARIANT = 'live-equivalent'
 
 
 def tool_identity(root):
@@ -168,6 +171,8 @@ def run(args):
     if str(minisweagent.__version__) != '1.17.5':
         raise ValueError('The formal Live entry requires mini-swe-agent 1.17.5')
     profile = load_profile(args.profile)
+    # The default keeps the frozen Live-equivalent run; other registered variants are opt-in.
+    selected = variant(getattr(args, 'variant', DEFAULT_VARIANT))
     out, tools, public = args.out.resolve(), args.tools.resolve(strict=True), args.public.resolve(strict=True)
     if any(out.is_relative_to(root) for root in (tools, public, Path(__file__).resolve().parents[5])):
         raise ValueError('The output must be outside tools, data and the system worktree')
@@ -196,7 +201,7 @@ def run(args):
         'started_monotonic': started, 'action_deadline_monotonic': action_end, 'final_deadline_monotonic': end,
         'usage_kind': 'SYNTHETIC_LOCAL', 'real_provider_usage': None,
         'real_billing': None, 'cache_attribution': None,
-        'variant': variant('live-equivalent').to_json(),
+        'variant': selected.to_json(),
     })
     workspace = out / 'candidate'
     runner = BenchmarkPublicRunner(public, tools, lock_root=out / 'public-lock',
@@ -217,7 +222,7 @@ def run(args):
             raise ValueError('Broken Git custody check failed')
         if (inputs_path / task['requirement_file']).read_text() != requirement:
             raise ValueError('Prepared task differs from the verified public requirement')
-        active = variant('live-equivalent')
+        active = selected
         config = agent_config(args.live_yaml.read_text(), active)
         fields = {f.name for f in dataclasses.fields(AgentConfig)}
         settings = {k: v for k, v in config['agent'].items() if k in fields}
@@ -262,6 +267,8 @@ def main(argv=None):
     for name in ('profile', 'public', 'tools', 'live-yaml', 'out'):
         parser.add_argument('--' + name, type=Path, required=True)
     parser.add_argument('--endpoint', required=True)
+    parser.add_argument('--variant', default=DEFAULT_VARIANT, choices=sorted(VARIANTS),
+                        help='registered method variant; default %(default)s (the frozen Live-equivalent run)')
     # The published setup and export commands invoke Git themselves.
     for key in list(os.environ):
         if key.startswith('GIT_'):
