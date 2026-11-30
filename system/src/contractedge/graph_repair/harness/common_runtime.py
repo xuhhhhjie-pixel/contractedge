@@ -36,6 +36,7 @@ class CommonEnvironment(DockerEnvironment):
         self.accepting = False
         self.public_closure_confirmed = True
         self.tool_count = 0
+        self.limits = None
         self.mounts = {
             '/testbed': (source, True),
             '/testbed/.git': (source / '.git', False),
@@ -79,8 +80,38 @@ class CommonEnvironment(DockerEnvironment):
             result.check_returncode()
         return result.stdout
 
+    def cpu_quota_supported(self, deadline):
+        """Whether the daemon can enforce --cpus (CFS quota). Unknown answers count as supported."""
+        reported = self.docker('info', '--format', '{{json .CPUCfsQuota}}', deadline=deadline).strip()
+        return reported != 'false'
+
+    def platform_info(self, deadline):
+        """platform.uname() from the method container; images without python3 use uname(1)."""
+        try:
+            return json.loads(self.docker(
+                'exec', self.container_id, 'python3', '-c',
+                'import json, platform; print(json.dumps(platform.uname()._asdict()))', deadline=deadline,
+            )), 'python3'
+        except subprocess.CalledProcessError as exc:
+            if exc.returncode not in (126, 127):
+                raise
+        fields = self.docker('exec', self.container_id, 'sh', '-c',
+                             'uname -s; uname -n; uname -r; uname -v; uname -m', deadline=deadline).splitlines()
+        if len(fields) != 5:
+            raise ValueError('The method container did not report its platform')
+        system, node, release, version, machine = fields
+        return {'system': system, 'node': node, 'release': release, 'version': version,
+                'machine': machine, 'processor': ''}, 'uname'
+
     def start(self):
         end = self.action_deadline
+        cpus = next(a for a in self.config.run_args if a.startswith('--cpus='))
+        self.limits = {'cpus_requested': cpus.split('=', 1)[1], 'cpus_enforced': True, 'degradation': None}
+        if not self.cpu_quota_supported(end):
+            # Recorded, never silent: the daemon cannot enforce a CPU quota, so the flag is omitted.
+            self.config.run_args = [a for a in self.config.run_args if a != cpus]
+            self.limits.update(cpus_enforced=False,
+                               degradation='Docker daemon reports CPUCfsQuota=false; --cpus omitted')
         self.container_id = self.docker(
             'create', '--name', self.name, '--label', 'contractedge.common=' + self.name,
             '-w', '/testbed', '--entrypoint=/bin/sleep', *self.config.run_args,
@@ -98,12 +129,11 @@ class CommonEnvironment(DockerEnvironment):
             raise ValueError('The method container does not match its frozen sandbox')
         write_json(self.out / 'container.json', {'id': self.container_id, 'image': inspected['Image'],
                                                 'mounts': mounts, 'network': host['NetworkMode'],
-                                                'readonly_root': host['ReadonlyRootfs']})
+                                                'readonly_root': host['ReadonlyRootfs'],
+                                                'nano_cpus': host.get('NanoCpus'), 'limits': self.limits})
         self.docker('start', self.container_id, deadline=end)
-        platform_info = json.loads(self.docker(
-            'exec', self.container_id, 'python3', '-c',
-            'import json, platform; print(json.dumps(platform.uname()._asdict()))', deadline=end,
-        ))
+        platform_info, probe = self.platform_info(end)
+        self.limits['platform_probe'] = probe
         write_json(self.out / 'container_platform.json', platform_info)
         self.accepting = True
         return platform_info

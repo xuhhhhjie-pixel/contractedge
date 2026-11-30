@@ -13,6 +13,7 @@ import time
 from types import SimpleNamespace
 
 import minisweagent
+import yaml
 from minisweagent.agents.default import AgentConfig
 
 from contractedge.dataset.benchmark import checked_public_file, editable_policy, file_sha, public_task
@@ -39,6 +40,32 @@ def tool_identity(root):
         if path.is_file():
             files[path.relative_to(root).as_posix()] = file_sha(path)
     return hashlib.sha256(json.dumps(files, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+def public_inputs(directory, manifest, task):
+    """Requirement text, execution inputs and how to re-check the prepared copy.
+
+    R3 v3.3 tasks name both files (`requirement_file`, `environment_file`); that path is unchanged.
+    R1 v4.2 tasks carry the requirement inline in the hash-checked task.yaml and name the execution
+    file in `execution_config`. Every file read is checked against the public manifest.
+    """
+    if 'requirement_file' in task or 'environment_file' in task:
+        requirement = checked_public_file(directory, manifest, task['requirement_file']).read_text()
+        inputs = json.loads(checked_public_file(directory, manifest, task['environment_file']).read_text())
+        return requirement, inputs, ('file', task['requirement_file'])
+    requirement, name = task.get('requirement'), task.get('execution_config')
+    if not isinstance(requirement, str) or not requirement.strip() or not isinstance(name, str):
+        raise ValueError('The public task names neither requirement/environment files nor an inline requirement with execution_config')
+    inputs = json.loads(checked_public_file(directory, manifest, name).read_text())
+    if not isinstance(inputs, dict):
+        raise ValueError('The public execution configuration must be an object')
+    return requirement, inputs, ('inline', 'task.yaml')
+
+
+def prepared_requirement(inputs_path, layout):
+    kind, name = layout
+    text = (inputs_path / name).read_text()
+    return text if kind == 'file' else (yaml.safe_load(text) or {}).get('requirement')
 
 
 def load_profile(path):
@@ -182,8 +209,7 @@ def run(args):
     row, directory, task, manifest = public_task(public, case['id'])
     if any(row[key] != case[key] for key in ('task_manifest_sha256', 'source_sha256')):
         raise ValueError('The public case differs from the frozen accepted identity')
-    requirement = checked_public_file(directory, manifest, task['requirement_file']).read_text()
-    inputs = json.loads(checked_public_file(directory, manifest, task['environment_file']).read_text())
+    requirement, inputs, layout = public_inputs(directory, manifest, task)
     policy = editable_policy(task, inputs)
     if not policy['allowed_paths']:
         raise ValueError('An explicit public edit allowlist is required')
@@ -220,7 +246,7 @@ def run(args):
                 or git(source, action_end, 'remote').strip()
                 or git(source, action_end, 'fsck', '--full', '--no-reflogs', '--unreachable').strip()):
             raise ValueError('Broken Git custody check failed')
-        if (inputs_path / task['requirement_file']).read_text() != requirement:
+        if prepared_requirement(inputs_path, layout) != requirement:
             raise ValueError('Prepared task differs from the verified public requirement')
         active = selected
         config = agent_config(args.live_yaml.read_text(), active)
@@ -258,6 +284,7 @@ def run(args):
         write_json(out / 'result.json', {'run_status': run_status, 'detail': detail, 'delivery': delivery,
                                         'elapsed_seconds': time.monotonic() - started,
                                         'local_accounting': model.money.summary() if model else None,
+                                        'resource_limits': env.limits if env is not None else None,
                                         'real_provider_called': False})
     return 0 if delivery['status'] in {'SEALED', 'EMPTY_PATCH'} else 2
 
