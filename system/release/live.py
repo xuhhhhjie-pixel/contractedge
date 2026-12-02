@@ -290,7 +290,7 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
                      Path(bridge_checks.m4_yaml.__file__)):
             bound[str(path)] = file_sha(path)
         for name in ('run_pair.py','score_permission_probe.py','score_permission_tools.py',
-                     'cases.json','VERSION.json'):
+                     'cases.json','VERSION.json','SHA256SUMS'):
             bound[str(HERE/name)] = file_sha(HERE/name)
         for name in ('supplemental_score_launch.py','supplemental_score_preflight.py','supplemental_baseline.py'):
             path = SYSTEM/'scripts'/name
