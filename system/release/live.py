@@ -96,7 +96,8 @@ def case_assets(root, cid, arm):
     return config,profile,data,task,task_text,text_path,files
 
 
-def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, single=False):
+def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, single=False, run_label=None):
+    run_label = run_label or tag
     bridge_pair = arm in bridge_checks.ARMS
     underlying_arm = 'RESEARCH' if bridge_pair else arm
     config,profile,public,task,text,name,files = case_assets(root,cid,underlying_arm)
@@ -128,7 +129,7 @@ def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, singl
         }
     phases = {key:{device:floors[key]} for key in PHASES}
     argv = [sys.executable,'-m','contractedge.graph_repair.harness.common_entry',
-            '--out',str(batch/f'live-{tag}'),'--profile',str(batch/f'{tag}.profile.json'),
+            '--out',str(batch/f'live-{run_label}'),'--profile',str(batch/f'{tag}.profile.json'),
             '--public',str(public),'--tools',str(PUBLISHED_TOOLS),'--live-yaml',str(TEMPLATE)]
     inputs = {'public':str(public),'tools':str(PUBLISHED_TOOLS),'template':str(TEMPLATE),'helm':None,'modules':None}
     packet = None
@@ -300,8 +301,9 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
         rng.shuffle(arms)
         for arm in arms:
             tag = f'{cid}.{arm}'
+            run_label = f'm4m5-{seed}-{tag}' if bridge_pair else tag
             p,command,inputs,files,phases,packet,task,text,route,config = render_configs(
-                                                    root,batch,cid,arm,tag,device,single=mode=='single')
+                root,batch,cid,arm,tag,device,single=mode=='single',run_label=run_label)
             admin_path,scoring = score_binding(admin,cid,config)
             bound[str(admin_path)] = file_sha(admin_path)
             profile_path = batch/f'{tag}.profile.json'
@@ -309,7 +311,7 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
             wire,quote = capture(p,first_request(p,task,text,route,packet,config['public_runtime']))
             write(body,wire)
             write(batch/f'{tag}.quote.json',quote)
-            slot = {'id':cid,'live_out':str(batch/f'live-{tag}'),'score_out':str(batch/f'score-{tag}'),
+            slot = {'id':cid,'live_out':str(batch/f'live-{run_label}'),'score_out':str(batch/f'score-{run_label}'),
                     'arm':arm,'profile':str(profile_path),'score_binding':str(admin_path),
                     'score_assets':{k:scoring[k] for k in ('files','images','adapter_sha256')},
                     'case_binding':p['case'],'shared_public':route,'phases':phases}
