@@ -481,7 +481,7 @@ def run(args):
             requirement_note = ''
         if fusion:
             from contractedge.graph_repair.harness.common_checks import OBSERVATION_TEMPLATE
-            settings = research_fusion.prompt_settings(settings, policy)
+            settings = research_fusion.prompt_settings(settings, policy, active=active)
             settings['action_observation_template'] += OBSERVATION_TEMPLATE
         initial_retrieval = profile.get('initial_retrieval', False)
         if fusion:

@@ -1,11 +1,12 @@
 {
   "adopted_system_commit": "d72a0d63465558a94fb9a79a11b0d011e1938e16",
-  "implementation_sha256": "f6db50506953e86bb5bb414e0f02fe5c65af2cca71ef0794da64a2052db848d3",
+  "implementation_sha256": "041d8b06d0a2a7eb15528a35ca81504b6bcb9fe7ff9ad6fe43b698fa50f69b7e",
   "dataset_commit": "c23f3baab3e1e59371912b6f783ddbbc37e969e4",
   "m1_projection": "verified-coordinates-v1",
   "m3": "literal-c",
   "research_method": "literal-c-c2-reducer-v1",
   "base_provenance": "Adopted system snapshot on the current benchmark commit. Portable release wrappers and inert credential placeholders in archived experiments.",
   "adopted_implementation_sha256": "6f49fde5421e722b7611bf642434379fb0b82d462d088484513c7d53e930b3c8",
-  "live_supervision": "process-receipts-v1"
+  "live_supervision": "process-receipts-v1",
+  "fusion_m2_prompt": "preserved-v1"
 }

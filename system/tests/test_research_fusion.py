@@ -1,3 +1,6 @@
+from pathlib import Path
+import pytest
+
 import json
 
 from contractedge.graph_repair.harness import research_fusion as fusion
@@ -89,7 +92,7 @@ def test_fused_prompt_exposes_source_edit_policy_without_changing_task():
     settings = agent_config(template.read_text(), variant('live-equivalent'), formal_live=True)['agent']
     text = fusion.prompt_settings(settings, {
         'allowed_paths': ['src/*.go'], 'forbidden_paths': ['src/*_test.go'],
-    })['instance_template']
+    }, active=variant('live-equivalent'))['instance_template']
     assert '{{task}}' in text
     assert 'Allowed literal edit paths: ["src/*.go"]' in text
     assert 'Forbidden edit paths: ["src/*_test.go"]' in text
@@ -112,7 +115,7 @@ def test_formal_research_prompt_preserves_literal_submission_command():
         policy = {'allowed_paths': ['src/*.go'], 'forbidden_paths': ['src/*_test.go']}
         stub = SimpleNamespace(get_template_vars=lambda: {})
         rendered = DefaultAgent(stub, stub).render_template(
-            fusion.prompt_settings(settings, policy)['instance_template'], task='Public task',
+            fusion.prompt_settings(settings, policy, active=variant('live-equivalent'))['instance_template'], task='Public task',
             system='Linux', release='fixture', version='fixture', machine='x86_64')
         assert rendered.count(submission) == 1
         assert 'ce-edit' in rendered and 'candidate mount is read-only to Bash' in rendered
@@ -180,3 +183,31 @@ def test_fused_pair_accepts_common_public_build_without_changing_literal_contrac
     path.write_text(json.dumps(base))
     with pytest.raises(ValueError, match='shared public'):
         common_entry.load_profile(path)
+
+
+@pytest.mark.parametrize('published_build_only', (False, True))
+def test_fused_live_wire_preserves_m2_protocol_and_retrieval_preference(published_build_only):
+    import dataclasses
+    from types import SimpleNamespace
+
+    from minisweagent.agents.default import DefaultAgent
+    from contractedge.graph_repair.config import variant
+    from contractedge.graph_repair.prompts.build import agent_config
+
+    template = Path(__file__).parent / 'graph_repair/livesweagent.fixture.yaml'
+    active = dataclasses.replace(variant('live-equivalent'), m2_retrieval=True)
+    settings = agent_config(template.read_text(), active, formal_live=True, prefer_m2=True,
+                            published_build_only=published_build_only)['agent']
+    policy = {'allowed_paths': ['src/*.go'], 'forbidden_paths': []}
+    stub = SimpleNamespace(get_template_vars=lambda: {})
+    prompt = DefaultAgent(stub, stub).render_template(
+        fusion.prompt_settings(settings, policy, active=active)['instance_template'], task='Public task',
+        system='Linux', release='fixture', version='fixture', machine='x86_64')
+    assert prompt.count('## Local retrieval notes') == 1
+    assert 'Put the entire action in your single Bash fence' in prompt
+    assert '"op":"find"' in prompt and '"op":"read"' in prompt
+    assert 'next_scan continues an incomplete scan' in prompt
+    assert 'For source questions that fit M2' in prompt
+    assert 'Use ordinary Bash for other investigation and ce-edit for editing.' in prompt
+    assert 'Use ordinary Bash for other investigation and editing.' not in prompt
+    assert 'a single ce-edit action' in prompt

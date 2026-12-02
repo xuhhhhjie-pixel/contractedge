@@ -306,7 +306,7 @@ def validate_profile(profile):
         raise ValueError('Unbound research source or resource identities')
 
 
-def prompt_settings(settings, policy):
+def prompt_settings(settings, policy, *, active):
     from contractedge.graph_repair import m2
     from contractedge.graph_repair.prompts.build import (
         END, LIVE_SUBMIT_COMMAND, PUBLISHED_BUILD_WORKFLOW, published_build_config,
@@ -325,10 +325,17 @@ def prompt_settings(settings, policy):
         'This ends the task and you cannot continue working after it.\n\n'
     )
     prompt = prompt.replace(PUBLISHED_BUILD_WORKFLOW, workflow, 1)
-    prompt = prompt.replace('Use ordinary Bash for other investigation and editing.',
-                            'Use ordinary Bash for other investigation and ce-edit for editing.')
-    prompt = prompt.replace('not cover the needed operation, and for editing and permitted execution.',
-                            'not cover the needed investigation or permitted execution. Use ce-edit for editing.')
+    # The workflow normalization above replaces all content before Important
+    # Rules, including any M2 notes added by the native prompt builder.
+    retrieval = m2.live_prompt_section(active)
+    if retrieval:
+        retrieval = (retrieval + m2.REPAIR_PREFERENCE).replace(
+            'Use ordinary Bash for other investigation and editing.',
+            'Use ordinary Bash for other investigation and ce-edit for editing.',
+        ).replace(
+            'not cover the needed operation, and for editing and permitted execution.',
+            'not cover the needed investigation or permitted execution. Use ce-edit for editing.',
+        )
     initial = m2.INITIAL_RETRIEVAL.replace('a normal single Bash edit action', 'a single ce-edit action')
     edit_note = (
         '## Literal source editing\n\n'
@@ -341,5 +348,6 @@ def prompt_settings(settings, policy):
         'literal anchor for MODIFY. CREATE needs an empty old_text and the complete new file. '
         'A rejected transaction leaves the candidate unchanged. A changed candidate receives its own public feedback.\n\n'
     )
-    settings['instance_template'] = prompt.replace(END, initial + '{% raw %}' + edit_note + '{% endraw %}' + END, 1)
+    notes = '{% raw %}' + retrieval + initial + edit_note + '{% endraw %}'
+    settings['instance_template'] = prompt.replace(END, notes + END, 1)
     return settings
