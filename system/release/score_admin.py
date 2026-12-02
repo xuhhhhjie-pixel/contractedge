@@ -16,7 +16,7 @@ from live import private, SYSTEM, verified_plan
 SCRIPTS = SYSTEM/'scripts'
 sys.path.insert(0,str(SCRIPTS))
 from supplemental_baseline import inventory, require_identity
-from supplemental_score_launch import verify_resources, write_once
+from supplemental_score_launch import QUALIFICATION_CASE, authorization_path, verify_resources, write_once
 
 def git(root, *args):
     env={key:value for key,value in os.environ.items() if not key.startswith('GIT_')}
@@ -30,12 +30,15 @@ def main():
     parser.add_argument('--slot',required=True)
     parser.add_argument('--freeze',required=True)
     parser.add_argument('--describe',action='store_true')
+    parser.add_argument('--qualification',action='store_true')
     args = parser.parse_args()
     batch = private(args.batch)
     expected=args.freeze
-    frozen,entry=verified_plan(batch,expected,args.slot)
+    frozen,entry=verified_plan(batch,expected,args.slot, qualification=args.qualification)
     case = entry['slot']
     cid = case['id']
+    if (cid == QUALIFICATION_CASE) != args.qualification:
+        raise ValueError('Qualification only supports the synthetic fixture')
     manifest_path=Path(frozen['resources'])
     manifest=read(manifest_path)
     binding=read(Path(case['score_binding']))
@@ -112,7 +115,8 @@ def main():
                  SCRIPTS/'supplemental_score_launch.py',SCRIPTS/'supplemental_score_preflight.py',
                  SCRIPTS/'supplemental_baseline.py'):
         files[str(path)] = file_sha(path)
-    plan = {'status':'PREPARED_NOT_AUTHORIZED','case_id':cid,'run_id':out.name,'reference_live_run':live.name,
+    plan = {'status':'PREPARED_NOT_AUTHORIZED','case_id':cid,'slot':args.slot,
+        'authorization_path':str(authorization_path(stage/'FREEZE.json')),'adapter_sha256':binding['adapter_sha256'],'run_id':out.name,'reference_live_run':live.name,
         'live_freeze_sha256':expected,'argv':argv,'output':str(out),'changed_paths':delivery['paths'],
         'patch':{'path':str(patch),'sha256':file_sha(patch)},'patch_sha256':file_sha(patch),
         'adapter_path':binding['adapter_path'],'images':binding['images'],'broken':binding['broken'],
@@ -127,6 +131,8 @@ def main():
         'permission_tools':str(HERE/'score_permission_tools.py'),
         'free_space_minimum_by_path':{v['path']:floors[v['device']]['bytes'] for v in topology.values()
                                      if v['device'] in floors},'single_use':True}
+    if args.qualification:
+        plan['qualification_only'] = True
     if not delivery['paths']:
         sample = binding['sample']
         if file_sha(candidate/sample)!=file_sha(replay/sample):

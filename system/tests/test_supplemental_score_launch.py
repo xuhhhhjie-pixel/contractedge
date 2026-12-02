@@ -33,25 +33,28 @@ def test_child_umask_does_not_change_parent_and_files_are_accessible(tmp_path,pa
 @pytest.mark.parametrize('gate_exit',[1,0,124])
 def test_separate_approval_claim_and_gate_prevent_extra_calls(tmp_path,monkeypatch,gate_exit):
     os.chmod(tmp_path,0o700)
-    freeze,auth,asset=[tmp_path/p for p in ('freeze.json','auth.json','asset')]
+    freeze,auth,asset=[tmp_path/p for p in ('freeze.json','AUTHORIZATION.json','asset')]
     asset.write_text('synthetic')
     run=tmp_path/'fixture-run'
     score=run/'synthetic-score'
-    plan={'run_id':'fixture-run','patch_sha256':launcher.digest(asset),'files':{str(asset):launcher.digest(asset)},
-          'output':str(run),'argv':[sys.executable,'synthetic-score',str(score)],'case_id':'synthetic',
+    endpoint = tmp_path / 'test_endpoint.py'
+    endpoint.write_text(
+        'import json, sys\nfrom pathlib import Path\n'
+        'out = Path(sys.argv[1])\nout.mkdir()\n'
+        '(out / "score.json").write_text(' + repr(json.dumps({'case_id':'synthetic',
+            'patch_sha256':launcher.digest(asset), 'status':'PASS',
+            'reason_code':'ALL_EXPECTED_CELLS_MATCH'})) + ')\n')
+    plan={'status':'PREPARED_NOT_AUTHORIZED','run_id':'fixture-run','patch_sha256':launcher.digest(asset),'files':{str(asset):launcher.digest(asset)},
+          'output':str(run),'argv':[sys.executable,str(endpoint),str(score)],'case_id':'synthetic',
           'scratch_root':str(tmp_path),'permission_probe':'synthetic-probe'}
     save(freeze,plan)
     started=[]
     def fixture(argv,**_kwargs):
         started.append(argv[1])
-        if argv[1]=='synthetic-probe':
-            if gate_exit==124:
-                raise subprocess.TimeoutExpired(argv,240)
-            return subprocess.CompletedProcess(argv,gate_exit)
-        score.mkdir()
-        save(score/'score.json',{'case_id':'synthetic','patch_sha256':plan['patch_sha256'],
-                                 'status':'PASS','reason_code':'SYNTHETIC_ONLY'})
-        return subprocess.CompletedProcess(argv,0)
+        assert argv[1]=='synthetic-probe'
+        if gate_exit==124:
+            raise subprocess.TimeoutExpired(argv,240)
+        return subprocess.CompletedProcess(argv,gate_exit)
     monkeypatch.setattr(launcher,'run_with_score_umask',fixture)
     monkeypatch.setattr(launcher,'verify_resources',lambda _plan:None)
     save(auth,{'status':'PENDING'})
@@ -61,7 +64,8 @@ def test_separate_approval_claim_and_gate_prevent_extra_calls(tmp_path,monkeypat
     save(auth,{'status':'AUTHORIZED_SUPPLEMENTAL_SCORE_ONCE','freeze_sha256':launcher.digest(freeze),
                'run_id':plan['run_id'],'patch_sha256':plan['patch_sha256'],'max_calls':1,'source':'synthetic-test'})
     assert launcher.execute(freeze,auth)==gate_exit
-    assert started==(['synthetic-probe','synthetic-score'] if gate_exit==0 else ['synthetic-probe'])
+    assert started == ['synthetic-probe']
+    assert (run/'SCORER_STARTED.json').exists() == (gate_exit==0)
     result=launcher.read(run/'RESULT.json')
     assert result['scorer_invocations']==(gate_exit==0)
     with pytest.raises(ValueError,match='single-use'):

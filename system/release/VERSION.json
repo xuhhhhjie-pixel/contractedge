@@ -8,5 +8,6 @@
   "base_provenance": "Adopted system snapshot on the current benchmark commit. Portable release wrappers and inert credential placeholders in archived experiments.",
   "adopted_implementation_sha256": "6f49fde5421e722b7611bf642434379fb0b82d462d088484513c7d53e930b3c8",
   "live_supervision": "process-receipts-v1",
-  "fusion_m2_prompt": "preserved-v1"
+  "fusion_m2_prompt": "preserved-v1",
+  "score_handoff": "canonical-approval-v1"
 }

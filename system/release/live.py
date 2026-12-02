@@ -305,11 +305,13 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode):
     print(f'{file_sha(output)}  {output}')
 
 
-def verified_plan(batch, digest, label):
+def verified_plan(batch, digest, label, *, qualification=False):
     path = batch/'freeze.json'
     if file_sha(path)!=digest:
         raise ValueError('Run freeze digest differs')
     plan = read(path)
+    if (plan.get('qualification_only') is True) != qualification:
+        raise ValueError('Formal and local qualification freezes cannot be interchanged')
     if plan['release']!=SOURCE or plan['dataset']!=DATASET or plan['implementation_sha256']!=source_id():
         raise ValueError('Execution code or dataset differs')
     for p, expected in plan['files'].items():

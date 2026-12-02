@@ -7,10 +7,15 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import sys
+import stat
 import subprocess
 import tempfile
 
 SCORER_UMASK = 0o022
+QUALIFICATION_CASE = 'CE-LOCAL-SCORE-FIXTURE'
+PAIR_EXITS = {('PASS', 'ALL_EXPECTED_CELLS_MATCH'): 0,
+              ('SEMANTIC_FAIL', 'REQUIRED_BEHAVIOR_FAILED'): 1}
 
 
 def read(path):
@@ -42,17 +47,61 @@ def run_with_score_umask(argv, **kwargs):
     return subprocess.run(argv, umask=SCORER_UMASK, **kwargs)
 
 
-def accepted_freeze(freeze_path, approval_path):
-    freeze=read(freeze_path)
-    approval=read(approval_path)
-    expected={'status':'AUTHORIZED_SUPPLEMENTAL_SCORE_ONCE',
-              'freeze_sha256':digest(freeze_path),'run_id':freeze['run_id'],
-              'patch_sha256':freeze['patch_sha256'],'max_calls':1}
-    if any(approval.get(k)!=v for k,v in expected.items()) or not approval.get('source'):
+def authorization_path(freeze_path):
+    return freeze_path.resolve().with_name('AUTHORIZATION.json')
+
+
+def approval_binding(freeze, freeze_sha):
+    slot = {'slot': freeze['slot']} if 'slot' in freeze else {}
+    return {'status': 'AUTHORIZED_SUPPLEMENTAL_SCORE_ONCE', 'freeze_sha256': freeze_sha,
+            'run_id': freeze['run_id'], 'patch_sha256': freeze['patch_sha256'], 'max_calls': 1, **slot}
+
+
+def validated_approval(freeze_path, approval_path):
+    expected_path = authorization_path(freeze_path)
+    if approval_path != expected_path or approval_path.is_symlink() or not approval_path.is_file():
+        raise ValueError('Approval must be the regular AUTHORIZATION.json beside the score freeze')
+    freeze_bytes = freeze_path.read_bytes()
+    fd = os.open(approval_path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, 'rb') as stream:
+        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+            raise ValueError('Score approval is no longer a regular file')
+        approval_bytes = stream.read()
+    freeze = json.loads(freeze_bytes)
+    approval = json.loads(approval_bytes)
+    freeze_sha = sha256(freeze_bytes).hexdigest()
+    if freeze.get('status') != 'PREPARED_NOT_AUTHORIZED':
+        raise ValueError('Wrong supplemental freeze')
+    if 'authorization_path' in freeze and freeze['authorization_path'] != str(expected_path):
+        raise ValueError('Frozen score authorization path differs from the sibling contract')
+    if not isinstance(approval, dict):
+        raise ValueError('Score approval must be a JSON object')
+    source = approval.get('source')
+    if (not isinstance(source, str) or not source.strip() or type(approval.get('max_calls')) is not int
+            or approval != {**approval_binding(freeze, freeze_sha), 'source': source}):
         raise ValueError('A separate explicit approval bound to this frozen supplemental score is required')
-    if not all(digest(Path(p))==sha for p,sha in freeze['files'].items()):
+    return freeze, {'freeze_sha256': freeze_sha, 'approval_sha256': sha256(approval_bytes).hexdigest(),
+                    'max_score_invocations': 1}
+
+
+def accepted_freeze(freeze_path, approval_path):
+    freeze, binding = validated_approval(freeze_path, approval_path)
+    if not all(digest(Path(p)) == sha for p, sha in freeze['files'].items()):
         raise ValueError('A frozen file changed')
-    return freeze
+    return freeze, binding
+
+
+def require_qualification_marker(record, qualification):
+    marked = record.get('qualification_only') is True
+    if marked != qualification or (not marked and record.get('case_id') == QUALIFICATION_CASE):
+        raise ValueError('Formal and local score qualification records cannot be interchanged')
+
+
+def claimed_freeze(freeze_path, plan):
+    observed, binding = validated_approval(freeze_path, authorization_path(freeze_path))
+    if observed != plan or read(Path(plan['output']) / 'CLAIM.json') != binding:
+        raise ValueError('Official preflight must be tied to the new claim')
+    return observed
 
 
 def verify_resources(freeze):
@@ -73,55 +122,100 @@ def verify_resources(freeze):
             raise ValueError(f'Insufficient staging resources: {root}')
 
 
-def execute(freeze_path, approval_path):
-    freeze=accepted_freeze(freeze_path,approval_path)
-    output=Path(freeze['output'])
-    parent=output.parent.resolve(strict=True)
-    if parent.stat().st_mode & 0o777!=0o700 or output.exists():
+def execute(freeze_path, approval_path, *, qualification=False):
+    freeze, claim = accepted_freeze(freeze_path, approval_path)
+    require_qualification_marker(freeze, qualification)
+    if qualification:
+        fixture = Path(__file__).resolve().parents[1] / 'tests/fixtures/score_handoff_endpoint.py'
+        runner = Path(freeze['argv'][1])
+        if (freeze['case_id'] != QUALIFICATION_CASE or freeze['argv'][0] != sys.executable
+                or digest(fixture) != freeze['files'].get(str(runner))):
+            raise ValueError('Qualification only supports the versioned synthetic endpoint')
+    output = Path(freeze['output'])
+    parent = output.parent.resolve(strict=True)
+    if parent.stat().st_mode & 0o777 != 0o700 or output.exists() or output.is_symlink():
         raise ValueError('A private parent and a new single-use output directory are required')
     verify_resources(freeze)
+    # Check the same bytes again after the resource checks, just before the
+    # atomic claim. Claim receipts always describe the snapshot we validated.
+    if validated_approval(freeze_path, approval_path) != (freeze, claim):
+        raise ValueError('Score binding changed before claim')
     output.mkdir(mode=0o700)
-    write_once(output/'CLAIM.json',{'freeze_sha256':digest(freeze_path),
-               'approval_sha256':digest(approval_path),'max_score_invocations':1})
-    with tempfile.TemporaryDirectory(prefix='ce-score-preflight-',dir=freeze['scratch_root']) as scratch, \
-         (output/'preflight.stdout').open('xb') as stdout,(output/'preflight.stderr').open('xb') as stderr:
+    write_once(output / 'CLAIM.json', claim)
+    with tempfile.TemporaryDirectory(prefix='ce-score-preflight-', dir=freeze['scratch_root']) as scratch, \
+         (output / 'preflight.stdout').open('xb') as stdout, (output / 'preflight.stderr').open('xb') as stderr:
         try:
-            gate=run_with_score_umask([freeze['argv'][0],freeze['permission_probe'],str(freeze_path),scratch],
-                                      env=child_environment(),stdout=stdout,stderr=stderr,timeout=240,check=False)
-            gate_exit=gate.returncode
+            gate = run_with_score_umask([freeze['argv'][0], freeze['permission_probe'], str(freeze_path), scratch],
+                                        env=child_environment(), stdout=stdout, stderr=stderr, timeout=240, check=False)
+            gate_exit = gate.returncode
         except subprocess.TimeoutExpired:
-            gate_exit=124
+            gate_exit = 124
     if gate_exit:
-        write_once(output/'RESULT.json',{'status':'PREFLIGHT_FAILED','scorer_invocations':0,'exit_code':gate_exit})
-        return gate_exit
-    write_once(output/'INVOCATION.json',{'argv':freeze['argv'],'umask':'022',
-               'patch_sha256':freeze['patch_sha256'],'max_calls':1,'preflight_sha256':digest(output/'preflight.stdout')})
-    with (output/'score.stdout').open('xb') as stdout,(output/'score.stderr').open('xb') as stderr:
+        write_once(output / 'RESULT.json', {'status': 'PREFLIGHT_FAILED', 'scorer_invocations': 0,
+                                            'exit_code': gate_exit})
+        return gate_exit if gate_exit > 0 else 128 - gate_exit
+    try:
+        claimed_freeze(freeze_path, freeze)
+    except (OSError, ValueError):
+        write_once(output / 'RESULT.json', {'status': 'PREFLIGHT_FAILED', 'scorer_invocations': 0,
+                                            'exit_code': 2, 'reason': 'CLAIM_BINDING_CHANGED'})
+        return 2
+    write_once(output / 'INVOCATION.json', {'argv': freeze['argv'], 'umask': '022',
+               'patch_sha256': freeze['patch_sha256'], 'max_calls': 1,
+               'preflight_sha256': digest(output / 'preflight.stdout')})
+    # INVOCATION is durable intent. The following receipt distinguishes a
+    # known start from an interrupted launcher with no start/exit evidence.
+    exit_code = None
+    calls = 0
+    failure = 'SCORER_LAUNCH_FAILED'
+    with (output / 'score.stdout').open('xb') as stdout, (output / 'score.stderr').open('xb') as stderr:
         try:
-            scored=run_with_score_umask(freeze['argv'],env=child_environment(),stdout=stdout,stderr=stderr,
-                                        timeout=900,check=False)
-            exit_code=scored.returncode
-        except subprocess.TimeoutExpired:
-            exit_code=None
-    record={'scorer_invocations':1,'exit_code':exit_code,'patch_sha256':freeze['patch_sha256']}
-    artifact=Path(freeze['argv'][-1])/'score.json'
-    if artifact.is_file():
-        raw=read(artifact)
-        if raw['patch_sha256']!=freeze['patch_sha256'] or raw['case_id']!=freeze['case_id']:
-            raise ValueError('Scorer result does not match this submission')
-        record.update(status=raw['status'],reason=raw['reason_code'],score_sha256=digest(artifact))
-    else:
-        record.update(status='NOT_SCORED',reason='NO_RESULT_OR_TIMEOUT')
-    write_once(output/'RESULT.json',record)
-    return exit_code if exit_code is not None else 124
+            scorer = subprocess.Popen(freeze['argv'], env=child_environment(), stdin=subprocess.DEVNULL,
+                                      stdout=stdout, stderr=stderr, umask=SCORER_UMASK)
+        except OSError:
+            pass
+        else:
+            calls = 1
+            try:
+                write_once(output / 'SCORER_STARTED.json', {'pid': scorer.pid, 'scorer_invocations': calls})
+                try:
+                    exit_code = scorer.wait(timeout=900)
+                    failure = 'NO_RESULT_OR_BAD_EXIT'
+                except subprocess.TimeoutExpired:
+                    failure = 'SCORER_TIMEOUT'
+            finally:
+                if scorer.poll() is None:
+                    scorer.kill()
+                    scorer.wait()
+    record = {'scorer_invocations': calls, 'exit_code': exit_code, 'patch_sha256': freeze['patch_sha256'],
+              'status': 'NOT_SCORED', 'reason': failure}
+    artifact = Path(freeze['argv'][-1]) / 'score.json'
+    if exit_code is not None and artifact.is_file():
+        try:
+            raw_bytes = artifact.read_bytes()
+            raw = json.loads(raw_bytes)
+            if (raw['patch_sha256'] != freeze['patch_sha256'] or raw['case_id'] != freeze['case_id']
+                    or ('adapter_sha256' in freeze and raw['adapter_sha256'] != freeze['adapter_sha256'])):
+                raise ValueError('Scorer result does not match this submission')
+            status, reason = raw['status'], raw['reason_code']
+            if status in ('PASS', 'SEMANTIC_FAIL') and PAIR_EXITS.get((status, reason)) != exit_code:
+                raise ValueError('Scorer result does not agree with its exit code')
+            record.update(status=status, reason=reason, score_sha256=sha256(raw_bytes).hexdigest())
+        except (OSError, ValueError, KeyError, TypeError):
+            record.update(reason='INVALID_SCORE_RESULT')
+    write_once(output / 'RESULT.json', record)
+    if record['status'] == 'NOT_SCORED':
+        return 124 if failure == 'SCORER_TIMEOUT' else 2
+    return exit_code if exit_code >= 0 else 128 - exit_code
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--freeze',type=Path,required=True)
     parser.add_argument('--authorization',type=Path,required=True)
+    parser.add_argument('--qualification', action='store_true')
     args=parser.parse_args()
-    return execute(args.freeze.resolve(strict=True),args.authorization.resolve(strict=True))
+    return execute(args.freeze.resolve(strict=True), args.authorization, qualification=args.qualification)
 
 
 if __name__=='__main__':

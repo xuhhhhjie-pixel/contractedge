@@ -183,7 +183,7 @@ def test_interruption_cannot_unlock_scoring_or_the_successor(tmp_path, monkeypat
     with pytest.raises(ValueError, match='did not close cleanly.*generation_closed'):
         ordinary_batch.require_predecessor(slot, file_sha(resources), bind_run=True, fusion=True)
     # Present a valid fixture binding without importing any protected scoring payload.
-    monkeypatch.setattr(score_admin, 'verified_plan', lambda *_: ({'resources':str(resources)}, {'slot':slot}))
+    monkeypatch.setattr(score_admin, 'verified_plan', lambda *_, **__: ({'resources':str(resources)}, {'slot':slot}))
     monkeypatch.setattr(ordinary_batch, 'verify_scoring_assets', lambda _: None)
     monkeypatch.setattr(sys, 'argv', ['score_admin.py', '--batch', str(tmp_path),
                                      '--slot', 'fixture', '--freeze', 'fixture'])

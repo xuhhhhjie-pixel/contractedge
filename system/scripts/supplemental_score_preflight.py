@@ -10,7 +10,7 @@ import sys
 import tempfile
 
 from supplemental_baseline import archive_inventory, inventory, require_identity
-from supplemental_score_launch import digest, read, run_with_score_umask, verify_resources, write_once
+from supplemental_score_launch import claimed_freeze, digest, read, run_with_score_umask, verify_resources, write_once
 
 SOURCE_ROOT=Path(__file__).resolve().parents[1]/'src'
 sys.path.insert(0,str(SOURCE_ROOT))
@@ -229,11 +229,7 @@ def main():
     plan=read(args.freeze)
     if plan['status']!='PREPARED_NOT_AUTHORIZED':
         raise ValueError('Wrong supplemental freeze')
-    approval=args.freeze.parent/'AUTHORIZATION.json'
-    claim=Path(plan['output'])/'CLAIM.json'
-    receipt=read(claim)
-    if receipt['approval_sha256']!=digest(approval) or receipt['freeze_sha256']!=digest(args.freeze):
-        raise ValueError('Official preflight must be tied to the new claim')
+    claimed_freeze(args.freeze, plan)
     stage(plan,args.scratch)
     return 0
 

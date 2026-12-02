@@ -5,7 +5,7 @@
 以下命令从仓库根运行。将本地工作根设为仓库之外的私有目录。
 
 ```bash
-git clone --branch release/contractedge-full-system-20261202 --single-branch \
+git clone --branch fix/score-authorization-handoff-20261202 --single-branch \
   https://github.com/xuhhhhjie-pixel/contractedge.git
 cd contractedge
 export CE_WORK="$HOME/contractedge-work"
@@ -94,7 +94,7 @@ SLOT=$("$P" -c 'import json,sys; print(json.load(open(sys.argv[1]))["order"][0])
 
 进程都已退出但遗留记录没有退出码时，检查报告退出原因未知。仅有公开工具原始结果、控制器已等到工具退出、控制器已写入候选观察是三种不同状态。中断时保留账本、领取和现有产物，按归属核查残留容器。`inspect` 只读。新冻结下准备评分或授权下一组时，在原有关闭及交付条件之外，还要求外层已记录对应控制器正常退出。
 
-候选封存后，独立评分草案由交接入口绑定实际补丁与重放，核对原 Broken、权限、镜像和当前容量。评估操作者录入真实另行批准，采用 `AUTHORIZED_SUPPLEMENTAL_SCORE_ONCE`、`freeze_sha256`、`patch_sha256`、`run_id`、`max_calls: 1` 和实际 `source`，以独立文件保存。目录已领用或身份、挂载、资源不符会拒绝，禁止重置领用标记。评估子进程以 umask 022 启动，结果只在管理员侧。
+候选封存后，独立评分草案由交接入口绑定实际补丁与重放，核对原 Broken、权限、镜像和当前容量。评估操作者录入真实另行批准，采用 `AUTHORIZED_SUPPLEMENTAL_SCORE_ONCE`、`freeze_sha256`、`patch_sha256`、`run_id`、`slot`、`max_calls: 1` 和实际 `source`，保存为评分冻结同目录的 `AUTHORIZATION.json`。目录已领用或身份、挂载、资源不符会拒绝，禁止重置领用标记。评估子进程以 umask 022 启动，结果只在管理员侧。
 
 ```bash
 SCORE="$BATCH/pending-score-bindings/$SLOT"
@@ -102,6 +102,8 @@ SCORE="$BATCH/pending-score-bindings/$SLOT"
   --freeze "$SCORE/FREEZE.json" --authorization "$SCORE/AUTHORIZATION.json"
 "$P" system/release/summarize.py "$BATCH"
 ```
+
+多组无需手工复制评分授权。使用[评分交接与配对包装器](SCORE_HANDOFF_ZH.md)按冻结顺序自动衔接，并可用合成端点进行无付费验收。
 
 ## 故障定位
 
