@@ -86,6 +86,14 @@ SLOT=$("$P" -c 'import json,sys; print(json.load(open(sys.argv[1]))["order"][0])
 "$P" system/release/score_admin.py --batch "$BATCH" --freeze "$FREEZE" --slot "$SLOT"
 ```
 
+正式入口在 `live-supervision/$SLOT/` 保留控制器标准输出、标准错误、进程身份及外层实际收到的退出状态。可以从另一会话只读核对进程、末次生命周期事件、持久化账本、缺失的交付收据及公开检查采集状态。
+
+```bash
+"$P" system/release/live.py inspect --batch "$BATCH" --freeze "$FREEZE" --slot "$SLOT"
+```
+
+进程都已退出但遗留记录没有退出码时，检查报告退出原因未知。仅有公开工具原始结果、控制器已等到工具退出、控制器已写入候选观察是三种不同状态。中断时保留账本、领取和现有产物，按归属核查残留容器。`inspect` 只读。新冻结下准备评分或授权下一组时，在原有关闭及交付条件之外，还要求外层已记录对应控制器正常退出。
+
 候选封存后，独立评分草案由交接入口绑定实际补丁与重放，核对原 Broken、权限、镜像和当前容量。评估操作者录入真实另行批准，采用 `AUTHORIZED_SUPPLEMENTAL_SCORE_ONCE`、`freeze_sha256`、`patch_sha256`、`run_id`、`max_calls: 1` 和实际 `source`，以独立文件保存。目录已领用或身份、挂载、资源不符会拒绝，禁止重置领用标记。评估子进程以 umask 022 启动，结果只在管理员侧。
 
 ```bash

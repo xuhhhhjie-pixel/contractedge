@@ -16,8 +16,24 @@ from collections import Counter
 import yaml
 
 from contractedge.dataset.benchmark import file_sha
+from contractedge.execution.process_receipt import process_identity, write_receipt
 from contractedge.contracts.failures import make_failure, project_terminal_status
 from contractedge.source.snapshot import compute_snapshot
+
+
+def _terminate_tool(process):
+    try:
+        os.killpg(process.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    try:
+        process.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        process.wait()
 
 
 def run_tool(argv, output: Path, timeout: float) -> dict:
@@ -25,26 +41,26 @@ def run_tool(argv, output: Path, timeout: float) -> dict:
     timed_out = False
     with (output / 'tool.stdout').open('wb') as stdout, (output / 'tool.stderr').open('wb') as stderr:
         process = subprocess.Popen(argv, stdout=stdout, stderr=stderr, start_new_session=True)
+        deadline = time.monotonic() + timeout
         try:
-            code = process.wait(timeout=timeout)
+            write_receipt(output / 'process-started.json',
+                          {'argv':argv, 'timeout_seconds':timeout, 'process':process_identity(process.pid),
+                           'controller':process_identity(os.getpid())})
+        except OSError:
+            _terminate_tool(process)
+            raise
+        try:
+            code = process.wait(timeout=max(0, deadline - time.monotonic()))
         except subprocess.TimeoutExpired:
             timed_out = True
-            try:
-                os.killpg(process.pid, signal.SIGTERM)
-            except ProcessLookupError:
-                pass
-            try:
-                process.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                try:
-                    os.killpg(process.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-                process.wait()
+            _terminate_tool(process)
             code = process.returncode
-    return {'argv': argv, 'returncode': code, 'timed_out': timed_out,
-            'stdout_sha256': file_sha(output / 'tool.stdout'),
-            'stderr_sha256': file_sha(output / 'tool.stderr')}
+    result = {'argv': argv, 'returncode': code, 'timed_out': timed_out,
+              'stdout_sha256': file_sha(output / 'tool.stdout'),
+              'stderr_sha256': file_sha(output / 'tool.stderr')}
+    write_receipt(output / 'process-collected.json',
+                  {**result, 'signal':-code if code < 0 else None})
+    return result
 
 
 def _link_or_copy(source, destination):

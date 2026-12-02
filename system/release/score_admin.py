@@ -7,6 +7,7 @@ import subprocess
 import sys
 
 from contractedge.dataset.benchmark import file_sha
+from contractedge.execution.live_supervision import require_successful_exit
 from contractedge.graph_repair.harness import ordinary_batch
 from contractedge.graph_repair.harness.common_checks import source_tree_sha
 from assets import HERE, read
@@ -56,6 +57,8 @@ def main():
             or read(live/'identity.json')['profile_sha256']!=file_sha(Path(case['profile']))):
         raise ValueError('Live is not the frozen slot')
     closed = read(live/'generation_closed.json')
+    supervision = batch/'live-supervision'/args.slot
+    require_successful_exit(live, supervision, slot=args.slot, freeze=expected)
     writers = read(live/'writer_closure.json')
     calls = read(live/'money.json')['calls']
     current = subprocess.check_output(['docker','ps','-aq','--no-trunc'],text=True,timeout=15).splitlines()
@@ -102,6 +105,8 @@ def main():
     for name in ('batch_preflight.json','paid_claim.json','generation_closed.json','writer_closure.json',
                  'identity.json','delivery.json','result.json','money.json','candidate.patch'):
         files[str(live/name)] = file_sha(live/name)
+    for name in ('supervisor-started.json','controller-started.json','controller-exit.json'):
+        files[str(supervision/name)] = file_sha(supervision/name)
     for path in (batch/'freeze.json',manifest_path,Path(case['score_binding']),
                  HERE/'score_permission_probe.py',HERE/'score_permission_tools.py',
                  SCRIPTS/'supplemental_score_launch.py',SCRIPTS/'supplemental_score_preflight.py',

@@ -13,6 +13,7 @@ from types import SimpleNamespace
 from minisweagent.agents.default import AgentConfig, DefaultAgent
 from contractedge.dataset.benchmark import checked_public_file, editable_policy, file_sha, public_task
 from contractedge.experiments import conditional_capacity, m1
+from contractedge.execution import live_supervision
 from contractedge.graph_repair.config import variant
 from contractedge.graph_repair.harness import common_entry, common_model, common_paid, ordinary_batch
 from contractedge.graph_repair.harness.common_checks import PublishedBuildChecks
@@ -255,6 +256,8 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode):
     rng.shuffle(cases)
     device,topology = local_topology(batch/'not-claimed')
     slots, manifest_rows, bound = {}, [], {}
+    for entry in ('live.py', 'score_admin.py'):
+        bound[str(HERE/entry)] = file_sha(HERE/entry)
     for cid in cases:
         arms = ['BASELINE'] if mode=='single' else ['BASELINE','RESEARCH']
         rng.shuffle(arms)
@@ -328,6 +331,8 @@ def draft(plan, row, path, provider, history):
             found = True
             break
         ordinary_batch.require_predecessor(preceding,file_sha(manifest),bind_run=True,fusion=True)
+        live_supervision.require_successful_exit(Path(preceding['live_out']), path.parent/'live-supervision'/previous,
+                                                 slot=previous, freeze=file_sha(path))
         ledger_path = Path(preceding['live_out'])/'money.json'
         ledger['separate_prior_ledgers'][str(ledger_path)] = file_sha(ledger_path)
     if not found:
@@ -356,12 +361,12 @@ def main():
     make.add_argument('--case',choices=read(HERE/'cases.json'),action='append',required=True)
     make.add_argument('--seed',type=int,required=True)
     make.add_argument('--mode',choices=['pairs','single'],default='pairs')
-    for action in ('preflight','draft','execute'):
+    for action in ('preflight','draft','execute','inspect'):
         cmd=sub.add_parser(action)
         cmd.add_argument('--batch',type=Path,required=True)
         cmd.add_argument('--freeze',required=True)
         cmd.add_argument('--slot',required=True)
-        if action!='preflight':
+        if action in ('draft','execute'):
             cmd.add_argument('--provider',type=Path,required=True)
             cmd.add_argument('--history',type=Path,required=True)
         if action=='draft':
@@ -376,6 +381,11 @@ def main():
     plan,row=verified_plan(batch,a.freeze,a.slot)
     if a.action=='preflight':
         return subprocess.run(row['argv']+['--batch-preflight-only'],cwd=SYSTEM,umask=0o022).returncode
+    live_out=Path(row['slot']['live_out'])
+    journal=batch/'live-supervision'/a.slot
+    if a.action=='inspect':
+        print(json.dumps(live_supervision.inspect(live_out,journal),ensure_ascii=False,indent=2))
+        return 0
     provider=private(a.provider)
     record=draft(plan,row,batch/'freeze.json',provider,read(private(a.history)))
     if a.action=='draft':
@@ -387,8 +397,12 @@ def main():
             or authorized!={**record,'status':'AUTHORIZED'}):
         raise ValueError('The independent approval must match the freshly bound draft and contain its actual source')
     env = dict(os.environ, MSWEA_GLOBAL_CONFIG_DIR=str(batch/'mini-config'),MSWEA_SILENT_STARTUP='1')
-    return subprocess.run(row['argv']+['--provider-config',str(provider),'--authorization',str(a.authorized.resolve())],
-                          cwd=SYSTEM,env=env,umask=0o022).returncode
+    journal.parent.mkdir(mode=0o700,exist_ok=True)
+    return live_supervision.supervise(
+        row['argv']+['--provider-config',str(provider),'--authorization',str(a.authorized.resolve())],
+        cwd=SYSTEM,env=env,out=live_out,log=journal,
+        binding={'slot':a.slot,'freeze_sha256':a.freeze,'profile_sha256':file_sha(Path(row['slot']['profile'])),
+                 'authorization_sha256':file_sha(a.authorized.resolve())})
 
 
 if __name__=='__main__':
