@@ -11,10 +11,56 @@ from contractedge.graph_repair.state import append_jsonl, write_json
 from contractedge.source.snapshot import compute_snapshot
 
 KIND = 'registered-public-bridge-v1'
+MODE = 'public-bridge-pair'
+CASE = 'R3-KUSTOMIZE-6237'
+CHECK_ID = 'kustomize-6237-secret-merge-v1'
+ARMS = frozenset({'CONTROL', 'TREATMENT'})
+CONFIG = Path(__file__).resolve().parents[4] / 'configs/live-research-6237'
+CHECK = CONFIG / 'secret-merge-v1.json'
+PACKET = CONFIG / 'public-m1.json'
 SCHEMA = 'contractedge.public-bridge-check.v1'
 MATRIX_SCHEMA = 'contractedge.production_generation_observation.v1'
 MODES = {'control', 'control_configmap', 'trigger', 'override'}
 
+
+def pair_identity():
+    return {'policy': KIND, 'case_id': CASE, 'check_id': CHECK_ID, 'check_sha256': file_sha(CHECK),
+            'packet_sha256': file_sha(PACKET), 'implementation_sha256': file_sha(Path(__file__)),
+            'yaml_reader_sha256': file_sha(Path(m4_yaml.__file__))}
+
+
+def arm_identity(arm):
+    if arm not in ARMS:
+        raise ValueError('Unknown public bridge arm')
+    return KIND if arm == 'TREATMENT' else None
+
+
+def verify_profile(profile, arm):
+    check = profile['research']['m4']
+    expected = ({'kind': 'unregistered'} if arm_identity(arm) is None else
+                {'kind': KIND, 'id': CHECK_ID, 'file': check.get('file'), 'sha256': file_sha(CHECK)})
+    if profile['case']['id'] != CASE or check != expected or (arm == 'TREATMENT' and not check['file']):
+        raise ValueError('The public bridge profile does not match the registered arm')
+
+
+def verify_paid_freeze(profile, profile_path, out, freeze_path, authorization):
+    from contractedge.dataset.benchmark import confined
+    arm = profile['fusion_pair']['arm']
+    verify_profile(profile, arm)
+    frozen = json.loads(freeze_path.read_bytes())
+    slot = frozen.get('slots', {}).get(f'{CASE}.{arm}', {}).get('slot', {})
+    digest = authorization.get('comparison_freeze_sha256')
+    files = authorization['files']
+    if (frozen['mode'] != MODE or frozen.get('public_bridge') != pair_identity()
+            or files.get(str(freeze_path)) != digest or file_sha(freeze_path) != digest
+            or slot.get('profile') != str(profile_path.resolve()) or slot.get('live_out') != str(out)
+            or slot.get('arm') != arm or slot.get('bridge_pair') != arm_identity(arm)):
+        raise ValueError('The public bridge authorization lacks its frozen arm, policy or output')
+    if arm_identity(arm):
+        spec = profile['research']['m4']
+        contract = confined(profile_path.resolve().parent, spec['file'])
+        if files.get(str(contract)) != spec['sha256'] or file_sha(contract) != spec['sha256']:
+            raise ValueError('The public bridge authorization lacks its registered check')
 
 def unique_object(pairs):
     obj = dict(pairs)

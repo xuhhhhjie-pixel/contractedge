@@ -15,7 +15,7 @@ from contractedge.dataset.benchmark import checked_public_file, editable_policy,
 from contractedge.experiments import conditional_capacity, m1
 from contractedge.execution import live_supervision
 from contractedge.graph_repair.config import variant
-from contractedge.graph_repair.harness import common_entry, common_model, common_paid, ordinary_batch
+from contractedge.graph_repair.harness import bridge_checks, common_entry, common_model, common_paid, ordinary_batch
 from contractedge.graph_repair.harness.common_checks import PublishedBuildChecks
 from contractedge.graph_repair.prompts.build import agent_config
 from contractedge.model.admission import quote_request
@@ -97,7 +97,9 @@ def case_assets(root, cid, arm):
 
 
 def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, single=False):
-    config,profile,public,task,text,name,files = case_assets(root,cid,arm)
+    bridge_pair = arm in bridge_checks.ARMS
+    underlying_arm = 'RESEARCH' if bridge_pair else arm
+    config,profile,public,task,text,name,files = case_assets(root,cid,underlying_arm)
     ceiling, calls = ('3.60',12) if single or synthetic else ('7.20',24)
     profile.update(tools_sha256=common_entry.tool_identity(PUBLISHED_TOOLS),
                    live_yaml_sha256=file_sha(TEMPLATE), model=common_paid.MODEL.copy(),
@@ -106,7 +108,13 @@ def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, singl
                             'version':'deepseek-qualified-conservative-cny-2-8',
                             'usage_kind':'SYNTHETIC_LOCAL' if synthetic else 'PROVIDER_REPORTED'},
                    budget={'calls':calls,'tokens':1_600_000,'wall_seconds':3600,'finalization_seconds':180})
-    floors = config['resource_floors'][arm]
+    floors = config['resource_floors'][underlying_arm]
+    if arm == 'TREATMENT':
+        # At most 24 new launches (calibration plus edits). Full streams and
+        # bounded derived records are kept. Only one isolated build is live.
+        for phase, extra_bytes in (('live_required_free', 1024**3),
+                                   ('sealed_retained', 512*1024**2), ('post_score_retained', 512*1024**2)):
+            floors[phase] = ordinary_batch.add(floors[phase], {'bytes': extra_bytes, 'inodes': 8192})
     if synthetic:
         # The fixed submission fixture performs no build or scoring. Keep
         # the controller's 2 GiB protection and bound disposable carry-over.
@@ -124,13 +132,21 @@ def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, singl
             '--public',str(public),'--tools',str(PUBLISHED_TOOLS),'--live-yaml',str(TEMPLATE)]
     inputs = {'public':str(public),'tools':str(PUBLISHED_TOOLS),'template':str(TEMPLATE),'helm':None,'modules':None}
     packet = None
-    if arm == 'RESEARCH':
+    if underlying_arm == 'RESEARCH':
         parser = prepare_parser(root,download=False)
         argv += ['--m2-go-parser',str(parser),'--m2-go-parser-sha256',file_sha(parser)]
         files[str(parser)] = file_sha(parser)
         inputs['m2_go_parser'] = str(parser)
         packet_path = batch/f'{tag}.packet.json'
-        if 'm1_packet' in config:
+        if bridge_pair:
+            write(packet_path, bridge_checks.PACKET.read_bytes())
+            if arm == 'TREATMENT':
+                check = batch / f'{tag}.check.json'
+                write(check, bridge_checks.CHECK.read_bytes())
+                profile['research']['m4'] = {'kind': bridge_checks.KIND, 'id': bridge_checks.CHECK_ID,
+                                             'file': check.name, 'sha256': file_sha(check)}
+                files[str(check)] = file_sha(check)
+        elif 'm1_packet' in config:
             write(packet_path,(HERE/config['m1_packet']).read_bytes())
             if file_sha(packet_path)!=profile['research']['m1']['sha256']:
                 raise ValueError('Registered 5940 B-prime public inputs changed')
@@ -244,8 +260,11 @@ def score_binding(admin, cid, config):
     return binding_path,binding
 
 
-def prepare_batch(root, batch, case_ids, seed, admin, mode):
+def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=()):
     source_id()
+    bridge_pair = mode == bridge_checks.MODE
+    if bridge_pair and (case_ids != [bridge_checks.CASE] or not preregistration):
+        raise ValueError('The public bridge pair needs the registered development case and preregistration')
     if mode=='pairs' and not 1<=len(set(case_ids))==len(case_ids)<=2:
         raise ValueError('Specify one or two distinct cases for a paired batch')
     if mode=='single' and len(case_ids)!=1:
@@ -258,8 +277,26 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode):
     slots, manifest_rows, bound = {}, [], {}
     for entry in ('live.py', 'score_admin.py'):
         bound[str(HERE/entry)] = file_sha(HERE/entry)
+    experiment = {}
+    if bridge_pair:
+        experiment = {
+            'public_bridge': bridge_checks.pair_identity(),
+            'system_commit': subprocess.check_output(['git','-C',str(SYSTEM),'rev-parse','HEAD'], text=True).strip(),
+            'preregistration': {str(path):file_sha(path) for path in preregistration},
+        }
+        bound.update(experiment['preregistration'])
+        for path in (bridge_checks.CHECK, bridge_checks.PACKET, Path(bridge_checks.__file__),
+                     Path(bridge_checks.m4_yaml.__file__)):
+            bound[str(path)] = file_sha(path)
+        for name in ('run_pair.py','score_permission_probe.py','score_permission_tools.py',
+                     'cases.json','VERSION.json'):
+            bound[str(HERE/name)] = file_sha(HERE/name)
+        for name in ('supplemental_score_launch.py','supplemental_score_preflight.py','supplemental_baseline.py'):
+            path = SYSTEM/'scripts'/name
+            bound[str(path)] = file_sha(path)
     for cid in cases:
-        arms = ['BASELINE'] if mode=='single' else ['BASELINE','RESEARCH']
+        arms = (sorted(bridge_checks.ARMS) if bridge_pair else
+                ['BASELINE'] if mode=='single' else ['BASELINE','RESEARCH'])
         rng.shuffle(arms)
         for arm in arms:
             tag = f'{cid}.{arm}'
@@ -276,12 +313,18 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode):
                     'arm':arm,'profile':str(profile_path),'score_binding':str(admin_path),
                     'score_assets':{k:scoring[k] for k in ('files','images','adapter_sha256')},
                     'case_binding':p['case'],'shared_public':route,'phases':phases}
+            if bridge_pair:
+                slot['bridge_pair'] = bridge_checks.arm_identity(arm)
             manifest_rows.append(slot)
             slots[tag] = {'argv':command+['--endpoint',ENDPOINT],'inputs':inputs,'quote':quote,'slot':slot,
                           'profile':p,'body':str(body),'files':files}
     manifest_path = batch/'resources.json'
-    write(manifest_path,{'schema':ordinary_batch.SCHEMA if mode=='single' else ordinary_batch.FUSION_SERIAL_SCHEMA,
-                          'dataset_main':DATASET,'topology':topology,'cases':manifest_rows})
+    schema = (ordinary_batch.BRIDGE_PAIR_SCHEMA if bridge_pair else
+              ordinary_batch.SCHEMA if mode=='single' else ordinary_batch.FUSION_SERIAL_SCHEMA)
+    if bridge_pair:
+        ordinary_batch.validate_bridge_pair(manifest_rows, experiment['public_bridge'])
+    write(manifest_path,{'schema':schema,'dataset_main':DATASET,'topology':topology,'cases':manifest_rows,
+                        **({'public_bridge':experiment['public_bridge']} if bridge_pair else {})})
     for tag,row in slots.items():
         p,slot = row.pop('profile'),row['slot']
         marker = {'manifest':manifest_path.name,'sha256':file_sha(manifest_path)}
@@ -300,6 +343,7 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode):
     output = batch/'freeze.json'
     write(output,{'release':SOURCE,'implementation_sha256':source_id(),'dataset':DATASET,'mode':mode,
                   'seed':seed,'order':list(slots),'slots':slots,'resources':str(manifest_path),
+                  **experiment,
                   'serial_resource_plan':plan,'minimum_at_start':ordinary_batch.peak(plan),'files':bound,
                   'research_live_first_request':'Generated after actual B-prime exchange; retain actual wire and gate'})
     print(f'{file_sha(output)}  {output}')
@@ -317,7 +361,30 @@ def verified_plan(batch, digest, label, *, qualification=False):
     for p, expected in plan['files'].items():
         if file_sha(Path(p)) != expected:
             raise ValueError(f'Frozen asset differs: {Path(p).name}')
-    return plan,plan['slots'][label]
+    row = plan['slots'][label]
+    if plan['mode'] == bridge_checks.MODE:
+        commit = subprocess.check_output(['git','-C',str(SYSTEM),'rev-parse','HEAD'], text=True).strip()
+        ordinal = read(Path(plan['resources']))
+        ordinary_batch.validate_bridge_pair(ordinal['cases'], ordinal.get('public_bridge'))
+        slots = [plan['slots'][slot]['slot'] for slot in plan['order']]
+        if (commit != plan.get('system_commit') or plan.get('public_bridge') != bridge_checks.pair_identity()
+                or ordinal['schema'] != ordinary_batch.BRIDGE_PAIR_SCHEMA or slots != ordinal['cases']
+                or label != f"{row['slot']['id']}.{row['slot']['arm']}"):
+            raise ValueError('The public bridge freeze does not match the installed release or slot')
+        profiles = []
+        for item in slots:
+            profile = common_entry.load_profile(Path(item['profile']))
+            if (profile['research']['m1']['sha256'] != bridge_checks.pair_identity()['packet_sha256']
+                    or profile['fusion_pair']['arm'] != item['arm']):
+                raise ValueError('The public bridge profile assets do not match the slot')
+            del profile['fusion_pair']
+            del profile['research']['m4']
+            del profile['research']['m1']['file']
+            del profile['research_fusion']['resources']
+            profiles.append(profile)
+        if profiles[0] != profiles[1]:
+            raise ValueError('The two research profiles differ outside the public bridge change')
+    return plan,row
 
 
 def draft(plan, row, path, provider, history):
@@ -351,7 +418,7 @@ def draft(plan, row, path, provider, history):
             'case_id':p['id'],'dataset_main':DATASET,'dataset_release':p['dataset_release'],
             'max_calls':profile['budget']['calls'],'cap_micro_cny':amount,'funding_cap_micro_cny':amount,
             'profile_sha256':file_sha(Path(s['profile'])),'initial_request_sha256':row['quote']['sha256'],
-            'initial_request':{'path':row['body'],'sha256':row['quote']['sha256']},'files':row['files']}
+            'initial_request':{'path':row['body'],'sha256':row['quote']['sha256']},'files':{**row['files'], **({str(path):file_sha(path)} if plan['mode']==bridge_checks.MODE else {})}}
 
 
 def main():
@@ -362,7 +429,8 @@ def main():
         make.add_argument('--'+item,type=Path,required=True)
     make.add_argument('--case',choices=read(HERE/'cases.json'),action='append',required=True)
     make.add_argument('--seed',type=int,required=True)
-    make.add_argument('--mode',choices=['pairs','single'],default='pairs')
+    make.add_argument('--mode',choices=['pairs','single',bridge_checks.MODE],default='pairs')
+    make.add_argument('--preregistration', action='append', type=Path, default=[])
     for action in ('preflight','draft','execute','inspect'):
         cmd=sub.add_parser(action)
         cmd.add_argument('--batch',type=Path,required=True)
@@ -378,7 +446,8 @@ def main():
     a=parser.parse_args()
     batch=private(a.batch)
     if a.action=='prepare':
-        prepare_batch(private(a.root),batch,a.case,a.seed,private(a.admin),a.mode)
+        prepare_batch(private(a.root),batch,a.case,a.seed,private(a.admin),a.mode,
+                      preregistration=tuple(map(private,a.preregistration)))
         return 0
     plan,row=verified_plan(batch,a.freeze,a.slot)
     if a.action=='preflight':

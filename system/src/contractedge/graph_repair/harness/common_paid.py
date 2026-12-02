@@ -8,6 +8,7 @@ from pathlib import Path
 import stat
 
 from contractedge.dataset.benchmark import file_sha
+from contractedge.graph_repair.harness import bridge_checks
 from contractedge.graph_repair.state import write_json
 from contractedge.graph_repair.harness import rollover
 
@@ -107,7 +108,7 @@ def validate_profile(profile):
     if 'fusion_pair' in profile:
         marker = profile['fusion_pair']
         if (set(marker) != {'arm', 'manifest', 'sha256', 'implementation_sha256'}
-                or marker['arm'] not in ('BASELINE', 'RESEARCH')
+                or marker['arm'] not in ('BASELINE', 'RESEARCH', *bridge_checks.ARMS)
                 or any(not re.fullmatch('[a-f0-9]{64}', marker[k]) for k in ('sha256','implementation_sha256'))
                 or diagnostic is not None or 'ordinary_batch' in profile
                 or pricing['usage_kind'] != 'PROVIDER_REPORTED'
@@ -236,6 +237,9 @@ def bind(args, profile, out, assets):
                 or authorization['files'].get(assets['fusion_pair']) != pair['sha256']
                 or authorization['files'].get(str(args.profile.resolve())) != expected['profile_sha256']):
             raise ValueError('Fusion pair authorization lacks the frozen arm and resource manifest')
+        if pair['arm'] in bridge_checks.ARMS:
+            bridge_checks.verify_paid_freeze(profile, args.profile, out,
+                                            Path(assets['fusion_pair']).with_name('freeze.json'), authorization)
     if fused:
         fusion = profile['research_fusion']
         if (authorization['run_id'] != out.name

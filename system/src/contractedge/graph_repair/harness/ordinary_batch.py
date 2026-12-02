@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 
 from contractedge.dataset.benchmark import confined, file_sha
+from contractedge.graph_repair.harness import bridge_checks
 from contractedge.graph_repair.harness.common_paid import PUBLISHED_BUILD_M2_PAIR
 from contractedge.graph_repair.harness.live_score_resources import FIELDS, plan
 
@@ -14,6 +15,7 @@ SCHEMA = 'contractedge.ordinary_live_score_batch.v1'
 PAIR_SCHEMA = 'contractedge.ordinary_same_case_live_score_pair.v1'
 FUSION_PAIR_SCHEMA = 'contractedge.fusion_same_case_live_score_pair.v1'
 FUSION_SERIAL_SCHEMA = 'contractedge.fusion_serial_live_score_batch.v1'
+BRIDGE_PAIR_SCHEMA = 'contractedge.public_bridge_live_score_pair.v1'
 FUSION_PUBLIC_OUTCOMES = {
     'CHECK_BUILD_FAILED', 'OBSERVED_ASSERTION_PASS', 'OBSERVED_ASSERTION_FAIL',
     'OBSERVED_EXPECTED_BUSINESS_ERROR', 'EXIT_ONLY', 'UNOBSERVED',
@@ -167,6 +169,8 @@ def require_predecessor(case, batch_digest, *, bind_run=False, fusion=False):
         status = FUSION_PUBLIC_OUTCOMES if fusion else {'EXECUTION_PASS','EXECUTION_FAILED'}
         if fusion and case.get('shared_public', {}).get('kind') == 'published-build':
             status = {'EXECUTION_PASS','EXECUTION_FAILED'}
+        if 'bridge_pair' in case:
+            require_bridge_public_closure(live, case)
         # Ordinary 5940 keeps explicit ce-public, so it has no automatic checks.
         if fusion and (case['arm'] == 'BASELINE' or 'shared_public' in case):
             for report in (live / 'public-checks').glob('*/observation.json'):
@@ -184,6 +188,41 @@ def require_predecessor(case, batch_digest, *, bind_run=False, fusion=False):
         raise ValueError(f'Prior ordinary batch case {case["id"]} did not close cleanly: {err}') from err
 
 
+def require_bridge_public_closure(live, case):
+    selected = read(live / 'fusion_m4_selection.json')
+    identity = read(live / 'identity.json')['public_bridge_pair']
+    expected = {**bridge_checks.pair_identity(), 'arm': case['arm'],
+                'enabled': case['bridge_pair'] is not None}
+    if identity != expected:
+        raise ValueError('Live public bridge identity differs from the frozen arm')
+    for path in (live / 'public-checks').glob('*/observation.json'):
+        if read(path)['status'] not in {'EXECUTION_PASS', 'EXECUTION_FAILED'}:
+            raise ValueError('Explicit public bridge infrastructure failure')
+    actions = live / 'candidate-checks/actions.jsonl'
+    if selected['status'] == 'ABSTAINED':
+        if actions.exists() or read(live/'fusion_m5_abstention.json')['execution'] != 'NOT_RUN':
+            raise ValueError('Unexpected public bridge observation on an abstained arm')
+        return
+    if not expected['enabled'] or selected['status'] != 'REGISTERED_PUBLIC_CHECK':
+        raise ValueError('Unexpected public bridge selection')
+    rows = [json.loads(line) for line in actions.read_text().splitlines()]
+    if (not rows or rows[0]['action'] != 0 or rows[0]['status'] != 'EXECUTED'
+            or any(row['status'] != 'UNCHANGED' and
+                   (not row.get('closure_confirmed') or row['observation']['status'] not in
+                    FUSION_PUBLIC_OUTCOMES | {'CHECK_ARTIFACT_INVALID'}) for row in rows)):
+        raise ValueError('Public bridge infrastructure, identity or observation closure failure')
+
+
+def validate_bridge_pair(cases, identity):
+    fields = ('id', 'case_binding', 'shared_public', 'score_binding', 'score_assets')
+    if (identity != bridge_checks.pair_identity() or len(cases) != 2
+            or {row['arm'] for row in cases} != bridge_checks.ARMS
+            or any(cases[0][k] != cases[1][k] for k in fields)
+            or cases[0]['id'] != bridge_checks.CASE or cases[0]['shared_public']['kind'] != 'published-bridge'
+            or any(row['bridge_pair'] != bridge_checks.arm_identity(row['arm']) for row in cases)):
+        raise ValueError('The public bridge arms, registrations or common identities differ')
+
+
 def check(profile, profile_path, out):
     fusion = 'fusion_pair' in profile
     cfg = profile['fusion_pair'] if fusion else profile['ordinary_batch']
@@ -194,14 +233,17 @@ def check(profile, profile_path, out):
         raise ValueError('The ordinary batch resource manifest changed')
     manifest = read(path)
     schema=manifest['schema']
-    schemas = {FUSION_PAIR_SCHEMA, FUSION_SERIAL_SCHEMA} if fusion else {SCHEMA, PAIR_SCHEMA}
+    schemas = {FUSION_PAIR_SCHEMA, FUSION_SERIAL_SCHEMA, BRIDGE_PAIR_SCHEMA} if fusion else {SCHEMA, PAIR_SCHEMA}
     if schema not in schemas or manifest['dataset_main']!=profile['case']['dataset_main']:
         raise ValueError('The batch data identity differs from the paid profile')
     serial_fusion = schema == FUSION_SERIAL_SCHEMA
-    pair=schema in {PAIR_SCHEMA,FUSION_PAIR_SCHEMA,FUSION_SERIAL_SCHEMA}
+    bridge_pair = schema == BRIDGE_PAIR_SCHEMA
+    pair=schema in {PAIR_SCHEMA,FUSION_PAIR_SCHEMA,FUSION_SERIAL_SCHEMA,BRIDGE_PAIR_SCHEMA}
     cases=manifest['cases']
     case_ids={x['id'] for x in cases}
-    if serial_fusion:
+    if bridge_pair:
+        validate_bridge_pair(cases, manifest.get('public_bridge'))
+    elif serial_fusion:
         if len(cases) not in (2, 4) or len(case_ids)*2 != len(cases):
             raise ValueError('A fused batch must have one or two complete pairs')
         for first, second in zip(cases[::2], cases[1::2]):
@@ -221,10 +263,17 @@ def check(profile, profile_path, out):
                    if x['id']==profile['case']['id'] and Path(x['live_out'])==out),None)
     if position is None:
         raise ValueError('The batch authorization applies to a different case or output')
-    if fusion and ({slot.get('arm') for slot in cases} != {'BASELINE','RESEARCH'}
+    if fusion and ({slot.get('arm') for slot in cases} != (bridge_checks.ARMS if bridge_pair else {'BASELINE','RESEARCH'})
                    or cases[position].get('arm') != cfg['arm']):
         raise ValueError('Fusion pair profile and slot arm do not match')
-    if fusion and (serial_fusion or 'shared_public' in profile):
+    if bridge_pair:
+        slot = cases[position]
+        bridge_checks.verify_profile(profile, slot['arm'])
+        if (Path(slot['profile']) != profile_path.resolve()
+                or slot['bridge_pair'] != bridge_checks.arm_identity(cfg['arm'])
+                or profile['research']['m1']['sha256'] != bridge_checks.pair_identity()['packet_sha256']):
+            raise ValueError('The public bridge profile does not belong to this frozen slot')
+    if fusion and (bridge_pair or serial_fusion or 'shared_public' in profile):
         slot = cases[position]
         if (slot.get('shared_public') != profile.get('shared_public') or not slot.get('case_binding')
                 or any(profile['case'].get(key) != value for key, value in slot['case_binding'].items())):

@@ -293,7 +293,11 @@ def validate_profile(profile):
     if set(fusion) != {'kind', 'resources', 'implementation_sha256'} or fusion['kind'] != 'literal-c-c2-reducer-v1':
         raise ValueError('Unregistered research fusion profile')
     paired = 'fusion_pair' in profile
-    calls, cap = (24, '7.20') if paired else (12, '3.60')
+    local_bridge_qualification = (profile['pricing']['usage_kind'] == 'SYNTHETIC_LOCAL'
+                                  and profile['case']['id'] == bridge_checks.CASE
+                                  and profile.get('shared_public', {}).get('kind') == 'published-bridge'
+                                  and profile['budget']['calls'] == 24)
+    calls, cap = (24, '7.20') if paired or local_bridge_qualification else (12, '3.60')
     if (profile['model'] != MODEL or profile['request_capacity'] != RESEARCH_CAPACITY
             or profile['budget'] != {'calls': calls, 'tokens': 1600000, 'wall_seconds': 3600, 'finalization_seconds': 180}
             or profile['pricing']['limit_cny'] != cap or not profile.get('m2', {}).get('m2_retrieval')
@@ -310,8 +314,9 @@ def validate_profile(profile):
     if research['m4']['kind'] == bridge_checks.KIND and (
             set(research['m4']) != {'kind', 'id', 'file', 'sha256'}
             or not re.fullmatch(r'[a-f0-9]{64}', research['m4']['sha256'])
-            or profile['pricing']['usage_kind'] != 'SYNTHETIC_LOCAL'):
-        raise ValueError('A versioned bridge check currently requires a pinned local qualification profile')
+            or (profile['pricing']['usage_kind'] != 'SYNTHETIC_LOCAL'
+                and profile.get('fusion_pair', {}).get('arm') != 'TREATMENT')):
+        raise ValueError('A versioned bridge check requires its pinned qualification or treatment profile')
     if (set(fusion['resources']) != {'file', 'sha256'}
             or any(not re.fullmatch('[a-f0-9]{64}', digest) for digest in (
                 fusion['resources']['sha256'], fusion['implementation_sha256'],

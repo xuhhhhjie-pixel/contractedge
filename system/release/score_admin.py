@@ -70,6 +70,8 @@ def main():
             or len(calls)!=closed['model_calls'] or any(r['status']!='SETTLED' for r in calls)
             or (live/'provider_stop.json').exists()):
         raise ValueError('Generation, writers or accounting not closed')
+    if 'bridge_pair' in case:
+        ordinary_batch.require_bridge_public_closure(live, case)
     delivery = read(live/'delivery.json')
     patch = live/'candidate.patch'
     if (delivery['status'] not in ('SEALED','EMPTY_PATCH') or read(live/'result.json')['delivery']!=delivery

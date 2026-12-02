@@ -1,0 +1,32 @@
+{
+  "documents": [
+    {
+      "first_line": 1,
+      "id": "task",
+      "path": "requirement.md",
+      "source_kind": "public_requirement",
+      "text": "# Kustomize Secret generator merge requirement\n\nPublic user report: [upstream reference omitted]\n\nA deployment configuration contains an existing Kubernetes Secret with a key in\n`stringData`. Its `kustomization.yaml` also declares a `secretGenerator` with\n`behavior: merge` to add a key to that Secret. The generated Secret manifest\nshould retain the existing key and include the generated key. In the reported\nfailure, `kustomize build` emits the generated key but omits the existing one.\n\nFor a key declared more than once, use the generated value when the generator declares that key. For an existing key that the generator does not declare, interpret overlapping existing `data` and `stringData` using the Kubernetes Secret API, where `stringData` takes precedence.\n\nThe permitted repair scope is the historical Broken Kustomize source archive.\nThe observable is the rendered Secret manifest; this case does not claim a\nKubernetes API server deployment.\n"
+    },
+    {
+      "first_line": 553,
+      "id": "broken-1",
+      "path": "api/resmap/reswrangler.go",
+      "source_kind": "broken_source",
+      "text": "\t\tif err := res.ClearTransformations(); err != nil {\n\t\t\treturn err\n\t\t}\n\t}\n\treturn nil\n}\n\nfunc (m *resWrangler) appendReplaceOrMerge(res *resource.Resource) error {\n\tid := res.CurId()\n\tmatches := m.GetMatchingResourcesByAnyId(id.Equals)\n\tswitch len(matches) {\n\tcase 0:\n\t\tswitch res.Behavior() {\n\t\tcase types.BehaviorMerge, types.BehaviorReplace:\n\t\t\treturn fmt.Errorf(\n\t\t\t\t\"id %#v does not exist; cannot merge or replace\", id)\n\t\tdefault:\n\t\t\t// presumably types.BehaviorCreate\n\t\t\treturn m.Append(res)\n\t\t}\n\tcase 1:\n\t\told := matches[0]\n\t\tif old == nil {\n\t\t\treturn fmt.Errorf(\"id lookup failure\")\n\t\t}\n\t\tindex := m.indexOfResource(old)\n\t\tif index < 0 {\n\t\t\treturn fmt.Errorf(\"indexing problem\")\n\t\t}\n\t\tswitch res.Behavior() {\n\t\tcase types.BehaviorReplace:\n\t\t\tres.CopyMergeMetaDataFieldsFrom(old)\n\t\tcase types.BehaviorMerge:\n\t\t\t// ensure the origin annotation doesn't get overwritten\n\t\t\torig, err := old.GetOrigin()\n\t\t\tif err != nil {\n\t\t\t\treturn err\n\t\t\t}\n\t\t\tres.CopyMergeMetaDataFieldsFrom(old)\n\t\t\tres.MergeDataMapFrom(old)\n\t\t\tres.MergeBinaryDataMapFrom(old)\n\t\t\tif orig != nil {\n\t\t\t\tres.SetOrigin(orig)\n\t\t\t}\n\n\t\tdefault:\n\t\t\treturn fmt.Errorf(\n\t\t\t\t\"id %#v exists; can not use behavior: '%s', behavior must be merge or replace\", id, res.Behavior())\n\t\t}\n\t\ti, err := m.Replace(res)\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n\t\tif i != index {\n\t\t\treturn fmt.Errorf(\"unexpected target index in replacement\")\n\t\t}\n\t\treturn nil\n"
+    },
+    {
+      "first_line": 185,
+      "id": "broken-2",
+      "path": "api/resource/resource.go",
+      "source_kind": "broken_source",
+      "text": "\t\treturn fmt.Errorf(\"copyMerge cannot set namespace - %w\", err)\n\t}\n\tr.copyKustomizeSpecificFields(other)\n\treturn nil\n}\n\nfunc (r *Resource) copyKustomizeSpecificFields(other *Resource) {\n\tr.refVarNames = copyStringSlice(other.refVarNames)\n}\n\nfunc (r *Resource) MergeDataMapFrom(o *Resource) {\n\tr.SetDataMap(mergeStringMaps(o.GetDataMap(), r.GetDataMap()))\n}\n\nfunc (r *Resource) MergeBinaryDataMapFrom(o *Resource) {\n\tr.SetBinaryDataMap(mergeStringMaps(o.GetBinaryDataMap(), r.GetBinaryDataMap()))\n}\n\nfunc (r *Resource) ErrIfNotEquals(o *Resource) error {\n\tmeYaml, err := r.AsYAML()\n\tif err != nil {\n\t\treturn err\n\t}\n\totherYaml, err := o.AsYAML()\n\tif err != nil {\n\t\treturn err\n\t}\n\tif !r.ReferencesEqual(o) {\n"
+    },
+    {
+      "first_line": 25,
+      "id": "broken-3",
+      "path": "api/internal/generators/secret.go",
+      "source_kind": "broken_source",
+      "text": "// This encoding provides no secrecy. It's just a neutral, common means to\n// represent opaque text and binary data.  Beneath the base64 encoding\n// is presumably further encoding under control of the Secret's consumer.\n//\n// A Secret has string field `type` which holds an identifier, used by the\n// client, to choose the algorithm to interpret the `data` field.  Kubernetes\n// cannot make use of this data; it's up to a controller or some pod's service\n// to interpret the value, using `type` as a clue as to how to do this.\nfunc MakeSecret(\n\tldr ifc.KvLoader, args *types.SecretArgs) (rn *yaml.RNode, err error) {\n\trn, err = makeBaseNode(\"Secret\", args.Name, args.Namespace)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tt := \"Opaque\"\n\tif args.Type != \"\" {\n\t\tt = args.Type\n\t}\n\tif _, err := rn.Pipe(\n\t\tyaml.FieldSetter{\n\t\t\tName:  \"type\",\n\t\t\tValue: yaml.NewStringRNode(t)}); err != nil {\n\t\treturn nil, err\n\t}\n\tm, err := makeValidatedDataMap(ldr, args.Name, args.KvPairSources)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tif err = rn.LoadMapIntoSecretData(m); err != nil {\n\t\treturn nil, err\n\t}\n\tcopyLabelsAndAnnotations(rn, args.Options)\n\tsetImmutable(rn, args.Options)\n\treturn rn, nil\n}\n"
+    }
+  ]
+}

@@ -16,7 +16,7 @@ import time
 from contractedge.dataset.benchmark import file_sha as digest
 from contractedge.execution.live_supervision import require_successful_exit
 from contractedge.execution.process_receipt import write_receipt
-from contractedge.graph_repair.harness import ordinary_batch
+from contractedge.graph_repair.harness import bridge_checks, ordinary_batch
 from live import HERE, SYSTEM, private, source_id, verified_plan
 
 SCRIPTS = SYSTEM / 'scripts'
@@ -186,7 +186,7 @@ def run(lock_path, lock_digest, provider):
     state = {}
     for slot in order:
         plan, row = verified_plan(batch, freeze, slot)
-        require(plan['order'] == order and plan['mode'] == 'pairs', 'Frozen order mismatch')
+        require(plan['order'] == order and plan['mode'] in ('pairs', bridge_checks.MODE), 'Frozen order mismatch')
         paths = [Path(row['slot'][key]) for key in ('live_out', 'score_out')]
         paths.extend([batch / 'live-supervision' / slot, batch / 'pending-score-bindings' / slot,
                       root / 'approvals' / f'{slot}.live.json'])

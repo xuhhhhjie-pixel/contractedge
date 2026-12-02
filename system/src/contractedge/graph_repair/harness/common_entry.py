@@ -145,10 +145,12 @@ def load_profile(path):
         if (usage_kind != 'PROVIDER_REPORTED'
                 or not re.fullmatch('[a-f0-9]{64}', profile['case'].get('public_manifest_sha256', ''))
                 or not re.fullmatch('[a-f0-9]{40}', profile['case'].get('dataset_main', ''))
-                or ((pair['arm'] == 'RESEARCH') != ('research_fusion' in profile))
+                or ((pair['arm'] in {'RESEARCH', *bridge_checks.ARMS}) != ('research_fusion' in profile))
                 or (pair['arm'] == 'BASELINE' and any(key in profile for key in
                      ('research', 'm2', 'm2_prefer', 'initial_retrieval', 'supplied_source', 'm2_usage_task')))):
             raise ValueError('The fusion pair must keep distinct ordinary and full research routes')
+    if 'fusion_pair' in profile and profile['fusion_pair']['arm'] in bridge_checks.ARMS:
+        bridge_checks.verify_profile(profile, profile['fusion_pair']['arm'])
     if 'research_fusion' in profile:
         from contractedge.graph_repair.harness import research_fusion
         research_fusion.validate_profile(profile)
@@ -334,8 +336,8 @@ def run(args):
         raise ValueError('Shared public execution requires the exact published offline scenario')
     bridge_check = None
     if fusion and research['m4']['kind'] == bridge_checks.KIND:
-        if profile['pricing']['usage_kind'] != 'SYNTHETIC_LOCAL' or not shared or shared['kind'] != 'published-bridge':
-            raise ValueError('Registered bridge behavior checks currently require the local qualification route')
+        if not shared or shared['kind'] != 'published-bridge':
+            raise ValueError('Registered bridge behavior checks require their published bridge route')
         if modules is not None or helm is not None or profile['tools']['public_seconds'] != inputs['timeout_seconds']:
             raise ValueError('Use the original published bridge dependency and time limits')
         bridge_check = bridge_checks.load_registration(args.profile, research['m4'], case, shared,
@@ -452,6 +454,10 @@ def run(args):
         'method_assets': ('PUBLISHED_PUBLIC_BUILD' if public_build
                           else 'OFFLINE_PREGENERATED' if research else 'DISABLED'),
         'edit_interface': 'STRICT_LITERAL_C' if fusion else 'NATIVE_LIVE_SHELL',
+        **({'public_bridge_pair': {'arm': fusion_pair['arm'],
+                                  'enabled': bridge_checks.arm_identity(fusion_pair['arm']) is not None,
+                                  **bridge_checks.pair_identity()}}
+           if fusion_pair and fusion_pair['arm'] in bridge_checks.ARMS else {}),
     })
     workspace = out / 'candidate'
     runner = BenchmarkPublicRunner(public, tools, lock_root=out / 'public-lock',
