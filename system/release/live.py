@@ -1,0 +1,395 @@
+"""Prepare, inspect or run an independently authorized ContractEdge release slot."""
+import argparse
+import copy
+import dataclasses
+import json
+import os
+from pathlib import Path
+import random
+import subprocess
+import sys
+from types import SimpleNamespace
+
+from minisweagent.agents.default import AgentConfig, DefaultAgent
+from contractedge.dataset.benchmark import checked_public_file, editable_policy, file_sha, public_task
+from contractedge.experiments import conditional_capacity, m1
+from contractedge.graph_repair.config import variant
+from contractedge.graph_repair.harness import common_entry, common_model, common_paid, ordinary_batch
+from contractedge.graph_repair.harness.common_checks import PublishedBuildChecks
+from contractedge.graph_repair.prompts.build import agent_config
+from contractedge.model.admission import quote_request
+from contractedge.model.provider import ModelRequest
+from contractedge.tokenizers import utf8_byte_token_bound
+
+from assets import HERE, TOOLS, prepare as install_asset, prepare_parser, read
+
+SYSTEM = HERE.parent
+DATASET = 'c23f3baab3e1e59371912b6f783ddbbc37e969e4'
+SOURCE = 'd72a0d63465558a94fb9a79a11b0d011e1938e16'
+TEMPLATE = SYSTEM/'tests/graph_repair/livesweagent.fixture.yaml'
+PUBLISHED_TOOLS = HERE/'public-tools'
+ENDPOINT = common_paid.OFFICIAL_ENDPOINT
+PHASES = ('live_required_free','sealed_retained','score_required_free','score_start_margin','post_score_retained')
+
+
+def private(path):
+    path = path.resolve()
+    if path.is_relative_to(SYSTEM.parent):
+        raise ValueError('Use a private work root outside the checkout')
+    return path
+
+
+def write(path, data):
+    if not isinstance(data, bytes):
+        data = (json.dumps(data,ensure_ascii=False,indent=2,sort_keys=True)+'\n').encode()
+    with path.open('xb') as stream:
+        stream.write(data)
+
+
+def source_id():
+    actual = common_entry.tool_identity(SYSTEM/'src/contractedge')
+    if actual != read(HERE/'VERSION.json')['implementation_sha256']:
+        raise ValueError('Release system source differs from its frozen implementation')
+    if m1.LIVE_CITATION_PROJECTION != 'verified-coordinates-v1':
+        raise ValueError('The adopted M1 projection is required')
+    return actual
+
+
+def image(reference, expected=None):
+    value = subprocess.check_output(['docker','image','inspect','--format','{{.Id}}',reference],
+                                    text=True,timeout=20).strip()
+    if expected and value != expected:
+        raise ValueError(f'Docker image identity differs for {reference}')
+    return value
+
+
+def local_topology(destination):
+    available, topology = ordinary_batch.measure(ordinary_batch.system_locations(destination))
+    if len(available) != 1 or Path('/tmp').stat().st_dev != int(next(iter(available))):
+        raise ValueError('This release resource table requires one shared filesystem for output, Docker and tmp; '
+                         'obtain a new per-device plan before deployment on a different topology')
+    return next(iter(available)), topology
+
+
+def case_assets(root, cid, arm):
+    config = read(HERE/'cases.json')[cid]
+    data = install_asset(root,config['public_asset'],download=False)/'public'
+    profile = copy.deepcopy(config['profiles'][arm])
+    row, directory, task, manifest = public_task(data,cid)
+    case = profile['case']
+    if file_sha(data/'manifest.jsonl') != case['public_manifest_sha256']:
+        raise ValueError('Wrong public manifest')
+    for name in ('source_sha256','task_manifest_sha256'):
+        if row[name]!=case[name]:
+            raise ValueError(f'Wrong case identity: {name}')
+    files = {str(checked_public_file(directory,manifest,name)):manifest['file_sha256'][name]
+             for name in manifest['files']}
+    files[str(directory/'manifest.json')] = row['task_manifest_sha256']
+    files[str(data/'manifest.jsonl')] = case['public_manifest_sha256']
+    text_path = task.get('requirement_file','task.yaml')
+    task_text = (task['requirement'] if 'requirement_file' not in task
+                 else checked_public_file(directory,manifest,text_path).read_text())
+    environment = checked_public_file(directory,manifest,'environment.json')
+    if read(environment) != config['public_runtime']:
+        raise ValueError('Public execution contract changed')
+    return config,profile,data,task,task_text,text_path,files
+
+
+def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, single=False):
+    config,profile,public,task,text,name,files = case_assets(root,cid,arm)
+    ceiling, calls = ('3.60',12) if single or synthetic else ('7.20',24)
+    profile.update(tools_sha256=common_entry.tool_identity(PUBLISHED_TOOLS),
+                   live_yaml_sha256=file_sha(TEMPLATE), model=common_paid.MODEL.copy(),
+                   request_capacity=common_paid.RESEARCH_CAPACITY.copy(),
+                   pricing={**common_paid.RATES,'limit_cny':ceiling,
+                            'version':'deepseek-qualified-conservative-cny-2-8',
+                            'usage_kind':'SYNTHETIC_LOCAL' if synthetic else 'PROVIDER_REPORTED'},
+                   budget={'calls':calls,'tokens':1_600_000,'wall_seconds':3600,'finalization_seconds':180})
+    floors = config['resource_floors'][arm]
+    if synthetic:
+        # The fixed submission fixture performs no build or scoring. Keep
+        # the controller's 2 GiB protection and bound disposable carry-over.
+        # These limits never enter a funded profile or a pair manifest.
+        floors = {
+            'live_required_free':{'bytes':2*1024**3,'inodes':100_000},
+            'sealed_retained':{'bytes':128*1024**2,'inodes':12_000},
+            'score_required_free':{'bytes':0,'inodes':0},
+            'score_start_margin':{'bytes':0,'inodes':0},
+            'post_score_retained':{'bytes':128*1024**2,'inodes':12_000},
+        }
+    phases = {key:{device:floors[key]} for key in PHASES}
+    argv = [sys.executable,'-m','contractedge.graph_repair.harness.common_entry',
+            '--out',str(batch/f'live-{tag}'),'--profile',str(batch/f'{tag}.profile.json'),
+            '--public',str(public),'--tools',str(PUBLISHED_TOOLS),'--live-yaml',str(TEMPLATE)]
+    inputs = {'public':str(public),'tools':str(PUBLISHED_TOOLS),'template':str(TEMPLATE),'helm':None,'modules':None}
+    packet = None
+    if arm == 'RESEARCH':
+        parser = prepare_parser(root,download=False)
+        argv += ['--m2-go-parser',str(parser),'--m2-go-parser-sha256',file_sha(parser)]
+        files[str(parser)] = file_sha(parser)
+        inputs['m2_go_parser'] = str(parser)
+        packet_path = batch/f'{tag}.packet.json'
+        if 'm1_packet' in config:
+            write(packet_path,(HERE/config['m1_packet']).read_bytes())
+            if file_sha(packet_path)!=profile['research']['m1']['sha256']:
+                raise ValueError('Registered 5940 B-prime public inputs changed')
+        else:
+            write(packet_path,{'documents':[{'first_line':1,'id':'task','path':name,
+                                             'source_kind':'public_requirement','text':text}]})
+        packet = read(packet_path)
+        resource_path = batch/f'{tag}.resources.json'
+        write(resource_path,{k:phases[k] for k in PHASES if k!='post_score_retained'} | {
+            'score_root':str(batch),'devices_by_role':dict.fromkeys(('run','score','tmp','docker'),device),
+            'prior_group_retained':{}})
+        profile['research']['m1'].update(file=packet_path.name,sha256=file_sha(packet_path))
+        profile['research_fusion'].update(implementation_sha256=source_id(),
+                                          resources={'file':resource_path.name,'sha256':file_sha(resource_path)})
+        inputs.update(m1_packet=str(packet_path),research_resources=str(resource_path))
+        for file in (packet_path,resource_path):
+            files[str(file)] = file_sha(file)
+        if profile['research']['m4']['kind']=='offline-krusty':
+            tools = install_asset(root,TOOLS,download=False)
+            m4 = profile['research']['m4']
+            fixture = SYSTEM/'configs/live-research-5940'
+            target = batch/f'{tag}.registered'
+            from shutil import copytree
+            copytree(fixture,target,ignore=lambda _,files: {'m1-b-prime.json'} & set(files))
+            m4.update(file=f'{target.name}/trigger.json',fixture_root=f'{target.name}/fixtures')
+            helm, modules = tools/'bin/helm', tools/'5940-modules'
+            inputs.update(helm=str(helm),modules=str(modules))
+            argv += ['--check-modules',str(modules),'--check-helm',str(helm)]
+            files[str(helm)] = file_sha(helm)
+            files.update({str(p):file_sha(p) for p in target.rglob('*') if p.is_file()})
+            image(m4['image'],m4['image'])
+    route = profile.get('shared_public')
+    if single:
+        if arm!='BASELINE' or route is None or route['kind']!='published-build':
+            raise ValueError('A standalone funded slot uses the adopted native public build route')
+        profile.pop('shared_public')
+        profile.update(research={'editing':'native-shell','m4':{**route,'kind':'published-build'}},
+                       implementation_sha256=source_id())
+    image(profile['method_image'],profile['method_image'])
+    image(config['public_runtime']['runtime_image'])
+    return profile,argv,inputs,files,phases,packet,task,text,route,config
+
+
+def first_request(profile, task, text, route, packet, runtime):
+    if packet is not None:
+        return m1.request_for(packet,{'schema':m1.CONFIG_SCHEMA,'m1':'evidence-roles',**m1.MODEL_PROFILE})
+    build = route is not None and route['kind']=='published-build'
+    config = agent_config(TEMPLATE.read_text(),variant('live-equivalent'),formal_live=True,published_build_only=build)
+    fields = {field.name for field in dataclasses.fields(AgentConfig)}
+    opts = {key:value for key,value in config['agent'].items() if key in fields}
+    opts.update(step_limit=0,cost_limit=0)
+    stub = SimpleNamespace(get_template_vars=lambda: {})
+    renderer = DefaultAgent(stub,stub,**opts)
+    local = subprocess.check_output(['docker','run','--rm','--pull=never','--network=none','--read-only',
+        '--cap-drop=ALL','--security-opt=no-new-privileges','--memory=1g','--pids-limit=128','--cpus=1',
+        '--entrypoint','python3',profile['method_image'],'-c',
+        'import json,platform;print(json.dumps(platform.uname()._asdict()))'],text=True,timeout=60)
+    if build:
+        text = PublishedBuildChecks.task(SimpleNamespace(scenario=route['scenario']),text,editable_policy(task,runtime))
+    elif route:
+        text += ('\n\nFor the registered public bridge, issue standalone `ce-public`. '
+                 'Its observations describe the published scenario only.')
+    renderer.extra_template_vars = {'task':text,**json.loads(local)}
+    messages = tuple({'role':role,'content':renderer.render_template(opts[key])}
+                     for role,key in (('system','system_template'),('user','instance_template')))
+    model = profile['model']
+    return ModelRequest(model['id'],'common-live-v1',messages,model['max_output_tokens'],
+                        model['temperature'],thinking=model['thinking'])
+
+
+def capture(profile,request):
+    adapter = common_model.OfficialLiveProvider(profile,'http://127.0.0.1:1',None,fixture=True)
+    q = quote_request(adapter,request,utf8_byte_token_bound)
+    check = conditional_capacity.preflight(q,**profile['request_capacity'],
+        remaining_authorization_micro_cny=round(float(profile['pricing']['limit_cny'])*1_000_000),
+        **common_paid.RATES)
+    if check.rejections or adapter.entered:
+        raise ValueError('First request refused before transport')
+    return q.prepared.body,{'sha256':check.body_sha256,'bytes':check.wire_bytes,
+        'input_bound':check.input_token_bound,'output_reserve':check.output_token_reserve,
+        'reservation_micro_cny':check.fee_reserve_micro_cny}
+
+
+def score_binding(admin, cid, config):
+    """Check restricted admin registration metadata. This function never scores."""
+    binding_path = (admin/f'{cid}.json').resolve(strict=True)
+    binding = read(binding_path)
+    if (binding['case_id']!=cid or binding['release']!=config['score_published_release']
+            or any(binding[k]!=value for k,value in config['score_identity'].items())
+            or binding['images']!=config['score_images']):
+        raise ValueError('Admin binding does not match the release case')
+    files = binding['files']
+    for required in config['score_admin_lock']['evaluation'],config['score_admin_lock']['tools']:
+        for name,digest in required.items():
+            if not any(Path(path).parts[-len(Path(name).parts):]==Path(name).parts and verified==digest
+                       for path,verified in files.items()):
+                raise ValueError(f'Missing current release score asset: {name}')
+    if any(not Path(p).is_absolute() or file_sha(Path(p)) != digest for p,digest in files.items()):
+        raise ValueError('Restricted admin file hash differs')
+    for name,digest in config['score_public_identity'].items():
+        if not any(Path(path).name==name and expected==digest for path,expected in files.items()):
+            raise ValueError(f'Missing pinned admin file: {name}')
+    argv = binding['argv_template']
+    if (len(argv)!=10 or argv[2:7:2]!=['--evaluation-root','--case-id','--patch']
+            or argv[5]!=cid or argv[-2]!='--output'
+            or files.get(argv[1])!=config['score_admin_lock']['tools'][config['score_admin_lock']['entry']]
+            or files.get(binding['adapter_path'])!=binding['adapter_sha256']
+            or files.get(binding['broken']['path'])!=binding['broken']['sha256']):
+        raise ValueError('Independent score argv, adapter or archive not bound')
+    ordinary_batch.verify_scoring_assets([{'score_assets':{k:binding[k] for k in ('files','images')}}])
+    return binding_path,binding
+
+
+def prepare_batch(root, batch, case_ids, seed, admin, mode):
+    source_id()
+    if mode=='pairs' and not 1<=len(set(case_ids))==len(case_ids)<=2:
+        raise ValueError('Specify one or two distinct cases for a paired batch')
+    if mode=='single' and len(case_ids)!=1:
+        raise ValueError('A single run binds one case')
+    batch.mkdir(mode=0o700)
+    cases = sorted(case_ids)
+    rng = random.Random(seed)
+    rng.shuffle(cases)
+    device,topology = local_topology(batch/'not-claimed')
+    slots, manifest_rows, bound = {}, [], {}
+    for cid in cases:
+        arms = ['BASELINE'] if mode=='single' else ['BASELINE','RESEARCH']
+        rng.shuffle(arms)
+        for arm in arms:
+            tag = f'{cid}.{arm}'
+            p,command,inputs,files,phases,packet,task,text,route,config = render_configs(
+                                                    root,batch,cid,arm,tag,device,single=mode=='single')
+            admin_path,scoring = score_binding(admin,cid,config)
+            bound[str(admin_path)] = file_sha(admin_path)
+            profile_path = batch/f'{tag}.profile.json'
+            body = batch/f'{tag}.first-request.body'
+            wire,quote = capture(p,first_request(p,task,text,route,packet,config['public_runtime']))
+            write(body,wire)
+            write(batch/f'{tag}.quote.json',quote)
+            slot = {'id':cid,'live_out':str(batch/f'live-{tag}'),'score_out':str(batch/f'score-{tag}'),
+                    'arm':arm,'profile':str(profile_path),'score_binding':str(admin_path),
+                    'score_assets':{k:scoring[k] for k in ('files','images','adapter_sha256')},
+                    'case_binding':p['case'],'shared_public':route,'phases':phases}
+            manifest_rows.append(slot)
+            slots[tag] = {'argv':command+['--endpoint',ENDPOINT],'inputs':inputs,'quote':quote,'slot':slot,
+                          'profile':p,'body':str(body),'files':files}
+    manifest_path = batch/'resources.json'
+    write(manifest_path,{'schema':ordinary_batch.SCHEMA if mode=='single' else ordinary_batch.FUSION_SERIAL_SCHEMA,
+                          'dataset_main':DATASET,'topology':topology,'cases':manifest_rows})
+    for tag,row in slots.items():
+        p,slot = row.pop('profile'),row['slot']
+        marker = {'manifest':manifest_path.name,'sha256':file_sha(manifest_path)}
+        if mode=='single':
+            p['ordinary_batch'] = marker
+        else:
+            p['fusion_pair'] = {**marker,'arm':slot['arm'],'implementation_sha256':source_id()}
+            row['inputs']['fusion_pair'] = str(manifest_path)
+        path = Path(slot['profile'])
+        write(path,p)
+        common_entry.load_profile(path)
+        row['files'].update({str(f):file_sha(f) for f in [path,Path(row['body']),manifest_path,TEMPLATE]})
+        row['files'][slot['score_binding']] = bound[slot['score_binding']]
+        bound.update(row['files'])
+    plan = ordinary_batch.serial_plan([x['phases'] for x in manifest_rows])
+    output = batch/'freeze.json'
+    write(output,{'release':SOURCE,'implementation_sha256':source_id(),'dataset':DATASET,'mode':mode,
+                  'seed':seed,'order':list(slots),'slots':slots,'resources':str(manifest_path),
+                  'serial_resource_plan':plan,'minimum_at_start':ordinary_batch.peak(plan),'files':bound,
+                  'research_live_first_request':'Generated after actual B-prime exchange; retain actual wire and gate'})
+    print(f'{file_sha(output)}  {output}')
+
+
+def verified_plan(batch, digest, label):
+    path = batch/'freeze.json'
+    if file_sha(path)!=digest:
+        raise ValueError('Run freeze digest differs')
+    plan = read(path)
+    if plan['release']!=SOURCE or plan['dataset']!=DATASET or plan['implementation_sha256']!=source_id():
+        raise ValueError('Execution code or dataset differs')
+    for p, expected in plan['files'].items():
+        if file_sha(Path(p)) != expected:
+            raise ValueError(f'Frozen asset differs: {Path(p).name}')
+    return plan,plan['slots'][label]
+
+
+def draft(plan, row, path, provider, history):
+    keys = ('prior_ledgers','separate_prior_ledgers','ledger_root','ledger_patterns',
+            'historical_totals','independent_cap_micro_cny')
+    ledger = {k:copy.deepcopy(history[k]) for k in keys}
+    s = row['slot']
+    manifest = Path(plan['resources'])
+    found = False
+    for previous in plan['order']:
+        preceding = plan['slots'][previous]['slot']
+        if preceding['live_out']==s['live_out']:
+            found = True
+            break
+        ordinary_batch.require_predecessor(preceding,file_sha(manifest),bind_run=True,fusion=True)
+        ledger_path = Path(preceding['live_out'])/'money.json'
+        ledger['separate_prior_ledgers'][str(ledger_path)] = file_sha(ledger_path)
+    if not found:
+        raise ValueError('Unregistered slot')
+    if not ledger['prior_ledgers']:
+        raise ValueError('The operator must supply a reconciled opening ledger')
+    profile = read(Path(s['profile']))
+    p = profile['case']
+    amount = 3_600_000 if plan['mode']=='single' else 7_200_000
+    return {**ledger,'status':'DRAFT_NOT_AUTHORIZED','schema':common_paid.PUBLISHED_BUILD_SCHEMA
+            if plan['mode']=='single' else common_paid.FUSION_PAIR_SCHEMA,
+            'comparison_freeze_sha256':file_sha(path),'arm':s['arm'],'run_id':Path(s['live_out']).name,
+            'out':s['live_out'],'assets':row['inputs'],'endpoint':ENDPOINT,'provider_config_sha256':file_sha(provider),
+            'case_id':p['id'],'dataset_main':DATASET,'dataset_release':p['dataset_release'],
+            'max_calls':profile['budget']['calls'],'cap_micro_cny':amount,'funding_cap_micro_cny':amount,
+            'profile_sha256':file_sha(Path(s['profile'])),'initial_request_sha256':row['quote']['sha256'],
+            'initial_request':{'path':row['body'],'sha256':row['quote']['sha256']},'files':row['files']}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest='action',required=True)
+    make=sub.add_parser('prepare')
+    for item in ('root','batch','admin'):
+        make.add_argument('--'+item,type=Path,required=True)
+    make.add_argument('--case',choices=read(HERE/'cases.json'),action='append',required=True)
+    make.add_argument('--seed',type=int,required=True)
+    make.add_argument('--mode',choices=['pairs','single'],default='pairs')
+    for action in ('preflight','draft','execute'):
+        cmd=sub.add_parser(action)
+        cmd.add_argument('--batch',type=Path,required=True)
+        cmd.add_argument('--freeze',required=True)
+        cmd.add_argument('--slot',required=True)
+        if action!='preflight':
+            cmd.add_argument('--provider',type=Path,required=True)
+            cmd.add_argument('--history',type=Path,required=True)
+        if action=='draft':
+            cmd.add_argument('--out',type=Path,required=True)
+        if action=='execute':
+            cmd.add_argument('--authorized',type=Path,required=True)
+    a=parser.parse_args()
+    batch=private(a.batch)
+    if a.action=='prepare':
+        prepare_batch(private(a.root),batch,a.case,a.seed,private(a.admin),a.mode)
+        return 0
+    plan,row=verified_plan(batch,a.freeze,a.slot)
+    if a.action=='preflight':
+        return subprocess.run(row['argv']+['--batch-preflight-only'],cwd=SYSTEM,umask=0o022).returncode
+    provider=private(a.provider)
+    record=draft(plan,row,batch/'freeze.json',provider,read(private(a.history)))
+    if a.action=='draft':
+        write(private(a.out),record)
+        return 0
+    authorized=read(private(a.authorized))
+    source=authorized.pop('source',None)
+    if (not isinstance(source,str) or not source.strip()
+            or authorized!={**record,'status':'AUTHORIZED'}):
+        raise ValueError('The independent approval must match the freshly bound draft and contain its actual source')
+    env = dict(os.environ, MSWEA_GLOBAL_CONFIG_DIR=str(batch/'mini-config'),MSWEA_SILENT_STARTUP='1')
+    return subprocess.run(row['argv']+['--provider-config',str(provider),'--authorization',str(a.authorized.resolve())],
+                          cwd=SYSTEM,env=env,umask=0o022).returncode
+
+
+if __name__=='__main__':
+    raise SystemExit(main())

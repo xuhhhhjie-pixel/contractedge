@@ -1,0 +1,8 @@
+{
+  "prior_ledgers": {"/absolute/private/account/opening-ledger.json": "<actual sha256>"},
+  "separate_prior_ledgers": {},
+  "ledger_root": "/absolute/private/benchmark-work",
+  "ledger_patterns": ["**/live-*/money.json"],
+  "historical_totals": {"known": 0, "unknown": 0},
+  "independent_cap_micro_cny": 3000000
+}

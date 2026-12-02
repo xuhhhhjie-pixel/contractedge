@@ -1,0 +1,1251 @@
+{
+  "R3-KUSTOMIZE-5940": {
+    "m1_packet": "5940-M1-PUBLIC-PACKET.json",
+    "profiles": {
+      "BASELINE": {
+        "case": {
+          "case_version": "v1",
+          "dataset_main": "c23f3baab3e1e59371912b6f783ddbbc37e969e4",
+          "dataset_release": "r3-v3.3-20261125",
+          "id": "R3-KUSTOMIZE-5940",
+          "public_manifest_sha256": "f0f340dfdf31a72d61419a4dd996edda1758cda27b5d3008651b204db24651e7",
+          "source_sha256": "df9f866cda99dfeca76bdc7592f22691b0e2f3b8d5d092b78b3425b681c33c7d",
+          "task_manifest_sha256": "cbe5f1f82f63c93c15ab5abecf505d0a8d0a23b7e72ec4b41ddbbafed96988d0"
+        },
+        "live_yaml_sha256": "fb7d55796071a7652b7a4bb796e218e1074df3e02788aef576573c46d7846b0e",
+        "method_image": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+        "model": {
+          "id": "deepseek-flash",
+          "max_output_tokens": 8192,
+          "request_seconds": 120,
+          "temperature": 0,
+          "thinking": "disabled"
+        },
+        "resources": {
+          "cpus": 1,
+          "memory_bytes": 1073741824,
+          "pids": 128
+        },
+        "schema": "contractedge.common_live_local.v1",
+        "tools": {
+          "public_seconds": 300,
+          "shell_seconds": 120
+        }
+      },
+      "RESEARCH": {
+        "case": {
+          "case_version": "v1",
+          "dataset_main": "c23f3baab3e1e59371912b6f783ddbbc37e969e4",
+          "dataset_release": "r3-v3.3-20261125",
+          "id": "R3-KUSTOMIZE-5940",
+          "public_manifest_sha256": "f0f340dfdf31a72d61419a4dd996edda1758cda27b5d3008651b204db24651e7",
+          "source_sha256": "df9f866cda99dfeca76bdc7592f22691b0e2f3b8d5d092b78b3425b681c33c7d",
+          "task_manifest_sha256": "cbe5f1f82f63c93c15ab5abecf505d0a8d0a23b7e72ec4b41ddbbafed96988d0"
+        },
+        "initial_retrieval": true,
+        "live_yaml_sha256": "fb7d55796071a7652b7a4bb796e218e1074df3e02788aef576573c46d7846b0e",
+        "m2": {
+          "limits": {
+            "dependency_depth": 1,
+            "file_bytes": 262144,
+            "files_per_call": 32,
+            "index_entries": 8,
+            "response_bytes": 8000
+          },
+          "m2_checks": false,
+          "m2_dedupe": true,
+          "m2_retrieval": true,
+          "m2_summarizer": "off"
+        },
+        "m2_prefer": true,
+        "method_image": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+        "model": {
+          "id": "deepseek-flash",
+          "max_output_tokens": 8192,
+          "request_seconds": 120,
+          "temperature": 0,
+          "thinking": "disabled"
+        },
+        "research": {
+          "editing": "literal-c",
+          "m1": {
+            "file": "M1-PUBLIC-PACKET.json",
+            "kind": "live-b-prime",
+            "sha256": "e4d702922cb7c0b5683919d5393fa518707d0aecc73dd7c2f8db324ab9b90e54"
+          },
+          "m4": {
+            "build_seconds": 360,
+            "file": "live-research-5940/trigger.json",
+            "fixture_files": {
+              "trigger/child/charts/service/Chart.yaml": "36e375ce4a295813e0a02f69448f0d226e630675aea35bb54b9ef0edc49b8f20",
+              "trigger/child/charts/service/templates/service.yaml": "5af19aa65d9822e0a81dda9202a826ad48257e99ded172dd3113c262a6edd99e",
+              "trigger/child/charts/service/values.yaml": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+              "trigger/child/kustomization.yaml": "5095d14bd1aafa5756242dc6753ab2e4d76559af6a3d9697b7914e294f3d860a",
+              "trigger/kustomization.yaml": "becaa7fdbfd804849a4f4f8167344a377bb940a343565bba7f0dae6d249fea40"
+            },
+            "fixture_root": "live-research-5940/fixtures",
+            "helm_sha256": "31895cbbc131017b16aa67d6a61ec6df474527a73d61f5a7be72d2d038b38c1d",
+            "id": "Q-fb65f15ec992-0",
+            "image": "sha256:116d58cbd88c1297624acc6e967a060012422bacf9930927e23fb719189c6f36",
+            "kind": "offline-krusty",
+            "modules_sha256": "54b006ee9748705089e51c311fbafba02778c05763475202a4d2864b15ebbe50",
+            "run_seconds": 90,
+            "sha256": "df08ad475026d80db2947716467b616bcd42660c4fa4780c564f2f5d5cc3716c"
+          }
+        },
+        "research_fusion": {
+          "implementation_sha256": "f87fe97b58ecebe9b9caa5e405bb147ecc6d28b286fb1b919fdf1bc76a12f3da",
+          "kind": "literal-c-c2-reducer-v1"
+        },
+        "resources": {
+          "cpus": 1,
+          "memory_bytes": 1073741824,
+          "pids": 128
+        },
+        "schema": "contractedge.common_live_local.v1",
+        "tools": {
+          "public_seconds": 300,
+          "shell_seconds": 120
+        }
+      }
+    },
+    "public_asset": "R3-KUSTOMIZE-5940.public.tar.gz",
+    "public_runtime": {
+      "editable_paths": [
+        "api/*.go",
+        "api/**/*.go",
+        "kyaml/*.go",
+        "kyaml/**/*.go"
+      ],
+      "forbidden_paths": [
+        "**/*test*",
+        "private/**",
+        "verifier/**",
+        "evaluator/**",
+        "oracle/**",
+        ".contractedge-deps/**",
+        "**/go.mod",
+        "**/go.sum",
+        "go.work",
+        "go.work.sum"
+      ],
+      "max_observation_bytes": 1048576,
+      "network": "none",
+      "observation_limit": "Production Kustomize krusty API render observations. Dependencies from preserved original offline module cache; private oracle unavailable; no live cluster assertion.",
+      "platform": "linux/amd64",
+      "public_mounts": [
+        {
+          "archive": "gomod-v2.tar.gz",
+          "sha256": "85371dad39db4531f61b8ef2b725bdabcd29d7e8a73c205edf8e0e2444915c4b",
+          "target": "/work/.contractedge-deps/gomod"
+        },
+        {
+          "archive": "behavior-bridge-v2.tar.gz",
+          "sha256": "9d569a903938b71056cb4386839ad21360fdf0ff9c2625671e62bcb32a53250c",
+          "target": "/work/.contractedge-deps/bridge"
+        }
+      ],
+      "resources": {
+        "cpus": 1,
+        "memory_bytes": 2147483648,
+        "pids": 256
+      },
+      "runtime_image": "golang:1.26.6-bookworm@sha256:116d58cbd88c1297624acc6e967a060012422bacf9930927e23fb719189c6f36",
+      "scenarios": [
+        {
+          "argv": [
+            "sh",
+            "/work/.contractedge-deps/bridge/run.sh"
+          ],
+          "name": "production-manifest-matrix"
+        }
+      ],
+      "schema_version": "contractedge.public_execution.v1",
+      "source_root_policy": "single-directory archive root normalization",
+      "timeout_seconds": 600
+    },
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 3836739584,
+          "inodes": 123976
+        },
+        "post_score_retained": {
+          "bytes": 1402535936,
+          "inodes": 62168
+        },
+        "score_required_free": {
+          "bytes": 2515550208,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1268318208,
+          "inodes": 53976
+        }
+      },
+      "RESEARCH": {
+        "live_required_free": {
+          "bytes": 3853516800,
+          "inodes": 124104
+        },
+        "post_score_retained": {
+          "bytes": 1419313152,
+          "inodes": 62296
+        },
+        "score_required_free": {
+          "bytes": 2515550208,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1285095424,
+          "inodes": 54104
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "score_case.py",
+      "evaluation": {
+        "R3/R3-KUSTOMIZE-5940/adapter-v2.json": "a5a1da3175ce9ef5f6dd61e793a07fe3a471044ca46dde1fa2728089e451f081",
+        "R3/R3-KUSTOMIZE-5940/behavior-bridge-v2.tar.gz": "9d569a903938b71056cb4386839ad21360fdf0ff9c2625671e62bcb32a53250c",
+        "R3/R3-KUSTOMIZE-5940/broken-source.tar.gz": "df9f866cda99dfeca76bdc7592f22691b0e2f3b8d5d092b78b3425b681c33c7d",
+        "R3/R3-KUSTOMIZE-5940/gomod-v2.tar.gz": "85371dad39db4531f61b8ef2b725bdabcd29d7e8a73c205edf8e0e2444915c4b",
+        "R3/R3-KUSTOMIZE-5940/isolated-oracle-v2.tar.gz": "461f7600ab47b06fa867369f931057b76a6beb6af1ae554e5b7f7ac16311f51e",
+        "manifest.jsonl": "30071289841f787e0afa008e4a6ed55657bf1ad20e7779dfcca1a0a9479e3205"
+      },
+      "runtime_resources": {
+        "cpus": 1,
+        "memory_bytes": 2147483648,
+        "pids": 256
+      },
+      "sample": "go.mod",
+      "source_mount_mode": "legacy_readwrite",
+      "tools": {
+        "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
+        "score_case.py": "b3eee3feda444fad84a0ac8ccf46bcc0b6c42344c9d242992085523efa807264",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/artifact_adapter.py": "7fc39d98b0e1a6eef8c12bd8f5a93a8a0b05c4984558b64604636b3a7f0334a9",
+        "scorer/artifact_cli.py": "90cd32c695289c3b70f552bc9f408d97279480dd0490fa01719f5ed124515130",
+        "scorer/artifact_scoring.py": "a214fa15c8cd7c6cd309cd3f95a1ef977f028837b931b116ea353525186f9386",
+        "scorer/cli.py": "5838f51c43da71f32b9b57636ca850bb02112aa7659f76a814d8c4286c1d0529",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48",
+        "scorer/scoring.py": "78c73083ab54a17fe78334e097cc19b583d5974f2dc7575eee907a3cf9fd60a2"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "a5a1da3175ce9ef5f6dd61e793a07fe3a471044ca46dde1fa2728089e451f081",
+      "baseline_tree": "6ce7280bd290745cbd764d584beb6b20c7769a9a",
+      "broken_source_sha256_with_permissions": "4a0d820f730e491f0a1b9455dd4d7cdfda2e524ad9e183e72701ff7ad6a8cc85"
+    },
+    "score_images": {
+      "golang:1.26.6-bookworm@sha256:116d58cbd88c1297624acc6e967a060012422bacf9930927e23fb719189c6f36": "sha256:116d58cbd88c1297624acc6e967a060012422bacf9930927e23fb719189c6f36",
+      "python@sha256:2d97f6910b16bd338d3060f261f53f144965f755599aab1acda1e13cf1731b1b": "sha256:2d97f6910b16bd338d3060f261f53f144965f755599aab1acda1e13cf1731b1b"
+    },
+    "score_public_identity": {
+      "adapter-v2.json": "a5a1da3175ce9ef5f6dd61e793a07fe3a471044ca46dde1fa2728089e451f081",
+      "broken-source.tar.gz": "df9f866cda99dfeca76bdc7592f22691b0e2f3b8d5d092b78b3425b681c33c7d"
+    },
+    "score_published_release": "r3-v3.3-20261125"
+  },
+  "R3-KUSTOMIZE-6237": {
+    "profiles": {
+      "BASELINE": {
+        "case": {
+          "case_version": "v1-based-kustomize-secret-contract-20261125",
+          "dataset_main": "c23f3baab3e1e59371912b6f783ddbbc37e969e4",
+          "dataset_release": "r3-v3.3-20261125",
+          "id": "R3-KUSTOMIZE-6237",
+          "public_manifest_sha256": "e512d9cb64d11308b5b61c6dae268b317ad17fd822615ffd2b1761fce4477d9a",
+          "source_sha256": "7ded39d1ad22d95dc30d50540c621905c01ff02f5e71e2e624f8da187d926ed0",
+          "task_manifest_sha256": "7d2adf7e56769c891cbb656218295f82e1ae798f8e01cef3b192289582fe6814"
+        },
+        "live_yaml_sha256": "fb7d55796071a7652b7a4bb796e218e1074df3e02788aef576573c46d7846b0e",
+        "method_image": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+        "model": {
+          "id": "deepseek-flash",
+          "max_output_tokens": 8192,
+          "request_seconds": 120,
+          "temperature": 0,
+          "thinking": "disabled"
+        },
+        "resources": {
+          "cpus": 1,
+          "memory_bytes": 1073741824,
+          "pids": 128
+        },
+        "schema": "contractedge.common_live_local.v1",
+        "shared_public": {
+          "environment_sha256": "60b8eec200ebd41dfb1143d1de870269bdf867de2a2d2a16f6b6636c7ca70b8c",
+          "kind": "published-bridge",
+          "scenario": "production-manifest-matrix"
+        },
+        "tools": {
+          "public_seconds": 600,
+          "shell_seconds": 120
+        }
+      },
+      "RESEARCH": {
+        "case": {
+          "case_version": "v1-based-kustomize-secret-contract-20261125",
+          "dataset_main": "c23f3baab3e1e59371912b6f783ddbbc37e969e4",
+          "dataset_release": "r3-v3.3-20261125",
+          "id": "R3-KUSTOMIZE-6237",
+          "public_manifest_sha256": "e512d9cb64d11308b5b61c6dae268b317ad17fd822615ffd2b1761fce4477d9a",
+          "source_sha256": "7ded39d1ad22d95dc30d50540c621905c01ff02f5e71e2e624f8da187d926ed0",
+          "task_manifest_sha256": "7d2adf7e56769c891cbb656218295f82e1ae798f8e01cef3b192289582fe6814"
+        },
+        "initial_retrieval": true,
+        "live_yaml_sha256": "fb7d55796071a7652b7a4bb796e218e1074df3e02788aef576573c46d7846b0e",
+        "m2": {
+          "limits": {
+            "dependency_depth": 1,
+            "file_bytes": 262144,
+            "files_per_call": 32,
+            "index_entries": 8,
+            "response_bytes": 8000
+          },
+          "m2_checks": false,
+          "m2_dedupe": true,
+          "m2_retrieval": true,
+          "m2_summarizer": "off"
+        },
+        "m2_prefer": true,
+        "method_image": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+        "model": {
+          "id": "deepseek-flash",
+          "max_output_tokens": 8192,
+          "request_seconds": 120,
+          "temperature": 0,
+          "thinking": "disabled"
+        },
+        "research": {
+          "editing": "literal-c",
+          "m1": {
+            "file": "R3-KUSTOMIZE-6237.M1-PUBLIC-PACKET.json",
+            "kind": "live-b-prime",
+            "sha256": "0ce0ce4ea1caee75eaf8c9bed091d6793b2402ce622596be7197252542174325"
+          },
+          "m4": {
+            "kind": "unregistered"
+          }
+        },
+        "research_fusion": {
+          "implementation_sha256": "d073d0ffa2cb307c4cbf6fccb344e7bd677705cead76a27d89bb73059896d163",
+          "kind": "literal-c-c2-reducer-v1"
+        },
+        "resources": {
+          "cpus": 1,
+          "memory_bytes": 1073741824,
+          "pids": 128
+        },
+        "schema": "contractedge.common_live_local.v1",
+        "shared_public": {
+          "environment_sha256": "60b8eec200ebd41dfb1143d1de870269bdf867de2a2d2a16f6b6636c7ca70b8c",
+          "kind": "published-bridge",
+          "scenario": "production-manifest-matrix"
+        },
+        "tools": {
+          "public_seconds": 600,
+          "shell_seconds": 120
+        }
+      }
+    },
+    "public_asset": "R3-KUSTOMIZE-6237.public.tar.gz",
+    "public_runtime": {
+      "editable_paths": [
+        "api/*.go",
+        "api/**/*.go",
+        "kyaml/*.go",
+        "kyaml/**/*.go"
+      ],
+      "forbidden_paths": [
+        "**/*test*",
+        "private/**",
+        "verifier/**",
+        "evaluator/**",
+        "oracle/**",
+        ".contractedge-deps/**",
+        "**/go.mod",
+        "**/go.sum",
+        "go.work",
+        "go.work.sum"
+      ],
+      "max_observation_bytes": 1048576,
+      "network": "none",
+      "observation_limit": "Production Kustomize krusty API render observations. Dependencies from preserved original offline module cache; private oracle unavailable; no live cluster assertion.",
+      "platform": "linux/amd64",
+      "public_mounts": [
+        {
+          "archive": "gomod-v2.tar.gz",
+          "sha256": "85371dad39db4531f61b8ef2b725bdabcd29d7e8a73c205edf8e0e2444915c4b",
+          "target": "/work/.contractedge-deps/gomod"
+        },
+        {
+          "archive": "behavior-bridge-v2.tar.gz",
+          "sha256": "f7508af0629263b2338a53a1dda61d8d309f6a919721b9b3eb9dc898bf9f24e9",
+          "target": "/work/.contractedge-deps/bridge"
+        }
+      ],
+      "resources": {
+        "cpus": 1,
+        "memory_bytes": 2147483648,
+        "pids": 256
+      },
+      "runtime_image": "golang:1.26.6-bookworm@sha256:116d58cbd88c1297624acc6e967a060012422bacf9930927e23fb719189c6f36",
+      "scenarios": [
+        {
+          "argv": [
+            "sh",
+            "/work/.contractedge-deps/bridge/run.sh"
+          ],
+          "name": "production-manifest-matrix"
+        }
+      ],
+      "schema_version": "contractedge.public_execution.v1",
+      "source_root_policy": "single-directory archive root normalization",
+      "timeout_seconds": 600
+    },
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 3912237056,
+          "inodes": 104608
+        },
+        "post_score_retained": {
+          "bytes": 579657728,
+          "inodes": 29730
+        },
+        "score_required_free": {
+          "bytes": 2515550208,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 445440000,
+          "inodes": 21538
+        }
+      },
+      "RESEARCH": {
+        "live_required_free": {
+          "bytes": 3929014272,
+          "inodes": 104736
+        },
+        "post_score_retained": {
+          "bytes": 596647936,
+          "inodes": 29874
+        },
+        "score_required_free": {
+          "bytes": 2515550208,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 462430208,
+          "inodes": 21682
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "score_case.py",
+      "evaluation": {
+        "R3/R3-KUSTOMIZE-6237/adapter-v2.json": "3f8c1cdff4b39e72ebb7bd802760ce4130c16062ffed53708951ff272ac381ad",
+        "R3/R3-KUSTOMIZE-6237/behavior-bridge-v2.tar.gz": "f7508af0629263b2338a53a1dda61d8d309f6a919721b9b3eb9dc898bf9f24e9",
+        "R3/R3-KUSTOMIZE-6237/broken-source.tar.gz": "7ded39d1ad22d95dc30d50540c621905c01ff02f5e71e2e624f8da187d926ed0",
+        "R3/R3-KUSTOMIZE-6237/gomod-v2.tar.gz": "85371dad39db4531f61b8ef2b725bdabcd29d7e8a73c205edf8e0e2444915c4b",
+        "R3/R3-KUSTOMIZE-6237/isolated-oracle-v2.tar.gz": "d3d08d6e5207739d44b573d2248b0733751fa7ae34a8d51d554082f11642ee1b",
+        "manifest.jsonl": "d467c1ff8ddfc9bee7a9b411a7fb98b5804be015032ce025ebf6f43dc2d4d714"
+      },
+      "runtime_resources": {
+        "cpus": 1,
+        "memory_bytes": 2147483648,
+        "pids": 256
+      },
+      "sample": "api/go.mod",
+      "source_mount_mode": "legacy_readwrite",
+      "tools": {
+        "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
+        "score_case.py": "b3eee3feda444fad84a0ac8ccf46bcc0b6c42344c9d242992085523efa807264",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/artifact_adapter.py": "7fc39d98b0e1a6eef8c12bd8f5a93a8a0b05c4984558b64604636b3a7f0334a9",
+        "scorer/artifact_cli.py": "90cd32c695289c3b70f552bc9f408d97279480dd0490fa01719f5ed124515130",
+        "scorer/artifact_scoring.py": "a214fa15c8cd7c6cd309cd3f95a1ef977f028837b931b116ea353525186f9386",
+        "scorer/cli.py": "5838f51c43da71f32b9b57636ca850bb02112aa7659f76a814d8c4286c1d0529",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48",
+        "scorer/scoring.py": "78c73083ab54a17fe78334e097cc19b583d5974f2dc7575eee907a3cf9fd60a2"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "3f8c1cdff4b39e72ebb7bd802760ce4130c16062ffed53708951ff272ac381ad",
+      "baseline_tree": "e1b26fa7113a787ff2cdc2cc2f5f75e84a48c12f",
+      "broken_source_sha256_with_permissions": "ae7bb6ec4af5ac19e6ddfc819a34f0cb9c2fcd0fc4de087b8a9831e1f2bc97e0"
+    },
+    "score_images": {
+      "sha256:116d58cbd88c1297624acc6e967a060012422bacf9930927e23fb719189c6f36": "sha256:116d58cbd88c1297624acc6e967a060012422bacf9930927e23fb719189c6f36",
+      "sha256:2d97f6910b16bd338d3060f261f53f144965f755599aab1acda1e13cf1731b1b": "sha256:2d97f6910b16bd338d3060f261f53f144965f755599aab1acda1e13cf1731b1b"
+    },
+    "score_public_identity": {
+      "adapter-v2.json": "3f8c1cdff4b39e72ebb7bd802760ce4130c16062ffed53708951ff272ac381ad",
+      "broken-source.tar.gz": "7ded39d1ad22d95dc30d50540c621905c01ff02f5e71e2e624f8da187d926ed0"
+    },
+    "score_published_release": "r3-v3.3-20261125"
+  },
+  "RW-KUBE-STATE-METRICS-2955": {
+    "profiles": {
+      "BASELINE": {
+        "case": {
+          "case_version": "v1-ce-v3.3-20261124",
+          "dataset_main": "c23f3baab3e1e59371912b6f783ddbbc37e969e4",
+          "dataset_release": "r5-v3.4-rebuilt-20261126",
+          "id": "RW-KUBE-STATE-METRICS-2955",
+          "public_manifest_sha256": "50bec36e686daf8af0f680a6dcc1c7a218979b4af5763c22cb0ff38407288df6",
+          "source_sha256": "102ffbced6316e3666d6743c50932e01b79c3bb5ccf5070b9d12089e07f9d145",
+          "task_manifest_sha256": "38a96bb60df9a9f769e34b578e2ee5292b26ffa1bba1a32c9f0e298c4c0e1c32"
+        },
+        "live_yaml_sha256": "fb7d55796071a7652b7a4bb796e218e1074df3e02788aef576573c46d7846b0e",
+        "method_image": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+        "model": {
+          "id": "deepseek-flash",
+          "max_output_tokens": 8192,
+          "request_seconds": 120,
+          "temperature": 0,
+          "thinking": "disabled"
+        },
+        "resources": {
+          "cpus": 1,
+          "memory_bytes": 1073741824,
+          "pids": 128
+        },
+        "schema": "contractedge.common_live_local.v1",
+        "shared_public": {
+          "environment_sha256": "56c18da9ffef54b5feca05c8882c2a2ca5f519feb01c4ee1524550fe6030f1e1",
+          "kind": "published-build",
+          "scenario": "public-configured-metric-factory-build"
+        },
+        "tools": {
+          "public_seconds": 1200,
+          "shell_seconds": 120
+        }
+      },
+      "RESEARCH": {
+        "case": {
+          "case_version": "v1-ce-v3.3-20261124",
+          "dataset_main": "c23f3baab3e1e59371912b6f783ddbbc37e969e4",
+          "dataset_release": "r5-v3.4-rebuilt-20261126",
+          "id": "RW-KUBE-STATE-METRICS-2955",
+          "public_manifest_sha256": "50bec36e686daf8af0f680a6dcc1c7a218979b4af5763c22cb0ff38407288df6",
+          "source_sha256": "102ffbced6316e3666d6743c50932e01b79c3bb5ccf5070b9d12089e07f9d145",
+          "task_manifest_sha256": "38a96bb60df9a9f769e34b578e2ee5292b26ffa1bba1a32c9f0e298c4c0e1c32"
+        },
+        "initial_retrieval": true,
+        "live_yaml_sha256": "fb7d55796071a7652b7a4bb796e218e1074df3e02788aef576573c46d7846b0e",
+        "m2": {
+          "limits": {
+            "dependency_depth": 1,
+            "file_bytes": 262144,
+            "files_per_call": 32,
+            "index_entries": 8,
+            "response_bytes": 8000
+          },
+          "m2_checks": false,
+          "m2_dedupe": true,
+          "m2_retrieval": true,
+          "m2_summarizer": "off"
+        },
+        "m2_prefer": true,
+        "method_image": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+        "model": {
+          "id": "deepseek-flash",
+          "max_output_tokens": 8192,
+          "request_seconds": 120,
+          "temperature": 0,
+          "thinking": "disabled"
+        },
+        "research": {
+          "editing": "literal-c",
+          "m1": {
+            "file": "RW-KUBE-STATE-METRICS-2955.M1-PUBLIC-PACKET.json",
+            "kind": "live-b-prime",
+            "sha256": "7b9beeffb6436d8bf77faa53735c5ef6f7ba348c1b942207b63dad0999ec20ac"
+          },
+          "m4": {
+            "kind": "unregistered"
+          }
+        },
+        "research_fusion": {
+          "implementation_sha256": "d073d0ffa2cb307c4cbf6fccb344e7bd677705cead76a27d89bb73059896d163",
+          "kind": "literal-c-c2-reducer-v1"
+        },
+        "resources": {
+          "cpus": 1,
+          "memory_bytes": 1073741824,
+          "pids": 128
+        },
+        "schema": "contractedge.common_live_local.v1",
+        "shared_public": {
+          "environment_sha256": "56c18da9ffef54b5feca05c8882c2a2ca5f519feb01c4ee1524550fe6030f1e1",
+          "kind": "published-build",
+          "scenario": "public-configured-metric-factory-build"
+        },
+        "tools": {
+          "public_seconds": 1200,
+          "shell_seconds": 120
+        }
+      }
+    },
+    "public_asset": "RW-KUBE-STATE-METRICS-2955.public.tar.gz",
+    "public_runtime": {
+      "editable_paths": [
+        "pkg/*.go",
+        "internal/*.go"
+      ],
+      "forbidden_paths": [
+        "**/*test*",
+        "**/contractedge*",
+        "private/**",
+        "verifier/**",
+        "evaluator/**",
+        "oracle/**",
+        "go.mod",
+        "go.sum",
+        "**/go.mod",
+        "**/go.sum",
+        ".contractedge-deps/**"
+      ],
+      "network": "none",
+      "observation_limit": "Production metric application package build only; private runtime metric fixture and assertions are not exposed",
+      "platform": "linux/amd64",
+      "public_mounts": [
+        {
+          "archive": "gomod.tar.gz",
+          "sha256": "6eb062f69ef6e1fce2b2eb8ec35883bbd740bc5189f9c7b934511a6388e6e4e8",
+          "target": "/work/.contractedge-deps/gomod"
+        },
+        {
+          "archive": "setup.tar.gz",
+          "sha256": "d3f45cbdf1a0af41f03698ebc55687332c8a303a23bf3ecb70dcaba0c2cf7c1f",
+          "target": "/work/.contractedge-deps/setup"
+        }
+      ],
+      "resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 512
+      },
+      "runtime_image": "golang:1.26.8-bookworm@sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+      "scenarios": [
+        {
+          "argv": [
+            "sh",
+            "/work/.contractedge-deps/setup/build.sh"
+          ],
+          "name": "public-configured-metric-factory-build"
+        }
+      ],
+      "schema_version": "contractedge.public_execution.v1",
+      "source_root_policy": "single-directory archive root normalization",
+      "timeout_seconds": 1200
+    },
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 3598275739,
+          "inodes": 104608
+        },
+        "post_score_retained": {
+          "bytes": 611076406,
+          "inodes": 20428
+        },
+        "score_required_free": {
+          "bytes": 3629751328,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 476858678,
+          "inodes": 12236
+        }
+      },
+      "RESEARCH": {
+        "live_required_free": {
+          "bytes": 3615052955,
+          "inodes": 104736
+        },
+        "post_score_retained": {
+          "bytes": 627853622,
+          "inodes": 20556
+        },
+        "score_required_free": {
+          "bytes": 3629751328,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 493635894,
+          "inodes": 12364
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "score_case.py",
+      "evaluation": {
+        "R5/RW-KUBE-STATE-METRICS-2955/adapter-v2.json": "4b8a573aaae8f77603adb60f145c229a900a141c3a3cb0b9dac560f3a1debfa5",
+        "R5/RW-KUBE-STATE-METRICS-2955/behavior-bridge-v2.tar.gz": "66a86c8e3dbf4ce17a25db70f2235af0d25d4183ff90a7266e6beb12ff38d699",
+        "R5/RW-KUBE-STATE-METRICS-2955/broken-source.tar.gz": "102ffbced6316e3666d6743c50932e01b79c3bb5ccf5070b9d12089e07f9d145",
+        "R5/RW-KUBE-STATE-METRICS-2955/gomod.tar.gz": "6eb062f69ef6e1fce2b2eb8ec35883bbd740bc5189f9c7b934511a6388e6e4e8",
+        "R5/RW-KUBE-STATE-METRICS-2955/setup.tar.gz": "d3f45cbdf1a0af41f03698ebc55687332c8a303a23bf3ecb70dcaba0c2cf7c1f",
+        "manifest.jsonl": "737b5e11a26e5dc31bc69a3ea047f007e979a0eeb0391f31a104a831bef45214"
+      },
+      "runtime_resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 512
+      },
+      "sample": "go.mod",
+      "source_mount_mode": "legacy_readwrite",
+      "tools": {
+        "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
+        "score_case.py": "b3eee3feda444fad84a0ac8ccf46bcc0b6c42344c9d242992085523efa807264",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/artifact_adapter.py": "7fc39d98b0e1a6eef8c12bd8f5a93a8a0b05c4984558b64604636b3a7f0334a9",
+        "scorer/artifact_cli.py": "90cd32c695289c3b70f552bc9f408d97279480dd0490fa01719f5ed124515130",
+        "scorer/artifact_scoring.py": "cd6d67155a6678719ff70a506ad28201a9b9a131cfabd0005e26ef5aefb17d9f",
+        "scorer/cli.py": "5838f51c43da71f32b9b57636ca850bb02112aa7659f76a814d8c4286c1d0529",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48",
+        "scorer/scoring.py": "78c73083ab54a17fe78334e097cc19b583d5974f2dc7575eee907a3cf9fd60a2"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "4b8a573aaae8f77603adb60f145c229a900a141c3a3cb0b9dac560f3a1debfa5",
+      "baseline_tree": "1d52d56e63e083fff5eed30de8e5b786e5ef4fa0",
+      "broken_source_sha256_with_permissions": "f0ab88b36f90e3e21874648e4a7c5068c563450510b4e01e8d607ebd0b1b5c63"
+    },
+    "score_images": {
+      "golang:1.26.8-bookworm@sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+      "python@sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b": "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b"
+    },
+    "score_public_identity": {
+      "adapter-v2.json": "4b8a573aaae8f77603adb60f145c229a900a141c3a3cb0b9dac560f3a1debfa5",
+      "broken-source.tar.gz": "102ffbced6316e3666d6743c50932e01b79c3bb5ccf5070b9d12089e07f9d145"
+    },
+    "score_published_release": "r5-v3.4-rebuilt-20261126"
+  },
+  "RW-OTEL-COLLECTOR-10795": {
+    "profiles": {
+      "BASELINE": {
+        "case": {
+          "case_version": "v1-ce-v3.3-20261124",
+          "dataset_main": "c23f3baab3e1e59371912b6f783ddbbc37e969e4",
+          "dataset_release": "r5-v3.4-rebuilt-20261126",
+          "id": "RW-OTEL-COLLECTOR-10795",
+          "public_manifest_sha256": "50bec36e686daf8af0f680a6dcc1c7a218979b4af5763c22cb0ff38407288df6",
+          "source_sha256": "0e5f9217d338e1631aefa1eb00ae799fb98f90a36de0acffc5ab3d68ff4fffe4",
+          "task_manifest_sha256": "b88ee111e73e86a562042a56ae97396bb3eff778b5ebf0c6eb15968e4b09a802"
+        },
+        "live_yaml_sha256": "fb7d55796071a7652b7a4bb796e218e1074df3e02788aef576573c46d7846b0e",
+        "method_image": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+        "model": {
+          "id": "deepseek-flash",
+          "max_output_tokens": 8192,
+          "request_seconds": 120,
+          "temperature": 0,
+          "thinking": "disabled"
+        },
+        "resources": {
+          "cpus": 1,
+          "memory_bytes": 1073741824,
+          "pids": 128
+        },
+        "schema": "contractedge.common_live_local.v1",
+        "shared_public": {
+          "environment_sha256": "fd4fda110d03cdb989cc3a41b4d118635d5ba985946f14f939bfdcf8a7863189",
+          "kind": "published-build",
+          "scenario": "public-runtime-confmap-build"
+        },
+        "tools": {
+          "public_seconds": 1200,
+          "shell_seconds": 120
+        }
+      },
+      "RESEARCH": {
+        "case": {
+          "case_version": "v1-ce-v3.3-20261124",
+          "dataset_main": "c23f3baab3e1e59371912b6f783ddbbc37e969e4",
+          "dataset_release": "r5-v3.4-rebuilt-20261126",
+          "id": "RW-OTEL-COLLECTOR-10795",
+          "public_manifest_sha256": "50bec36e686daf8af0f680a6dcc1c7a218979b4af5763c22cb0ff38407288df6",
+          "source_sha256": "0e5f9217d338e1631aefa1eb00ae799fb98f90a36de0acffc5ab3d68ff4fffe4",
+          "task_manifest_sha256": "b88ee111e73e86a562042a56ae97396bb3eff778b5ebf0c6eb15968e4b09a802"
+        },
+        "initial_retrieval": true,
+        "live_yaml_sha256": "fb7d55796071a7652b7a4bb796e218e1074df3e02788aef576573c46d7846b0e",
+        "m2": {
+          "limits": {
+            "dependency_depth": 1,
+            "file_bytes": 262144,
+            "files_per_call": 32,
+            "index_entries": 8,
+            "response_bytes": 8000
+          },
+          "m2_checks": false,
+          "m2_dedupe": true,
+          "m2_retrieval": true,
+          "m2_summarizer": "off"
+        },
+        "m2_prefer": true,
+        "method_image": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+        "model": {
+          "id": "deepseek-flash",
+          "max_output_tokens": 8192,
+          "request_seconds": 120,
+          "temperature": 0,
+          "thinking": "disabled"
+        },
+        "research": {
+          "editing": "literal-c",
+          "m1": {
+            "file": "RW-OTEL-COLLECTOR-10795.M1-PUBLIC-PACKET.json",
+            "kind": "live-b-prime",
+            "sha256": "ba90c9f19551f5856b9e456570e0ec7c4420ab323ed3d8052cf2ba97d19e3d14"
+          },
+          "m4": {
+            "kind": "unregistered"
+          }
+        },
+        "research_fusion": {
+          "implementation_sha256": "6f49fde5421e722b7611bf642434379fb0b82d462d088484513c7d53e930b3c8",
+          "kind": "literal-c-c2-reducer-v1"
+        },
+        "resources": {
+          "cpus": 1,
+          "memory_bytes": 1073741824,
+          "pids": 128
+        },
+        "schema": "contractedge.common_live_local.v1",
+        "shared_public": {
+          "environment_sha256": "fd4fda110d03cdb989cc3a41b4d118635d5ba985946f14f939bfdcf8a7863189",
+          "kind": "published-build",
+          "scenario": "public-runtime-confmap-build"
+        },
+        "tools": {
+          "public_seconds": 1200,
+          "shell_seconds": 120
+        }
+      }
+    },
+    "public_asset": "RW-OTEL-COLLECTOR-10795.public.tar.gz",
+    "public_runtime": {
+      "editable_paths": [
+        "confmap/*.go"
+      ],
+      "forbidden_paths": [
+        "**/*test*",
+        "**/contractedge*",
+        "private/**",
+        "verifier/**",
+        "evaluator/**",
+        "oracle/**",
+        "go.mod",
+        "go.sum",
+        "**/go.mod",
+        "**/go.sum",
+        ".contractedge-deps/**"
+      ],
+      "network": "none",
+      "observation_limit": "Production confmap build only; private resolver scenarios and expected outputs are not exposed",
+      "platform": "linux/amd64",
+      "public_mounts": [
+        {
+          "archive": "gomod.tar.gz",
+          "sha256": "46fafd686ea63af5186f4a567ec776d11b90c2a4dc2d36df146a6ccff9c733c2",
+          "target": "/work/.contractedge-deps/gomod"
+        },
+        {
+          "archive": "setup.tar.gz",
+          "sha256": "dae92d8823385d3e7f335133830eb2c17e4651b3d416a0718a1066eaf10942ce",
+          "target": "/work/.contractedge-deps/setup"
+        }
+      ],
+      "resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 512
+      },
+      "runtime_image": "golang:1.26.8-bookworm@sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+      "scenarios": [
+        {
+          "argv": [
+            "sh",
+            "/work/.contractedge-deps/setup/build.sh"
+          ],
+          "name": "public-runtime-confmap-build"
+        }
+      ],
+      "schema_version": "contractedge.public_execution.v1",
+      "source_root_policy": "single-directory archive root normalization",
+      "timeout_seconds": 1200
+    },
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 3354484323,
+          "inodes": 104608
+        },
+        "post_score_retained": {
+          "bytes": 556686534,
+          "inodes": 26804
+        },
+        "score_required_free": {
+          "bytes": 3109576608,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 422468806,
+          "inodes": 18612
+        }
+      },
+      "RESEARCH": {
+        "live_required_free": {
+          "bytes": 3371261539,
+          "inodes": 104736
+        },
+        "post_score_retained": {
+          "bytes": 573463750,
+          "inodes": 26932
+        },
+        "score_required_free": {
+          "bytes": 3109576608,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 439246022,
+          "inodes": 18740
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "score_case.py",
+      "evaluation": {
+        "R5/RW-OTEL-COLLECTOR-10795/adapter-v2.json": "3ca2b5497cb53851ab9731a4c4ec85f9bdca84379165c28fc1fde0ccec1df1dc",
+        "R5/RW-OTEL-COLLECTOR-10795/broken-source.tar.gz": "0e5f9217d338e1631aefa1eb00ae799fb98f90a36de0acffc5ab3d68ff4fffe4",
+        "R5/RW-OTEL-COLLECTOR-10795/gomod.tar.gz": "46fafd686ea63af5186f4a567ec776d11b90c2a4dc2d36df146a6ccff9c733c2",
+        "R5/RW-OTEL-COLLECTOR-10795/setup.tar.gz": "dae92d8823385d3e7f335133830eb2c17e4651b3d416a0718a1066eaf10942ce",
+        "manifest.jsonl": "7fb3b5463e7a4909fd4ccae3545a50725f4d45bae35a45687fb1f64de49e896d"
+      },
+      "runtime_resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 512
+      },
+      "sample": "go.mod",
+      "source_mount_mode": "legacy_readwrite",
+      "tools": {
+        "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
+        "score_case.py": "b3eee3feda444fad84a0ac8ccf46bcc0b6c42344c9d242992085523efa807264",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/artifact_adapter.py": "7fc39d98b0e1a6eef8c12bd8f5a93a8a0b05c4984558b64604636b3a7f0334a9",
+        "scorer/artifact_cli.py": "90cd32c695289c3b70f552bc9f408d97279480dd0490fa01719f5ed124515130",
+        "scorer/artifact_scoring.py": "cd6d67155a6678719ff70a506ad28201a9b9a131cfabd0005e26ef5aefb17d9f",
+        "scorer/cli.py": "5838f51c43da71f32b9b57636ca850bb02112aa7659f76a814d8c4286c1d0529",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48",
+        "scorer/scoring.py": "78c73083ab54a17fe78334e097cc19b583d5974f2dc7575eee907a3cf9fd60a2"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "3ca2b5497cb53851ab9731a4c4ec85f9bdca84379165c28fc1fde0ccec1df1dc",
+      "baseline_tree": "42f65fa477fc32c63d7dfcca4a23f4886792daf1",
+      "broken_source_sha256_with_permissions": "3b684e2577e4f40b2eb761a85e5bb376eeec2d40be3846f386a6d987c1a74245"
+    },
+    "score_images": {
+      "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+      "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b": "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b"
+    },
+    "score_public_identity": {
+      "adapter-v2.json": "3ca2b5497cb53851ab9731a4c4ec85f9bdca84379165c28fc1fde0ccec1df1dc",
+      "broken-source.tar.gz": "0e5f9217d338e1631aefa1eb00ae799fb98f90a36de0acffc5ab3d68ff4fffe4"
+    },
+    "score_published_release": "r5-v3.4-rebuilt-20261126"
+  },
+  "RW-TEMPO-6435": {
+    "profiles": {
+      "BASELINE": {
+        "case": {
+          "case_version": "v1-ce-v3.3-20261124",
+          "dataset_main": "c23f3baab3e1e59371912b6f783ddbbc37e969e4",
+          "dataset_release": "r5-v3.4-rebuilt-20261126",
+          "id": "RW-TEMPO-6435",
+          "public_manifest_sha256": "50bec36e686daf8af0f680a6dcc1c7a218979b4af5763c22cb0ff38407288df6",
+          "source_sha256": "d0846283536f6e288a7d70df340029bfd2fa1d1d306ee0be11f0346474b98bb9",
+          "task_manifest_sha256": "657f89079f4b0ee38fa58d9764db0101b53d484ba4a9fb3326dc8b831294027f"
+        },
+        "live_yaml_sha256": "fb7d55796071a7652b7a4bb796e218e1074df3e02788aef576573c46d7846b0e",
+        "method_image": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+        "model": {
+          "id": "deepseek-flash",
+          "max_output_tokens": 8192,
+          "request_seconds": 120,
+          "temperature": 0,
+          "thinking": "disabled"
+        },
+        "resources": {
+          "cpus": 1,
+          "memory_bytes": 1073741824,
+          "pids": 128
+        },
+        "schema": "contractedge.common_live_local.v1",
+        "shared_public": {
+          "environment_sha256": "a307436860aab4c59ebe7f9af6ff1f3db29215bee23118b8b1b34c06ad70b9ba",
+          "kind": "published-build",
+          "scenario": "public-runtime-registry-build"
+        },
+        "tools": {
+          "public_seconds": 1200,
+          "shell_seconds": 120
+        }
+      },
+      "RESEARCH": {
+        "case": {
+          "case_version": "v1-ce-v3.3-20261124",
+          "dataset_main": "c23f3baab3e1e59371912b6f783ddbbc37e969e4",
+          "dataset_release": "r5-v3.4-rebuilt-20261126",
+          "id": "RW-TEMPO-6435",
+          "public_manifest_sha256": "50bec36e686daf8af0f680a6dcc1c7a218979b4af5763c22cb0ff38407288df6",
+          "source_sha256": "d0846283536f6e288a7d70df340029bfd2fa1d1d306ee0be11f0346474b98bb9",
+          "task_manifest_sha256": "657f89079f4b0ee38fa58d9764db0101b53d484ba4a9fb3326dc8b831294027f"
+        },
+        "initial_retrieval": true,
+        "live_yaml_sha256": "fb7d55796071a7652b7a4bb796e218e1074df3e02788aef576573c46d7846b0e",
+        "m2": {
+          "limits": {
+            "dependency_depth": 1,
+            "file_bytes": 262144,
+            "files_per_call": 32,
+            "index_entries": 8,
+            "response_bytes": 8000
+          },
+          "m2_checks": false,
+          "m2_dedupe": true,
+          "m2_retrieval": true,
+          "m2_summarizer": "off"
+        },
+        "m2_prefer": true,
+        "method_image": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+        "model": {
+          "id": "deepseek-flash",
+          "max_output_tokens": 8192,
+          "request_seconds": 120,
+          "temperature": 0,
+          "thinking": "disabled"
+        },
+        "research": {
+          "editing": "literal-c",
+          "m1": {
+            "file": "RW-TEMPO-6435.M1-PUBLIC-PACKET.json",
+            "kind": "live-b-prime",
+            "sha256": "1a1311d0c7cb21277301bd932ceb50e8bcf29d784380a6eac34aca4380c0f05f"
+          },
+          "m4": {
+            "kind": "unregistered"
+          }
+        },
+        "research_fusion": {
+          "implementation_sha256": "6f49fde5421e722b7611bf642434379fb0b82d462d088484513c7d53e930b3c8",
+          "kind": "literal-c-c2-reducer-v1"
+        },
+        "resources": {
+          "cpus": 1,
+          "memory_bytes": 1073741824,
+          "pids": 128
+        },
+        "schema": "contractedge.common_live_local.v1",
+        "shared_public": {
+          "environment_sha256": "a307436860aab4c59ebe7f9af6ff1f3db29215bee23118b8b1b34c06ad70b9ba",
+          "kind": "published-build",
+          "scenario": "public-runtime-registry-build"
+        },
+        "tools": {
+          "public_seconds": 1200,
+          "shell_seconds": 120
+        }
+      }
+    },
+    "public_asset": "RW-TEMPO-6435.public.tar.gz",
+    "public_runtime": {
+      "editable_paths": [
+        "modules/*.go"
+      ],
+      "forbidden_paths": [
+        "**/*_test.go",
+        "**/testdata/**",
+        "tests/**",
+        "vendor/**",
+        "**/contractedge*",
+        "private/**",
+        "verifier/**",
+        "evaluator/**",
+        "oracle/**",
+        "go.mod",
+        "go.sum",
+        "**/go.mod",
+        "**/go.sum",
+        ".contractedge-deps/**"
+      ],
+      "network": "none",
+      "observation_limit": "Build entire original source-vendored production registry and override packages. Protected behavior harness and oracle remain private. modules/generator/registry/test.go is a real non-test production helper and remains patchable; _test.go files are protected.",
+      "platform": "linux/amd64",
+      "public_mounts": [
+        {
+          "archive": "setup-v2.tar.gz",
+          "sha256": "8e8462488b98f49f8bf79cf8c815e9e1179acd453619db5d348d85589bd8f332",
+          "target": "/work/.contractedge-deps/setup"
+        }
+      ],
+      "resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 512
+      },
+      "runtime_image": "golang:1.26.8-bookworm@sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+      "scenarios": [
+        {
+          "argv": [
+            "sh",
+            "/work/.contractedge-deps/setup/build.sh"
+          ],
+          "name": "public-runtime-registry-build"
+        }
+      ],
+      "schema_version": "contractedge.public_execution.v1",
+      "source_root_policy": "single-directory archive root normalization",
+      "timeout_seconds": 1200
+    },
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 3989738380,
+          "inodes": 104608
+        },
+        "post_score_retained": {
+          "bytes": 941060096,
+          "inodes": 83341
+        },
+        "score_required_free": {
+          "bytes": 3902701568,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 806842368,
+          "inodes": 75149
+        }
+      },
+      "RESEARCH": {
+        "live_required_free": {
+          "bytes": 4006515596,
+          "inodes": 104736
+        },
+        "post_score_retained": {
+          "bytes": 957911040,
+          "inodes": 83477
+        },
+        "score_required_free": {
+          "bytes": 3902701568,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 823693312,
+          "inodes": 75285
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "score_case.py",
+      "evaluation": {
+        "R5/RW-TEMPO-6435/adapter-v2.json": "b2a528bd7003b59617305151126a84f9c23e471b10cafc2f8ee1b28c61b6b908",
+        "R5/RW-TEMPO-6435/broken-source.tar.gz": "d0846283536f6e288a7d70df340029bfd2fa1d1d306ee0be11f0346474b98bb9",
+        "R5/RW-TEMPO-6435/setup-v2.tar.gz": "8e8462488b98f49f8bf79cf8c815e9e1179acd453619db5d348d85589bd8f332",
+        "manifest.jsonl": "8304bdb2275f739f2a8e6a76a57b22ee7aabff9b96b3f0f11d814d3beca45bb6"
+      },
+      "runtime_resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 512
+      },
+      "sample": "go.mod",
+      "source_mount_mode": "legacy_readwrite",
+      "tools": {
+        "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
+        "score_case.py": "b3eee3feda444fad84a0ac8ccf46bcc0b6c42344c9d242992085523efa807264",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/artifact_adapter.py": "7fc39d98b0e1a6eef8c12bd8f5a93a8a0b05c4984558b64604636b3a7f0334a9",
+        "scorer/artifact_cli.py": "90cd32c695289c3b70f552bc9f408d97279480dd0490fa01719f5ed124515130",
+        "scorer/artifact_scoring.py": "cd6d67155a6678719ff70a506ad28201a9b9a131cfabd0005e26ef5aefb17d9f",
+        "scorer/cli.py": "5838f51c43da71f32b9b57636ca850bb02112aa7659f76a814d8c4286c1d0529",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48",
+        "scorer/scoring.py": "78c73083ab54a17fe78334e097cc19b583d5974f2dc7575eee907a3cf9fd60a2"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "b2a528bd7003b59617305151126a84f9c23e471b10cafc2f8ee1b28c61b6b908",
+      "baseline_tree": "8be33d544909477a1197a90f88e5ee9961b54a85",
+      "broken_source_sha256_with_permissions": "3c73f4ffad72dfffc8d59655b8efdb6b4fb12560f2f3476eb3052acbf4585f9b"
+    },
+    "score_images": {
+      "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+      "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b": "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b"
+    },
+    "score_public_identity": {
+      "adapter-v2.json": "b2a528bd7003b59617305151126a84f9c23e471b10cafc2f8ee1b28c61b6b908",
+      "broken-source.tar.gz": "d0846283536f6e288a7d70df340029bfd2fa1d1d306ee0be11f0346474b98bb9"
+    },
+    "score_published_release": "r5-v3.4-rebuilt-20261126"
+  }
+}

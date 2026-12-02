@@ -1,0 +1,74 @@
+{
+  "schema": "contractedge.common_live_local.v1",
+  "case": {
+    "id": "R3-KUSTOMIZE-5940",
+    "case_version": "v1",
+    "task_manifest_sha256": "cbe5f1f82f63c93c15ab5abecf505d0a8d0a23b7e72ec4b41ddbbafed96988d0",
+    "source_sha256": "df9f866cda99dfeca76bdc7592f22691b0e2f3b8d5d092b78b3425b681c33c7d",
+    "dataset_main": "c23f3baab3e1e59371912b6f783ddbbc37e969e4",
+    "dataset_release": "r3-v3.3-20261125"
+  },
+  "live_yaml_sha256": "fb7d55796071a7652b7a4bb796e218e1074df3e02788aef576573c46d7846b0e",
+  "tools_sha256": "7205f53d288810079f64379b45bcaf3815b518f9f6ec9934ee710e7259d0594a",
+  "method_image": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+  "model": {
+    "id": "deepseek-flash",
+    "temperature": 0,
+    "max_output_tokens": 16384,
+    "request_seconds": 120
+  },
+  "budget": {
+    "calls": 80,
+    "tokens": 120000,
+    "wall_seconds": 1800,
+    "finalization_seconds": 90
+  },
+  "tools": {
+    "shell_seconds": 120,
+    "public_seconds": 300
+  },
+  "resources": {
+    "cpus": 1,
+    "memory_bytes": 1073741824,
+    "pids": 128
+  },
+  "pricing": {
+    "version": "common-local-synthetic-v1",
+    "usage_kind": "SYNTHETIC_LOCAL",
+    "limit_cny": "6.25",
+    "input_cny_per_million": "2",
+    "output_cny_per_million": "8"
+  },
+  "request_capacity": {
+    "wire_limit_bytes": 96000,
+    "context_limit": 65536,
+    "fee_limit_micro_cny": 300000
+  },
+  "research": {
+    "editing": "native-shell",
+    "m1": {
+      "kind": "offline-b-prime",
+      "file": "live-research-5940/m1-b-prime.json",
+      "sha256": "aee214e8e0668a7d20f410a140bf852c541303254015f1219d80d119b681ec28"
+    },
+    "m4": {
+      "kind": "offline-krusty",
+      "id": "Q-fb65f15ec992-0",
+      "file": "live-research-5940/trigger.json",
+      "sha256": "df08ad475026d80db2947716467b616bcd42660c4fa4780c564f2f5d5cc3716c",
+      "fixture_root": "live-research-5940/fixtures",
+      "fixture_files": {
+        "trigger/child/charts/service/Chart.yaml": "36e375ce4a295813e0a02f69448f0d226e630675aea35bb54b9ef0edc49b8f20",
+        "trigger/child/charts/service/templates/service.yaml": "5af19aa65d9822e0a81dda9202a826ad48257e99ded172dd3113c262a6edd99e",
+        "trigger/child/charts/service/values.yaml": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+        "trigger/child/kustomization.yaml": "5095d14bd1aafa5756242dc6753ab2e4d76559af6a3d9697b7914e294f3d860a",
+        "trigger/kustomization.yaml": "becaa7fdbfd804849a4f4f8167344a377bb940a343565bba7f0dae6d249fea40"
+      },
+      "image": "sha256:116d58cbd88c1297624acc6e967a060012422bacf9930927e23fb719189c6f36",
+      "modules_sha256": "54b006ee9748705089e51c311fbafba02778c05763475202a4d2864b15ebbe50",
+      "helm_sha256": "31895cbbc131017b16aa67d6a61ec6df474527a73d61f5a7be72d2d038b38c1d",
+      "build_seconds": 360,
+      "run_seconds": 90
+    }
+  }
+}

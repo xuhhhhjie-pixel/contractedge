@@ -1,0 +1,53 @@
+"""Bind administrator-supplied immutable scoring roots without running a score."""
+import argparse
+import os
+from pathlib import Path
+import sys
+
+from contractedge.dataset.benchmark import confined, file_sha
+from contractedge.graph_repair.harness.ordinary_batch import verify_scoring_assets
+from assets import HERE, read
+from live import private, write
+
+
+def main():
+    cli=argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('--case',choices=read(HERE/'cases.json'),required=True)
+    for name in ('evaluation','tools','admin'):
+        cli.add_argument('--'+name,type=Path,required=True)
+    args=cli.parse_args()
+    cfg=read(HERE/'cases.json')[args.case]
+    lock=cfg['score_admin_lock']
+    evaluation,tools,admin=(private(getattr(args,key)) for key in ('evaluation','tools','admin'))
+    files={}
+    paths={}
+    for group,root in (('evaluation',evaluation),('tools',tools)):
+        names={name:confined(root,name) for name in lock[group]}
+        for name,path in names.items():
+            digest=lock[group][name]
+            if file_sha(path)!=digest:
+                raise ValueError(f'Restricted scoring asset changed: {group}/{name}')
+            files[str(path)]=digest
+        paths[group]=names
+    def evaluation_path(basename):
+        only, = (path for path in paths['evaluation'].values() if path.name==basename)
+        return str(only)
+    broken=evaluation_path('broken-source.tar.gz')
+    adapter=evaluation_path('adapter-v2.json')
+    argv=[sys.executable,str(paths['tools'][lock['entry']]),'--evaluation-root',str(evaluation),'--case-id',
+          args.case,'--patch','<sealed-patch>','--output','<private-score-output>']
+    binding={'case_id':args.case,'release':cfg['score_published_release'],
+             'files':files,'images':cfg['score_images'],**cfg['score_identity'],
+             'adapter_path':adapter,'broken':{'path':broken,'sha256':files[broken]},
+             'runtime':{'non_root_uid_gid':[os.getuid(),os.getgid()],
+                         **{k:lock[k] for k in ('source_mount_mode','runtime_resources')}},
+             'sample':lock['sample'],'argv_template':argv}
+    if os.getuid()==0:
+        raise ValueError('Use the unprivileged local rootless launcher account')
+    verify_scoring_assets([{'score_assets':binding}])
+    admin.mkdir(mode=0o700,parents=True,exist_ok=True)
+    write(admin/f'{args.case}.json',binding)
+
+
+if __name__=='__main__':
+    main()

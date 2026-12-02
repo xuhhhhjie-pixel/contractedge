@@ -1,0 +1,255 @@
+"""Capacity and serial completion gates for bound ordinary Live batches."""
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+
+from contractedge.dataset.benchmark import confined, file_sha
+from contractedge.graph_repair.harness.common_paid import PUBLISHED_BUILD_M2_PAIR
+from contractedge.graph_repair.harness.live_score_resources import FIELDS, plan
+
+SCHEMA = 'contractedge.ordinary_live_score_batch.v1'
+PAIR_SCHEMA = 'contractedge.ordinary_same_case_live_score_pair.v1'
+FUSION_PAIR_SCHEMA = 'contractedge.fusion_same_case_live_score_pair.v1'
+FUSION_SERIAL_SCHEMA = 'contractedge.fusion_serial_live_score_batch.v1'
+FUSION_PUBLIC_OUTCOMES = {
+    'CHECK_BUILD_FAILED', 'OBSERVED_ASSERTION_PASS', 'OBSERVED_ASSERTION_FAIL',
+    'OBSERVED_EXPECTED_BUSINESS_ERROR', 'EXIT_ONLY', 'UNOBSERVED',
+}
+EMPTY = dict.fromkeys(FIELDS, 0)
+SCORE_OUTCOMES = {('PASS', 'ALL_EXPECTED_CELLS_MATCH'),
+                  ('SEMANTIC_FAIL', 'REQUIRED_BEHAVIOR_FAILED')}
+
+
+def read(path):
+    return json.loads(path.read_bytes())
+
+
+def add(left, right):
+    return {k: left[k] + right[k] for k in FIELDS}
+
+
+def serial_plan(cases):
+    prior = {}
+    rows = []
+    for case in cases:
+        score = case['score_required_free']
+        live = case['live_required_free']
+        if any(not any(r.get('bytes',0)>0 and r.get('inodes',0)>0 for r in phase.values())
+               for phase in (score, live)):
+            raise ValueError('The batch needs explicit Live and scoring capacity')
+        final = case['post_score_retained']
+        phases = plan(live, case['sealed_retained'], score, case['score_start_margin'])
+        # Validate post-score resources using the same units as the planner.
+        plan({}, final, {})
+        devices = set(prior) | set(phases) | set(final)
+        if any(final.get(d,EMPTY)[k] < case['sealed_retained'].get(d,EMPTY)[k]
+               for d in devices for k in FIELDS):
+            raise ValueError('Post-score retention cannot omit the sealed delivery')
+        minimum = {d: phases[d]['minimum_at_live_start'] if d in phases else EMPTY
+                   for d in devices}
+        running = {d: add(prior.get(d,EMPTY),minimum[d]) for d in devices}
+        before = prior
+        prior = {d: add(prior.get(d,EMPTY),final.get(d,EMPTY)) for d in devices}
+        rows.append({'case_minimum':minimum,'previous_retention':before,'retention_after_case':prior,
+                     'minimum_against_current_batch_start':running})
+    return rows
+
+
+def peak(rows):
+    devices = set().union(*(r['minimum_against_current_batch_start'] for r in rows))
+    return {d: {k: max(max(r['minimum_against_current_batch_start'].get(d,EMPTY)[k],
+                           r['retention_after_case'].get(d,EMPTY)[k]) for r in rows)
+                for k in FIELDS} for d in sorted(devices)}
+
+
+def shortfalls(required, available):
+    return [{'device': d,'unit':k,'required':r[k],'available':available.get(d,EMPTY)[k],
+             'shortfall':r[k]-available.get(d,EMPTY)[k]}
+            for d,r in sorted(required.items()) for k in FIELDS if r[k]>available.get(d,EMPTY)[k]]
+
+
+def system_locations(out, deadline=None):
+    # Use the same daemon as the real Live runtime and the same temp selection
+    # as the subprocesses using the host default temporary directory.
+    from contractedge.graph_repair.harness.common_entry import docker_local
+    from contractedge.graph_repair.harness.common_runtime import remaining
+    import time
+
+    limit = time.monotonic()+25 if deadline is None else deadline
+    docker_local(limit)
+    docker_root = subprocess.check_output(['docker','info','--format','{{.DockerRootDir}}'],
+                                          text=True,timeout=min(12,remaining(limit))).strip()
+    return {k:str(Path(p).resolve(strict=True)) for k,p in
+            {'output':out.parent,'scratch':tempfile.gettempdir(),'docker':docker_root}.items()}
+
+
+def measure(locations):
+    paths = {}
+    available = {}
+    for k,name in locations.items():
+        path = Path(name)
+        stat = path.stat()
+        v = os.statvfs(path)
+        device = str(stat.st_dev)
+        resources = {'bytes':v.f_frsize*v.f_bavail,'inodes':v.f_favail}
+        if device in available:
+            available[device] = {unit:min(available[device][unit],resources[unit]) for unit in FIELDS}
+        else:
+            available[device] = resources
+        paths[k] = {'path':name,'device':device}
+    return available,paths
+
+
+def verify_scoring_assets(cases):
+    files = {}
+    images = {}
+    for case in cases:
+        impact = case['score_assets']
+        if not impact['files'] or not impact['images']:
+            raise ValueError('The ordinary batch needs frozen scoring assets')
+        for bound, combined in ((impact['files'], files), (impact['images'], images)):
+            for key, expected in bound.items():
+                if key in combined and combined[key]!=expected:
+                    raise ValueError('Conflicting scoring asset bindings')
+                combined[key]=expected
+    for filename, expected in files.items():
+        path=Path(filename)
+        if not path.is_absolute() or file_sha(path)!=expected:
+            raise ValueError(f'A frozen scoring asset changed: {path.name}')
+    actual = subprocess.check_output(['docker','image','inspect',*images],timeout=20)
+    if [record['Id'] for record in json.loads(actual)]!=list(images.values()):
+        raise ValueError('A fixed scoring image is unavailable or changed')
+
+
+def require_predecessor(case, batch_digest, *, bind_run=False, fusion=False):
+    live,score = (Path(case[k]) for k in ('live_out','score_out'))
+    try:
+        registered=read(live/'batch_preflight.json')
+        closed=read(live/'generation_closed.json')
+        writers=read(live/'writer_closure.json')
+        result=read(live/'result.json')
+        delivery=read(live/'delivery.json')
+        claim=read(score/'CLAIM.json')
+        invocation=read(score/'INVOCATION.json')
+        scored=read(score/'RESULT.json')
+        raw_score=score/'independent-score/score.json'
+        raw=read(raw_score)
+        ledger=read(live/'money.json')['calls']
+        expected=delivery['patch_sha256']
+        if bind_run:
+            paid=read(live/'paid_claim.json')
+            argv=invocation['argv']
+            if (registered.get('run_id')!=live.name or paid['run_id']!=live.name
+                    or argv[-4:]!=['--patch',str(live/'candidate.patch'),
+                                    '--output',str(score/'independent-score')]):
+                raise ValueError('predecessor score or claim belongs to a different run')
+        if (registered['batch_manifest_sha256']!=batch_digest or registered['case_id']!=case['id']
+                or not closed['closed'] or closed['run_status'] not in {'Submitted','BudgetStop'}
+                or not writers['dispatch_closed'] or writers['remaining']
+                or any(row['status']!='SETTLED' for row in ledger)
+                or closed['model_calls']!=len(ledger)
+                or (live/'provider_stop.json').exists()
+                or delivery['status'] not in {'SEALED','EMPTY_PATCH'}
+                or result['delivery']!=delivery or file_sha(live/'candidate.patch')!=expected
+                or claim['max_score_invocations']!=1 or invocation['max_calls']!=1
+                or invocation['umask']!='022' or scored['scorer_invocations']!=1
+                or invocation['preflight_sha256']!=file_sha(score/'preflight.stdout')
+                or not expected==invocation['patch_sha256']==scored['patch_sha256']==raw['patch_sha256']
+                or raw['case_id']!=case['id'] or raw['status']!=scored['status']
+                or raw['adapter_sha256']!=case['score_assets']['adapter_sha256']
+                or raw['reason_code']!=scored['reason'] or file_sha(raw_score)!=scored['score_sha256']
+                or (scored['status'],scored['reason']) not in SCORE_OUTCOMES):
+            raise ValueError('unconfirmed completion or shared infrastructure failure')
+        actions = live / 'candidate-checks/actions.jsonl'
+        status = FUSION_PUBLIC_OUTCOMES if fusion else {'EXECUTION_PASS','EXECUTION_FAILED'}
+        if fusion and case.get('shared_public', {}).get('kind') == 'published-build':
+            status = {'EXECUTION_PASS','EXECUTION_FAILED'}
+        # Ordinary 5940 keeps explicit ce-public, so it has no automatic checks.
+        if fusion and (case['arm'] == 'BASELINE' or 'shared_public' in case):
+            for report in (live / 'public-checks').glob('*/observation.json'):
+                if read(report)['status'] not in {'EXECUTION_PASS', 'EXECUTION_FAILED'}:
+                    raise ValueError('explicit public check infrastructure failure')
+        if fusion and case['arm'] == 'RESEARCH' and not actions.is_file():
+            abstention = read(live / 'fusion_m5_abstention.json')
+            if abstention.get('status') != 'ABSTAINED' or abstention.get('execution') != 'NOT_RUN':
+                raise ValueError('missing registered-check execution or explicit abstention')
+        if (not (fusion and not actions.exists()) and
+                any(log.get('observation',{}).get('status') not in status
+                    for log in map(json.loads,actions.read_text().splitlines()) if log.get('status') != 'UNCHANGED')):
+            raise ValueError('public infrastructure failure')
+    except (OSError,KeyError,ValueError,TypeError) as err:
+        raise ValueError(f'Prior ordinary batch case {case["id"]} did not close cleanly: {err}') from err
+
+
+def check(profile, profile_path, out):
+    fusion = 'fusion_pair' in profile
+    cfg = profile['fusion_pair'] if fusion else profile['ordinary_batch']
+    if (not fusion and set(cfg)!={'manifest','sha256'}) or not re.fullmatch('[0-9a-f]{64}',cfg['sha256']):
+        raise ValueError('The ordinary batch needs an exact manifest binding')
+    path = confined(profile_path.resolve(strict=True).parent,cfg['manifest'])
+    if file_sha(path)!=cfg['sha256']:
+        raise ValueError('The ordinary batch resource manifest changed')
+    manifest = read(path)
+    schema=manifest['schema']
+    schemas = {FUSION_PAIR_SCHEMA, FUSION_SERIAL_SCHEMA} if fusion else {SCHEMA, PAIR_SCHEMA}
+    if schema not in schemas or manifest['dataset_main']!=profile['case']['dataset_main']:
+        raise ValueError('The batch data identity differs from the paid profile')
+    serial_fusion = schema == FUSION_SERIAL_SCHEMA
+    pair=schema in {PAIR_SCHEMA,FUSION_PAIR_SCHEMA,FUSION_SERIAL_SCHEMA}
+    cases=manifest['cases']
+    case_ids={x['id'] for x in cases}
+    if serial_fusion:
+        if len(cases) not in (2, 4) or len(case_ids)*2 != len(cases):
+            raise ValueError('A fused batch must have one or two complete pairs')
+        for first, second in zip(cases[::2], cases[1::2]):
+            if (first['id'] != second['id'] or {first['arm'], second['arm']} != {'BASELINE', 'RESEARCH'}
+                    or first.get('shared_public') != second.get('shared_public')
+                    or first.get('case_binding') != second.get('case_binding')):
+                raise ValueError('Each fused case pair requires adjacent arms with the same public identity')
+    elif pair:
+        if len(cases)!=2 or case_ids!={profile['case']['id']}:
+            raise ValueError('A same-case pair needs exactly two slots for the same public case')
+    elif not cases or len(case_ids)!=len(cases):
+        raise ValueError('A batch needs a unique ordered case list')
+    outputs=[Path(x[k]) for x in cases for k in ('live_out','score_out')]
+    if len(set(outputs))!=len(outputs) or any(p.parent!=path.parent or p!=p.resolve() for p in outputs):
+        raise ValueError('Each batch destination must be unique and within the private batch root')
+    position=next((i for i,x in enumerate(cases)
+                   if x['id']==profile['case']['id'] and Path(x['live_out'])==out),None)
+    if position is None:
+        raise ValueError('The batch authorization applies to a different case or output')
+    if fusion and ({slot.get('arm') for slot in cases} != {'BASELINE','RESEARCH'}
+                   or cases[position].get('arm') != cfg['arm']):
+        raise ValueError('Fusion pair profile and slot arm do not match')
+    if fusion and (serial_fusion or 'shared_public' in profile):
+        slot = cases[position]
+        if (slot.get('shared_public') != profile.get('shared_public') or not slot.get('case_binding')
+                or any(profile['case'].get(key) != value for key, value in slot['case_binding'].items())):
+            raise ValueError('The frozen shared contract or case identity differs from the profile')
+    if profile.get('action_budget_diagnostic') == PUBLISHED_BUILD_M2_PAIR:
+        if (not pair or {x.get('m2') for x in cases} != {True, False}
+                or cases[position].get('m2') is not ('m2' in profile)):
+            raise ValueError('The M2 comparison profile does not match its pair slot')
+    if any(Path(x[k]).exists() for x in cases[position:] for k in ('live_out','score_out')):
+        raise ValueError('A current or later batch slot has already been claimed')
+    for before in cases[:position]:
+        require_predecessor(before,cfg['sha256'],bind_run=pair,fusion=fusion)
+    all_rows=serial_plan([c['phases'] for c in cases])
+    remaining=serial_plan([c['phases'] for c in cases[position:]])
+    locations=system_locations(out)
+    available,topology=measure(locations)
+    if topology!=manifest['topology'] or set(peak(all_rows))!=set(available):
+        raise ValueError('The current output, scratch or Docker filesystems differ from the frozen batch')
+    required=peak(remaining)
+    deficits=shortfalls(required,available)
+    verify_scoring_assets(cases[position:])
+    return {'status':'RESOURCE_REFUSED' if deficits else 'PASS','case_id':cases[position]['id'],
+            'sequence':position+1,'batch_manifest_sha256':cfg['sha256'],
+            'topology':topology,'available':available,'required_for_suffix':required,
+            'required_for_current_case':remaining[0]['case_minimum'],
+            'required_for_entire_batch_on_day_one':peak(all_rows),
+            'planned_prefix_retention':all_rows[position]['previous_retention'],
+            'shortfalls':deficits, **({'run_id':out.name} if pair else {})}

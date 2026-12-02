@@ -1,0 +1,37 @@
+{
+  "clear_requirements": [
+    {
+      "requirement": "A namespace declared by a parent Kustomization must propagate through a nested Kustomization into the Helm release namespace and the rendered Kubernetes object.",
+      "type": "change",
+      "conditions": "When a parent Kustomization declares a namespace and includes a nested Kustomization that contains a Helm chart.",
+      "relation": "The declared namespace must be applied to the Helm release namespace (HelmChart Namespace field, passed as --namespace to helm template) and to the rendered Kubernetes object.",
+      "sources": [
+        {
+          "document": "task",
+          "start_line": 1,
+          "end_line": 1,
+          "quote": "A namespace declared by a parent Kustomization must propagate through a nested Kustomization into the Helm release namespace and the rendered Kubernetes object."
+        },
+        {
+          "document": "broken-2",
+          "start_line": 59,
+          "end_line": 61,
+          "quote": "\t// Namespace set the target namespace for a release. It is .Release.Namespace\n\t// in the helm template\n\tNamespace string `json:\"namespace,omitempty\" yaml:\"namespace,omitempty\"`"
+        },
+        {
+          "document": "broken-3",
+          "start_line": 168,
+          "end_line": 170,
+          "quote": "\tif h.Namespace != \"\" {\n\t\targs = append(args, \"--namespace\", h.Namespace)\n\t}"
+        }
+      ],
+      "evidence_status": "clear"
+    }
+  ],
+  "pending_requirements": [],
+  "unresolved_questions": [
+    "How should the parent namespace be merged into a nested Kustomization's HelmChart when the nested Kustomization or HelmChart already specifies its own namespace (override vs. preserve)?",
+    "Should the namespace propagation also apply to non-Helm resources rendered by the nested Kustomization, and if so, how?",
+    "What mechanism should carry the parent namespace into the nested Kustomization's HelmChart (e.g., transformer, field inheritance, or accumulator merge) and at which stage of accumulation?"
+  ]
+}

@@ -1,3 +1,14 @@
+# ContractEdge 普通系统与完整研究系统
+
+本分支交付在固定 140 案数据集上采用的普通 Live 与完整研究组合。普通组使用原生 Bash 和公共执行合同；研究组增加真实 B′、源码取材、严格 literal-C、注册检查选择和独立 reducer。两组都使用统一预算、封存和干净重放。已验收的发布接线覆盖五个已接触案例。整体收益与模块贡献仍待进一步对照。
+
+- [部署、无传输预检和运行命令](docs/DEPLOY_ZH.md)
+- [M0–M7、已用配置与研究进度](docs/SYSTEM_STATUS_ZH.md)
+- [依赖、资产和受控评分](docs/ASSETS_ZH.md)
+- [证据与版本索引](docs/EVIDENCE_ZH.md)
+
+## Benchmark 原始入口
+
 # ContractEdge
 
 真实云原生声明式部署与配置缺陷修复 Benchmark。历史完整发布包含 **R1–R5 各 30 条，共 150 条**。R1 另有 27 条备用案例，保留于原资源池。

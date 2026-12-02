@@ -1,0 +1,605 @@
+"""Formal entry for the common Live loop and its current-source delivery."""
+import argparse
+import dataclasses
+import hashlib
+import json
+import math
+import os
+from pathlib import Path, PurePosixPath
+import re
+import subprocess
+import sys
+import time
+from types import SimpleNamespace
+
+import minisweagent
+from minisweagent.agents.default import AgentConfig
+
+from contractedge.dataset.benchmark import checked_public_file, confined, editable_policy, file_sha, public_task
+from contractedge.execution.public import BenchmarkPublicRunner
+from contractedge.graph_repair import agent, m2 as m2_prompt
+from contractedge.graph_repair.config import variant
+from contractedge.graph_repair.prompts.build import END, agent_config
+from contractedge.graph_repair.state import write_json
+from contractedge.retrieval import live_source
+from contractedge.graph_repair.harness import common_model, common_paid, common_runtime
+from contractedge.graph_repair.harness.common_runtime import remaining
+
+
+def tool_identity(root):
+    files = {}
+    for path in sorted(root.rglob('*')):
+        parts = path.relative_to(root).parts
+        if '__pycache__' in parts or path.suffix == '.pyc':
+            continue
+        if path.is_symlink():
+            raise ValueError('Public tools contain a symlink')
+        if path.is_file():
+            files[path.relative_to(root).as_posix()] = file_sha(path)
+    return hashlib.sha256(json.dumps(files, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+def published_build(profile):
+    return common_paid.published_build(profile)
+
+
+def load_profile(path):
+    profile = json.loads(path.read_text())
+    if profile['schema'] != 'contractedge.common_live_local.v1':
+        raise ValueError('Unsupported common entry profile')
+    for group, names in {
+        'model': ('request_seconds', 'max_output_tokens'),
+        'budget': ('calls', 'tokens', 'wall_seconds', 'finalization_seconds'),
+        'tools': ('public_seconds', 'shell_seconds'),
+        'resources': ('cpus', 'memory_bytes', 'pids'),
+    }.items():
+        for name in names:
+            value = profile[group][name]
+            if type(value) is not int or value <= 0:
+                raise ValueError(f'{group}.{name} must be a positive integer')
+    if 'request_capacity' in profile:
+        capacity = profile['request_capacity']
+        if set(capacity) != {'wire_limit_bytes', 'context_limit', 'fee_limit_micro_cny'} or any(
+                type(value) is not int or value <= 0 for value in capacity.values()):
+            raise ValueError('Invalid registered request capacity')
+    usage_kind = profile['pricing']['usage_kind']
+    if published_build(profile):
+        spec = profile['research']
+        check = spec['m4']
+        if (set(spec) != {'editing', 'm4'} or spec['editing'] != 'native-shell'
+                or any(k in profile for k in ('initial_retrieval','m2_prefer','supplied_source','m2_usage_task'))
+                or set(check) != {'kind','environment_sha256','scenario'}
+                or not re.fullmatch(r'[0-9a-f]{64}', check['environment_sha256'])
+                or not re.fullmatch(r'[A-Za-z0-9_.-]+', check['scenario'])):
+            raise ValueError('Published build qualification requires the ordinary native Live route')
+        if usage_kind == 'PROVIDER_REPORTED':
+            case = profile['case']
+            if (not re.fullmatch(r'[0-9a-f]{40}', case.get('dataset_main', ''))
+                    or not isinstance(case.get('dataset_release'), str) or not case['dataset_release'].strip()
+                    or not re.fullmatch(r'[0-9a-f]{64}', case.get('public_manifest_sha256', ''))
+                    or not re.fullmatch(r'[0-9a-f]{64}', profile.get('implementation_sha256', ''))):
+                raise ValueError('Paid published builds require a frozen release and implementation')
+    shared = profile.get('shared_public')
+    if 'shared_public' in profile and (
+            not isinstance(shared, dict) or set(shared) != {'kind','environment_sha256','scenario'}
+            or shared['kind'] not in {'published-build','published-bridge'}
+            or not re.fullmatch('[a-f0-9]{64}', shared['environment_sha256'])
+            or not re.fullmatch('[A-Za-z0-9_.-]+', shared['scenario'])
+            or published_build(profile) or 'ordinary_batch' in profile
+            or (usage_kind == 'PROVIDER_REPORTED' and 'fusion_pair' not in profile)
+            or ('research' in profile and ('research_fusion' not in profile
+                or profile['research']['m4']['kind'] != 'unregistered'))):
+        raise ValueError('Unsupported shared public execution registration')
+    if 'm2' in profile:
+        m2 = profile['m2']
+        if (not isinstance(m2, dict) or set(m2) != {
+                'm2_retrieval', 'm2_summarizer', 'm2_checks', 'm2_dedupe', 'limits'}
+                or any(type(m2[k]) is not bool for k in ('m2_retrieval', 'm2_checks', 'm2_dedupe'))
+                or m2['m2_summarizer'] != 'off' or m2['m2_checks']
+                or m2['m2_retrieval'] != m2['m2_dedupe']
+                or m2['limits'] != live_source.LIMITS):
+            raise ValueError('Unsupported formal Live M2 configuration')
+        if 'research' not in profile:
+            raise ValueError('The M2 comparison profile requires the research route')
+        m2_pair = profile.get('action_budget_diagnostic') == common_paid.PUBLISHED_BUILD_M2_PAIR
+        if published_build(profile) and m2['m2_retrieval'] != m2_pair:
+            raise ValueError('Published-build M2 requires the active arm of the registered pair')
+    if 'm2_prefer' in profile and (profile['m2_prefer'] is not True
+            or not profile.get('m2', {}).get('m2_retrieval') or 'm2_usage_task' in profile):
+        raise ValueError('M2 repair guidance requires the complete M2-enabled repair route')
+    if 'initial_retrieval' in profile and (
+            profile['initial_retrieval'] is not True
+            or not profile.get('m2', {}).get('m2_retrieval')
+            or 'm2_usage_task' in profile or 'supplied_source' in profile):
+        raise ValueError('Initial retrieval requires M2-enabled repair and no supplied source')
+    if 'supplied_source' in profile:
+        supplied = profile['supplied_source']
+        if (not profile.get('m2', {}).get('m2_retrieval') or 'm2_usage_task' in profile
+                or not isinstance(supplied, dict) or set(supplied) != {'file', 'sha256'}):
+            raise ValueError('Supplied source requires the editable M2-enabled research configuration')
+    if 'm2_usage_task' in profile:
+        if (not profile.get('m2', {}).get('m2_retrieval') or not isinstance(profile['m2_usage_task'], dict)
+                or set(profile['m2_usage_task']) != {'file', 'sha256'}
+                or profile['budget']['calls'] > 4):
+            raise ValueError('An M2 usage diagnostic requires active retrieval and at most four calls')
+    if 'research' in profile and 'request_capacity' not in profile:
+        raise ValueError('Research requires explicit request capacity')
+    if profile['budget']['finalization_seconds'] >= profile['budget']['wall_seconds']:
+        raise ValueError('The action window must leave a finalization reserve')
+    if not isinstance(profile['model']['id'], str) or not profile['model']['id'].strip():
+        raise ValueError('An explicit model ID is required')
+    temperature = profile['model']['temperature']
+    if type(temperature) not in (int, float) or not math.isfinite(temperature) or temperature < 0:
+        raise ValueError('Invalid model temperature')
+    if not re.fullmatch('sha256:[0-9a-f]{64}', profile['method_image']):
+        raise ValueError('The method container image ID must be pinned')
+    if usage_kind == 'PROVIDER_REPORTED':
+        common_paid.validate_profile(profile)
+    elif usage_kind != 'SYNTHETIC_LOCAL':
+        raise ValueError('Specify whether accounting is synthetic or provider reported')
+    if 'fusion_pair' in profile:
+        pair = profile['fusion_pair']
+        if (usage_kind != 'PROVIDER_REPORTED'
+                or not re.fullmatch('[a-f0-9]{64}', profile['case'].get('public_manifest_sha256', ''))
+                or not re.fullmatch('[a-f0-9]{40}', profile['case'].get('dataset_main', ''))
+                or ((pair['arm'] == 'RESEARCH') != ('research_fusion' in profile))
+                or (pair['arm'] == 'BASELINE' and any(key in profile for key in
+                     ('research', 'm2', 'm2_prefer', 'initial_retrieval', 'supplied_source', 'm2_usage_task')))):
+            raise ValueError('The fusion pair must keep distinct ordinary and full research routes')
+    if 'research_fusion' in profile:
+        from contractedge.graph_repair.harness import research_fusion
+        research_fusion.validate_profile(profile)
+    if 'ordinary_batch' in profile and (usage_kind!='PROVIDER_REPORTED' or not published_build(profile)
+            or ('m2' in profile and profile.get('action_budget_diagnostic') != common_paid.PUBLISHED_BUILD_M2_PAIR)):
+        raise ValueError('An ordinary batch requires the paid published-build route with M2 disabled outside its pair')
+    return profile
+
+
+def verify_paid_build_inputs(profile, public, directory, manifest, environment):
+    if file_sha(public / 'manifest.jsonl') != profile['case']['public_manifest_sha256']:
+        raise ValueError('Published build membership differs from the frozen release')
+    implementation = profile.get('fusion_pair', profile)['implementation_sha256']
+    if tool_identity(Path(__file__).resolve().parents[2]) != implementation:
+        raise ValueError('Published build implementation differs from the frozen profile')
+    if (environment.get('platform') != 'linux/amd64'
+            or not re.fullmatch(r'.+@sha256:[0-9a-f]{64}', environment.get('runtime_image', ''))
+            or profile['tools']['public_seconds'] > environment['timeout_seconds']):
+        raise ValueError('Paid published build requires its pinned image, platform and time limit')
+    for mount in environment.get('public_mounts', []):
+        target = PurePosixPath(mount['target'])
+        if (mount.get('writable') or target.as_posix() != mount['target'] or '..' in target.parts
+                or not target.is_relative_to('/work/.contractedge-deps') or target == PurePosixPath('/work/.contractedge-deps')
+                or manifest['file_sha256'].get(mount['archive']) != mount['sha256']):
+            raise ValueError('Paid published build requires registered read-only public dependencies')
+    for name in manifest['files']:
+        checked_public_file(directory, manifest, name)
+
+
+def docker_local(deadline):
+    selected = os.environ.get('DOCKER_HOST')
+    if not selected or not selected.startswith('unix:///') or os.environ.get('DOCKER_CONTEXT'):
+        raise ValueError('Select the local rootless Docker socket explicitly via DOCKER_HOST')
+    if not Path(selected.removeprefix('unix://')).is_socket():
+        raise ValueError('The selected local Docker socket does not exist')
+    result = subprocess.check_output(['docker', 'info', '--format', '{{json .SecurityOptions}}'],
+                                     timeout=min(10, remaining(deadline)), text=True)
+    if 'name=rootless' not in json.loads(result):
+        raise ValueError('The common method requires rootless Docker')
+    return selected
+
+
+def git(source, deadline, *args, index=None, data=None):
+    env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
+    env.update(GIT_CONFIG_GLOBAL='/dev/null', GIT_CONFIG_NOSYSTEM='1', GIT_OPTIONAL_LOCKS='0')
+    if index is not None:
+        env['GIT_INDEX_FILE'] = str(index)
+    return subprocess.run(['git', '-c', 'core.hooksPath=/dev/null', '-C', str(source), *args],
+                          input=data, timeout=remaining(deadline), env=env,
+                          capture_output=True, check=True).stdout
+
+
+def current_tree(source, index, baseline, deadline):
+    git(source, deadline, 'read-tree', baseline, index=index)
+    git(source, deadline, 'add', '-A', '--', '.', index=index)
+    return git(source, deadline, 'write-tree', index=index).decode().strip()
+
+
+def validate_patch(patch, tools, policy):
+    sys.path.append(str(tools))
+    try:
+        import scorer.patches as validator
+        if Path(validator.__file__).resolve() != tools / 'scorer' / 'patches.py':
+            raise ValueError('The published patch validator was shadowed')
+        return validator.validate_submission(patch, SimpleNamespace(
+            patchable_paths=policy['allowed_paths'], forbidden_paths=policy['forbidden_paths'],
+        ))
+    finally:
+        sys.path.remove(str(tools))
+
+
+def seal(out, runner, prepared, workspace, tools, policy, deadline, closed):
+    source = Path(prepared['source_root'])
+    base = prepared['baseline_commit']
+    base_tree = git(source, deadline, 'rev-parse', base + '^{tree}').decode().strip()
+    index = out / 'delivery.index'
+    before = current_tree(source, index, base, deadline)
+    prepatch = out / 'pre_clean.patch'
+    runner.timeout_seconds = remaining(deadline)
+    runner.export(workspace, prepatch, out / 'export-before')
+    raw = git(source, deadline, 'diff', '--raw', '-z', '--no-renames', base_tree, before).split(b'\0')
+    if any(any(mode in entry.split()[0:2] for mode in (b':120000', b'120000', b':160000', b'160000'))
+           for entry in raw[::2]):
+        raise ValueError('Changed symlinks or nested repositories cannot be automatically sealed')
+    clean_root = out / 'cleanup-input'
+    clean_root.mkdir()
+    (out / 'cleanup-state').mkdir()
+    write_json(clean_root / 'run.json', {'baseline_commit': base, 'policy': {
+        'patchable_paths': policy['allowed_paths'], 'forbidden_paths': policy['forbidden_paths'],
+    }})
+    env = {**os.environ, 'CE_WORKSPACE': str(source), 'CE_STATE': str(out / 'cleanup-state'),
+           'CE_INPUTS': str(clean_root)}
+    cleanup = subprocess.check_output([
+        sys.executable, '-c', 'import json; from contractedge.graph_repair.submit import clean; print(json.dumps(clean()))',
+    ], env=env, timeout=remaining(deadline), text=True)
+    cleaned = json.loads(cleanup)
+    write_json(out / 'cleanup.json', {'before_tree': before, **cleaned})
+    candidate = current_tree(source, index, base, deadline)
+    if candidate != cleaned['tree']:
+        raise ValueError('Cleanup tree differs from the candidate')
+    pending = out / 'candidate.pending.patch'
+    runner.timeout_seconds = remaining(deadline)
+    runner.export(workspace, pending, out / 'export-after')
+    validated = validate_patch(pending.read_bytes(), tools, policy)
+    replay_workspace = out / 'clean-broken'
+    runner.timeout_seconds = remaining(deadline)
+    replay = runner.prepare(prepared['case_id'], replay_workspace, out / 'prepare-replay')
+    replay_source = Path(replay['source_root'])
+    if git(replay_source, deadline, 'rev-parse', 'HEAD^{tree}').decode().strip() != base_tree:
+        raise ValueError('Replay is not the frozen Broken tree')
+    if validated.raw:
+        git(replay_source, deadline, 'apply', '--index', '--whitespace=nowarn', '-', data=validated.raw)
+    replayed_tree = git(replay_source, deadline, 'write-tree').decode().strip()
+    if replayed_tree != candidate or current_tree(source, index, base, deadline) != candidate:
+        raise ValueError('Final candidate or replay tree mismatch')
+    remaining(deadline)
+    pending.rename(out / 'candidate.patch')
+    receipt = {'status': 'SEALED' if validated.raw else 'EMPTY_PATCH', 'selection': 'CURRENT_AFTER_WRITER_CLOSURE',
+               'baseline_tree': base_tree, 'before_cleanup_tree': before, 'candidate_tree': candidate,
+               'replay_tree': replayed_tree, 'paths': validated.changed_paths, 'patch_sha256': validated.sha256,
+               'patch_bytes': len(validated.raw), 'sealed_at_monotonic': time.monotonic(),
+               'writer_closure_at_monotonic': closed['confirmed_at_monotonic'], 'behavior_scoring': 'NOT_RUN'}
+    write_json(out / 'delivery.json', receipt)
+    return receipt
+
+
+def run(args):
+    started = time.monotonic()
+    if str(minisweagent.__version__) != '1.17.5':
+        raise ValueError('The formal Live entry requires mini-swe-agent 1.17.5')
+    profile = load_profile(args.profile)
+    out, tools, public = args.out.resolve(), args.tools.resolve(strict=True), args.public.resolve(strict=True)
+    if any(out.is_relative_to(root) for root in (tools, public, Path(__file__).resolve().parents[5])):
+        raise ValueError('The output must be outside tools, data and the system worktree')
+    if file_sha(args.live_yaml) != profile['live_yaml_sha256'] or tool_identity(tools) != profile['tools_sha256']:
+        raise ValueError('Live template or public tools differ from the frozen profile')
+    case = profile['case']
+    research = profile.get('research')
+    fusion = profile.get('research_fusion')
+    usage_task = profile.get('m2_usage_task')
+    if usage_task is not None:
+        from contractedge.graph_repair.harness.common_checks import checked_asset
+        usage_task = checked_asset(args.profile.resolve().parent, usage_task)
+        if not isinstance(usage_task, str) or not usage_task.strip():
+            raise ValueError('M2 usage task must be a nonempty string')
+    modules, helm = getattr(args, 'check_modules', None), getattr(args, 'check_helm', None)
+    if research is None and (modules is not None or helm is not None):
+        raise ValueError('Check assets require an opt-in research profile')
+    row, directory, task, manifest = public_task(public, case['id'])
+    if any(row[key] != case[key] for key in ('task_manifest_sha256', 'source_sha256')):
+        raise ValueError('The public case differs from the frozen accepted identity')
+    shared = profile.get('shared_public')
+    public_build = published_build(profile) or (shared is not None and shared['kind'] == 'published-build')
+    if public_build:
+        if modules is not None or helm is not None:
+            raise ValueError('Published build qualification uses only its registered public mounts')
+        route = shared if shared is not None else research['m4']
+        requirement = task.get('requirement')
+        if (task.get('execution_config') != 'environment.json' or task.get('public_self_check_runner')
+                or not isinstance(requirement, str) or not requirement.strip()):
+            raise ValueError('Published build qualification requires the declared inline public task and runner')
+        environment_file = checked_public_file(directory, manifest, 'environment.json')
+        inputs = json.loads(environment_file.read_bytes())
+        if (file_sha(environment_file) != route['environment_sha256']
+                or inputs.get('schema_version') != 'contractedge.public_execution.v1'
+                or inputs.get('network') != 'none'
+                or [s['name'] for s in inputs.get('scenarios', [])] != [route['scenario']]):
+            raise ValueError('Published build qualification requires its exact offline scenario')
+        requirement_file = 'task.yaml'
+        requirement_bytes = checked_public_file(directory, manifest, requirement_file).read_bytes()
+    else:
+        requirement_file = task['requirement_file']
+        requirement = checked_public_file(directory, manifest, requirement_file).read_text()
+        environment_file = checked_public_file(directory, manifest, task['environment_file'])
+        inputs = json.loads(environment_file.read_text())
+    if shared and (file_sha(environment_file) != shared['environment_sha256']
+                   or inputs.get('schema_version') != 'contractedge.public_execution.v1'
+                   or inputs.get('network') != 'none'
+                   or [item['name'] for item in inputs['scenarios']] != [shared['scenario']]):
+        raise ValueError('Shared public execution requires the exact published offline scenario')
+    policy = editable_policy(task, inputs)
+    if not policy['allowed_paths']:
+        raise ValueError('An explicit public edit allowlist is required')
+
+    active = variant('live-equivalent')
+    m2 = profile.get('m2')
+    parser_path = getattr(args, 'm2_go_parser', None)
+    parser_digest = getattr(args, 'm2_go_parser_sha256', None)
+    if m2 is not None:
+        active = dataclasses.replace(active, **{k: v for k, v in m2.items() if k != 'limits'})
+    if active.m2_retrieval:
+        if parser_path is None or parser_digest is None:
+            raise ValueError('M2 requires a locally built Go AST helper and its SHA-256')
+        parser_path = parser_path.resolve(strict=True)
+        if (parser_path.is_relative_to(out) or parser_path.is_relative_to(public)
+                or parser_path.is_relative_to(tools) or not parser_path.is_file()
+                or not os.access(parser_path, os.X_OK) or file_sha(parser_path) != parser_digest):
+            raise ValueError('The registered M2 Go AST helper differs or is in a model-accessible path')
+    elif parser_path is not None or parser_digest is not None:
+        raise ValueError('M2 parser arguments require the M2-enabled profile')
+
+    paid = profile['pricing']['usage_kind'] == 'PROVIDER_REPORTED'
+    binding = None
+    preflight_only = getattr(args, 'batch_preflight_only', False)
+    batch_receipt = None
+    fusion_pair = profile.get('fusion_pair')
+    if preflight_only and (not ('ordinary_batch' in profile or fusion_pair) or args.authorization or args.provider_config):
+        raise ValueError('Read-only batch preflight accepts a batch profile and no authorization or provider file')
+    if 'ordinary_batch' in profile:
+        from contractedge.graph_repair.harness import ordinary_batch
+        if args.endpoint != common_paid.OFFICIAL_ENDPOINT:
+            raise ValueError('The ordinary batch requires the registered official endpoint')
+        verify_paid_build_inputs(profile, public, directory, manifest, inputs)
+        batch_receipt = ordinary_batch.check(profile, args.profile, out)
+        if preflight_only or batch_receipt['status'] != 'PASS':
+            print(json.dumps(batch_receipt, sort_keys=True), flush=True)
+            return 0 if batch_receipt['status'] == 'PASS' else 2
+    if fusion_pair:
+        from contractedge.graph_repair.harness import ordinary_batch
+        if (args.endpoint != common_paid.OFFICIAL_ENDPOINT
+                or file_sha(public / 'manifest.jsonl') != profile['case']['public_manifest_sha256']
+                or tool_identity(Path(__file__).resolve().parents[2]) != fusion_pair['implementation_sha256']):
+            raise ValueError('Comparison endpoint, source implementation or dataset manifest differs')
+        if shared:
+            verify_paid_build_inputs(profile, public, directory, manifest, inputs)
+        else:
+            for name in manifest['files']:
+                checked_public_file(directory, manifest, name)
+        batch_receipt = ordinary_batch.check(profile, args.profile, out)
+        if preflight_only or batch_receipt['status'] != 'PASS':
+            print(json.dumps(batch_receipt, sort_keys=True), flush=True)
+            return 0 if batch_receipt['status'] == 'PASS' else 2
+    resource_receipt = None
+    if fusion:
+        from contractedge.graph_repair.harness import research_fusion
+        if out.exists():
+            raise FileExistsError(out)
+        resource_path = confined(args.profile.resolve().parent, fusion['resources']['file'])
+        budget_deadline = started + profile['budget']['wall_seconds'] - profile['budget']['finalization_seconds']
+        docker_local(budget_deadline)
+        resource_receipt = research_fusion.resource_check(
+            out, research_fusion.checked_asset(args.profile.resolve().parent, fusion['resources']),
+            docker_root=research_fusion.observed_docker_root(remaining(budget_deadline)))
+        if (tool_identity(Path(__file__).resolve().parents[2]) != fusion['implementation_sha256']
+                or file_sha(public / 'manifest.jsonl') != profile['case']['public_manifest_sha256']):
+            raise ValueError('Research fusion implementation or dataset manifest differs')
+    if paid:
+        assets = {'public': str(public), 'tools': str(tools),
+                  'template': str(args.live_yaml.resolve(strict=True)),
+                  'modules': str(modules.resolve(strict=True)) if modules else None,
+                  'helm': str(helm.resolve(strict=True)) if helm else None}
+        if active.m2_retrieval:
+            assets['m2_go_parser'] = str(parser_path)
+        if 'supplied_source' in profile:
+            assets['supplied_source'] = str(confined(args.profile.resolve().parent, profile['supplied_source']['file']))
+        if fusion_pair:
+            assets['fusion_pair'] = str(confined(args.profile.resolve().parent, fusion_pair['manifest']))
+        if fusion:
+            assets['research_resources'] = str(resource_path)
+            assets['m1_packet'] = str(confined(args.profile.resolve().parent, research['m1']['file']))
+        binding = common_paid.bind(args, profile, out, assets)
+        if public_build and batch_receipt is None:
+            verify_paid_build_inputs(profile, public, directory, manifest, inputs)
+    elif getattr(args, 'authorization', None) or getattr(args, 'provider_config', None):
+        raise ValueError('A synthetic Live run cannot consume a real provider registration or authorization')
+
+    end = started + profile['budget']['wall_seconds']
+    action_end = end - profile['budget']['finalization_seconds']
+    common_paid.claim_run(out, binding)
+    if resource_receipt is not None:
+        write_json(out / 'research_resource_preflight.json', resource_receipt)
+    if batch_receipt is not None:
+        common_paid.durable_json(out / 'batch_preflight.json', batch_receipt)
+    write_json(out / 'identity.json', {
+        'profile': profile, 'profile_sha256': file_sha(args.profile), 'runtime_case': row,
+        'public_file_sha256': manifest['file_sha256'], 'edit_policy': policy,
+        'python': sys.executable, 'mini_swe_agent': str(minisweagent.__version__), 'imports': {
+            mod.__name__: {'path': mod.__file__, 'sha256': file_sha(Path(mod.__file__))}
+            for mod in (minisweagent, agent, common_model, common_runtime, sys.modules[__name__])
+        },
+        'started_monotonic': started, 'action_deadline_monotonic': action_end, 'final_deadline_monotonic': end,
+        'usage_kind': profile['pricing']['usage_kind'],
+        'provider_endpoint': args.endpoint if paid else None,
+        'real_provider_usage': 'PER_ATTEMPT' if paid else None,
+        'real_billing': None, 'cache_attribution': None,
+        'variant': active.to_json(),
+        **({'m2_runtime': {'module': live_source.__file__, 'module_sha256': file_sha(Path(live_source.__file__)),
+                          'go_parser': str(parser_path), 'go_parser_sha256': parser_digest}}
+           if active.m2_retrieval else {}),
+        'method_assets': ('PUBLISHED_PUBLIC_BUILD' if public_build
+                          else 'OFFLINE_PREGENERATED' if research else 'DISABLED'),
+        'edit_interface': 'STRICT_LITERAL_C' if fusion else 'NATIVE_LIVE_SHELL',
+    })
+    workspace = out / 'candidate'
+    runner = BenchmarkPublicRunner(public, tools, lock_root=out / 'public-lock',
+                                               timeout_seconds=remaining(action_end))
+    run_status = 'INFRA_ERROR'
+    detail = None
+    delivery = {'status': 'UNCONFIRMED'}
+    env = model = None
+    prepared = None
+    safe_to_deliver = False
+    try:
+        docker_local(action_end)
+        prepared = runner.prepare(case['id'], workspace, out / 'prepare')
+        source, inputs_path = Path(prepared['source_root']), Path(prepared['inputs_root'])
+        if (git(source, action_end, 'rev-list', '--count', '--all').strip() != b'1'
+                or git(source, action_end, 'remote').strip()
+                or git(source, action_end, 'fsck', '--full', '--no-reflogs', '--unreachable').strip()):
+            raise ValueError('Broken Git custody check failed')
+        prepared_requirement = inputs_path / requirement_file
+        if (prepared_requirement.read_bytes() != requirement_bytes if public_build
+                else prepared_requirement.read_text() != requirement):
+            raise ValueError('Prepared task differs from the verified public requirement')
+        config = agent_config(args.live_yaml.read_text(), active, formal_live=True,
+                              prefer_m2=profile.get('m2_prefer', False), published_build_only=public_build)
+        fields = {f.name for f in dataclasses.fields(AgentConfig)}
+        settings = {k: v for k, v in config['agent'].items() if k in fields}
+        settings.update(step_limit=0, cost_limit=0)
+        checks = None
+        if public_build:
+            from contractedge.graph_repair.harness.common_checks import PublishedBuildChecks
+            copied_environment = inputs_path / 'environment.json'
+            if file_sha(copied_environment) != route['environment_sha256']:
+                raise ValueError('Prepared public environment differs from the frozen contract')
+            checks = PublishedBuildChecks(source=source, workspace=workspace, out=out, runner=runner,
+                                          environment=copied_environment,
+                                          environment_sha256=route['environment_sha256'], scenario=route['scenario'])
+        if shared and not public_build:
+            requirement_note = ('\n\nFor the registered public bridge, issue standalone `ce-public`. '
+                                'Its observations describe the published scenario only.')
+        else:
+            requirement_note = ''
+        if fusion:
+            from contractedge.graph_repair.harness.common_checks import OBSERVATION_TEMPLATE
+            settings = research_fusion.prompt_settings(settings, policy)
+            settings['action_observation_template'] += OBSERVATION_TEMPLATE
+        initial_retrieval = profile.get('initial_retrieval', False)
+        if fusion:
+            model = common_model.LiveModel(profile, args.endpoint, out, action_end, binding=binding)
+            handoff, _ = research_fusion.m1_handoff(model, args.profile.resolve().parent, research['m1'],
+                                                    source, requirement, requirement_file, out)
+            if checks is not None:
+                requirement_note += checks.task('', policy)
+            checks = research_fusion.FusedChecks(args.profile.resolve(), research, handoff, source, modules, helm, out,
+                                                published_build=checks)
+            if not checks.calibrate(min(action_end, time.monotonic() + profile['tools']['public_seconds'])):
+                raise common_runtime.ToolStop('Public baseline calibration writer closure is unconfirmed')
+            requirement = checks.task(requirement + requirement_note)
+        elif public_build:
+            from contractedge.graph_repair.harness.common_checks import OBSERVATION_TEMPLATE
+            requirement = checks.task(requirement, policy)
+            settings['action_observation_template'] += OBSERVATION_TEMPLATE
+        elif shared:
+            requirement += requirement_note
+        elif research:
+            from contractedge.graph_repair.harness.common_checks import CandidateChecks, OBSERVATION_TEMPLATE
+            checks = CandidateChecks(args.profile, research, source=source,
+                                     modules=modules, helm=helm, out=out)
+            if usage_task is None:
+                context_ref = profile.get('supplied_source')
+                requirement = checks.task(requirement,
+                    disclose_check=paid or context_ref is not None or initial_retrieval)
+                note = m2_prompt.LIVE_RESEARCH_ENVIRONMENT
+                if initial_retrieval:
+                    note += m2_prompt.INITIAL_RETRIEVAL
+                settings['instance_template'] = settings['instance_template'].replace(END, note + END, 1)
+            else:
+                requirement = usage_task
+                note = m2_prompt.live_prompt_section(active)
+                settings['instance_template'] = (
+                    '{{task}}\n\n'
+                    'Bash starts in /testbed. The source is read-only and the Shell has no network. '
+                    'This diagnostic needs no builds or checks. Finish with one fenced Bash action '
+                    'that prints COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT on the first line and '
+                    'your sourced answer on subsequent lines.\n\n'
+                    '{% raw %}' + note + '{% endraw %}'
+                )
+            settings['action_observation_template'] += OBSERVATION_TEMPLATE
+        source_reader = None
+        if active.m2_retrieval:
+            initial_tree = git(source, action_end, 'ls-tree', '-r', '-z', prepared['baseline_commit'])
+            inventory = tuple(live_source.tracked_regular_paths(initial_tree))
+            if 'supplied_source' in profile:
+                from contractedge.graph_repair.harness import supplied_source
+                requirement += supplied_source.render(args.profile.resolve().parent, profile['supplied_source'],
+                    source, inventory, archive_sha256=case['source_sha256'], source_sha256=checks.previous_source)
+            source_reader = live_source.LiveSource(source, inventory, m2['limits'],
+                                                   go_parser=parser_path, dedupe=active.m2_dedupe)
+        if model is None:
+            model = common_model.LiveModel(profile, args.endpoint, out, action_end, binding=binding)
+        env = common_runtime.CommonEnvironment(
+            image=profile['method_image'], source=source, inputs=inputs_path, runner=runner,
+            workspace=workspace, out=out, shell_env=config['config']['environment']['env'],
+            profile=profile, action_deadline=action_end, final_deadline=end, candidate_checks=checks, source_reader=source_reader,
+            source_writable=usage_task is None and not fusion, literal_policy=policy if fusion else None,
+        )
+        platform_info = env.start()
+        live = agent.ContractGraphAgent(model, env, ce_variant=active, ce_state=out / 'agent-state',
+            ce_initial_retrieval=initial_retrieval, **settings)
+        try:
+            run_status, detail = live.run(requirement, **platform_info)
+            safe_to_deliver = run_status in {'Submitted', 'BudgetStop', 'ProviderStop', 'ToolStop'}
+        finally:
+            write_json(out / 'trajectory.json', live.messages)
+    except (common_model.BudgetStop, common_model.ProviderStop) as exc:
+        run_status, detail = type(exc).__name__, str(exc)
+    except Exception as exc:
+        detail = f'{type(exc).__name__}: {exc}'
+        safe_to_deliver = False
+    finally:
+        if paid:
+            common_paid.durable_json(out / 'generation_closed.json', {
+                'closed':True, 'model_calls':model.n_calls if model else 0,
+                'transport_entries':model.provider.entered if model else 0,
+                'run_status':run_status,'closed_at_monotonic':time.monotonic()})
+        if env is not None:
+            try:
+                closed = env.stop()
+            except Exception as exc:
+                delivery['error'] = f'WRITER_CLOSURE_UNCONFIRMED: {type(exc).__name__}: {exc}'
+            else:
+                if safe_to_deliver:
+                    try:
+                        delivery = seal(out, runner, prepared, workspace, tools, policy, end, closed)
+                    except Exception as exc:
+                        delivery['error'] = f'{type(exc).__name__}: {exc}'
+        write_json(out / 'result.json', {'run_status': run_status, 'detail': detail, 'delivery': delivery,
+                                        'elapsed_seconds': time.monotonic() - started,
+                                        'local_accounting': model.money.summary() if model and not paid else None,
+                                        'provider_accounting': model.money.summary() if model and paid else None,
+                                        'real_provider_called': bool(paid and model and model.provider.entered)})
+    return 0 if delivery['status'] in {'SEALED', 'EMPTY_PATCH'} else 2
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ('profile', 'public', 'tools', 'live-yaml', 'out'):
+        parser.add_argument('--' + name, type=Path, required=True)
+    parser.add_argument('--endpoint', required=True)
+    parser.add_argument('--check-modules', type=Path)
+    parser.add_argument('--m2-go-parser', type=Path)
+    parser.add_argument('--m2-go-parser-sha256')
+    parser.add_argument('--check-helm', type=Path)
+    parser.add_argument('--authorization', type=Path)
+    parser.add_argument('--provider-config', type=Path)
+    parser.add_argument('--batch-preflight-only', action='store_true')
+    # The published setup and export commands invoke Git themselves.
+    for key in list(os.environ):
+        if key.startswith('GIT_'):
+            del os.environ[key]
+    os.environ.update(GIT_CONFIG_GLOBAL='/dev/null', GIT_CONFIG_NOSYSTEM='1', GIT_OPTIONAL_LOCKS='0')
+    return run(parser.parse_args(argv))
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

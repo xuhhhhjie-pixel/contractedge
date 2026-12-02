@@ -1,0 +1,58 @@
+{
+  "title": "Parent namespace reaches Helm release namespace and rendered Service",
+  "kind": "target",
+  "behavior": "When the parent Kustomization declares namespace platform-prod and includes a nested Kustomization with a Helm chart, the declared namespace must propagate into the Helm release namespace and the rendered Kubernetes object.",
+  "condition": "Applies to the trigger invocation where the parent kustomization.yaml declares namespace: platform-prod and the nested child renders a Helm chart whose template uses .Release.Namespace.",
+  "observation": "The rendered Service propagated-service must carry namespace platform-prod in metadata.namespace, and the annotation rendered-release-namespace must equal platform-prod, proving the namespace reached both the Helm release namespace and the rendered object.",
+  "basis": [
+    {
+      "document": "task",
+      "start_line": 1,
+      "end_line": 1,
+      "quote": "A namespace declared by a parent Kustomization must propagate through a nested Kustomization into the Helm release namespace and the rendered Kubernetes object."
+    },
+    {
+      "document": "broken-2",
+      "start_line": 59,
+      "end_line": 61,
+      "quote": "\t// Namespace set the target namespace for a release. It is .Release.Namespace\n\t// in the helm template\n\tNamespace string `json:\"namespace,omitempty\" yaml:\"namespace,omitempty\"`"
+    },
+    {
+      "document": "broken-3",
+      "start_line": 168,
+      "end_line": 170,
+      "quote": "\tif h.Namespace != \"\" {\n\t\targs = append(args, \"--namespace\", h.Namespace)\n\t}"
+    }
+  ],
+  "route": "kustomize-render",
+  "invocation": "trigger",
+  "checks": [
+    {
+      "channel": "artifact",
+      "op": "yaml_equals",
+      "selector": {
+        "kind": "Service",
+        "name": "propagated-service"
+      },
+      "path": [
+        "metadata",
+        "namespace"
+      ],
+      "value": "platform-prod"
+    },
+    {
+      "channel": "artifact",
+      "op": "yaml_equals",
+      "selector": {
+        "kind": "Service",
+        "name": "propagated-service"
+      },
+      "path": [
+        "metadata",
+        "annotations",
+        "rendered-release-namespace"
+      ],
+      "value": "platform-prod"
+    }
+  ]
+}

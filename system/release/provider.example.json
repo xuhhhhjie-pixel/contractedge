@@ -1,0 +1,7 @@
+{
+  "api_key_file": "/absolute/path/outside/checkout/owner-only-key",
+  "automatic_retry": false,
+  "base_url": "https://api.deepseek.com",
+  "benchmark_dispatch_paused": false,
+  "model": "deepseek-flash"
+}

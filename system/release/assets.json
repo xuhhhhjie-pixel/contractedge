@@ -1,0 +1,95 @@
+{
+  "R3-KUSTOMIZE-5940.public.tar.gz": {
+    "bytes": 83266514,
+    "files": {
+      "public/R3/tasks/R3-KUSTOMIZE-5940/behavior-bridge-v2.tar.gz": "9d569a903938b71056cb4386839ad21360fdf0ff9c2625671e62bcb32a53250c",
+      "public/R3/tasks/R3-KUSTOMIZE-5940/environment.json": "35bce808fb49ce6ba0714d3c9ec7602791990d62be491734ce73b11187f3bf34",
+      "public/R3/tasks/R3-KUSTOMIZE-5940/gomod-v2.tar.gz": "85371dad39db4531f61b8ef2b725bdabcd29d7e8a73c205edf8e0e2444915c4b",
+      "public/R3/tasks/R3-KUSTOMIZE-5940/manifest.json": "cbe5f1f82f63c93c15ab5abecf505d0a8d0a23b7e72ec4b41ddbbafed96988d0",
+      "public/R3/tasks/R3-KUSTOMIZE-5940/requirement.md": "21ed78fe1ce9a2719cf4ed3e516ab26d6e478fc726f335b8c38bf8686e7a1a7e",
+      "public/R3/tasks/R3-KUSTOMIZE-5940/source.tar.gz": "df9f866cda99dfeca76bdc7592f22691b0e2f3b8d5d092b78b3425b681c33c7d",
+      "public/R3/tasks/R3-KUSTOMIZE-5940/task.yaml": "f0c0957eeb9b3b9dd3c6533367fa23d867b2e898c247ce4bd05fa023c5ecd1c9",
+      "public/manifest.jsonl": "f0f340dfdf31a72d61419a4dd996edda1758cda27b5d3008651b204db24651e7"
+    },
+    "sha256": "445fb0069796af24ee04356b9b7ceb2017d3aceb0b4c1a332ee9bee0563a9ba9",
+    "url": "https://github.com/xuhhhhjie-pixel/contractedge/releases/download/contractedge-full-system-assets-20261202/R3-KUSTOMIZE-5940.public.tar.gz"
+  },
+  "R3-KUSTOMIZE-6237.public.tar.gz": {
+    "bytes": 67292863,
+    "files": {
+      "public/R3/tasks/R3-KUSTOMIZE-6237/behavior-bridge-v2.tar.gz": "f7508af0629263b2338a53a1dda61d8d309f6a919721b9b3eb9dc898bf9f24e9",
+      "public/R3/tasks/R3-KUSTOMIZE-6237/environment.json": "60b8eec200ebd41dfb1143d1de870269bdf867de2a2d2a16f6b6636c7ca70b8c",
+      "public/R3/tasks/R3-KUSTOMIZE-6237/gomod-v2.tar.gz": "85371dad39db4531f61b8ef2b725bdabcd29d7e8a73c205edf8e0e2444915c4b",
+      "public/R3/tasks/R3-KUSTOMIZE-6237/manifest.json": "7d2adf7e56769c891cbb656218295f82e1ae798f8e01cef3b192289582fe6814",
+      "public/R3/tasks/R3-KUSTOMIZE-6237/requirement.md": "b8be7554c24d8f873d8fc3a919edf86605a9fa4e87e66373a2103f01e065e825",
+      "public/R3/tasks/R3-KUSTOMIZE-6237/source.tar.gz": "7ded39d1ad22d95dc30d50540c621905c01ff02f5e71e2e624f8da187d926ed0",
+      "public/R3/tasks/R3-KUSTOMIZE-6237/task.yaml": "f0c0957eeb9b3b9dd3c6533367fa23d867b2e898c247ce4bd05fa023c5ecd1c9",
+      "public/manifest.jsonl": "e512d9cb64d11308b5b61c6dae268b317ad17fd822615ffd2b1761fce4477d9a"
+    },
+    "sha256": "ab33247af5d8e72950cce768a653c5e6d911f33e76a753e8f9bd950d639807b7",
+    "url": "https://github.com/xuhhhhjie-pixel/contractedge/releases/download/contractedge-full-system-assets-20261202/R3-KUSTOMIZE-6237.public.tar.gz"
+  },
+  "RW-KUBE-STATE-METRICS-2955.public.tar.gz": {
+    "bytes": 38312152,
+    "files": {
+      "public/R5/tasks/RW-KUBE-STATE-METRICS-2955/environment.json": "56c18da9ffef54b5feca05c8882c2a2ca5f519feb01c4ee1524550fe6030f1e1",
+      "public/R5/tasks/RW-KUBE-STATE-METRICS-2955/gomod.tar.gz": "6eb062f69ef6e1fce2b2eb8ec35883bbd740bc5189f9c7b934511a6388e6e4e8",
+      "public/R5/tasks/RW-KUBE-STATE-METRICS-2955/inputs/declared-artifacts/input.yaml": "be7807bce39d72a277065cddc6b3fd575e1604cc7f4fa37cd0bf55b14d88c7b4",
+      "public/R5/tasks/RW-KUBE-STATE-METRICS-2955/inputs/input.yaml": "e041f02d25196c5bdc502ce19e21137a971fc9f4d0cd5a280e505311856d8733",
+      "public/R5/tasks/RW-KUBE-STATE-METRICS-2955/manifest.json": "38a96bb60df9a9f769e34b578e2ee5292b26ffa1bba1a32c9f0e298c4c0e1c32",
+      "public/R5/tasks/RW-KUBE-STATE-METRICS-2955/setup.tar.gz": "d3f45cbdf1a0af41f03698ebc55687332c8a303a23bf3ecb70dcaba0c2cf7c1f",
+      "public/R5/tasks/RW-KUBE-STATE-METRICS-2955/source.tar.gz": "102ffbced6316e3666d6743c50932e01b79c3bb5ccf5070b9d12089e07f9d145",
+      "public/R5/tasks/RW-KUBE-STATE-METRICS-2955/task.yaml": "165a543cb1ef3dca516d3c4e36d4822f25bbcfecf6b67d3d670ae9f39a87209f",
+      "public/manifest.jsonl": "50bec36e686daf8af0f680a6dcc1c7a218979b4af5763c22cb0ff38407288df6"
+    },
+    "sha256": "6d52827b1b19cc1597667cefbae960763fbeafb4b5646367fa0b3f21ac443c29",
+    "url": "https://github.com/xuhhhhjie-pixel/contractedge/releases/download/contractedge-full-system-assets-20261202/RW-KUBE-STATE-METRICS-2955.public.tar.gz"
+  },
+  "RW-OTEL-COLLECTOR-10795.public.tar.gz": {
+    "bytes": 2448986,
+    "files": {
+      "public/R5/tasks/RW-OTEL-COLLECTOR-10795/environment.json": "fd4fda110d03cdb989cc3a41b4d118635d5ba985946f14f939bfdcf8a7863189",
+      "public/R5/tasks/RW-OTEL-COLLECTOR-10795/gomod.tar.gz": "46fafd686ea63af5186f4a567ec776d11b90c2a4dc2d36df146a6ccff9c733c2",
+      "public/R5/tasks/RW-OTEL-COLLECTOR-10795/inputs/declared-artifacts/input.yaml": "9de8169b52f1522a2b058e36af8227c341d2bfabed107b6cd5c1e1f934ec018b",
+      "public/R5/tasks/RW-OTEL-COLLECTOR-10795/inputs/input.yaml": "e041f02d25196c5bdc502ce19e21137a971fc9f4d0cd5a280e505311856d8733",
+      "public/R5/tasks/RW-OTEL-COLLECTOR-10795/manifest.json": "b88ee111e73e86a562042a56ae97396bb3eff778b5ebf0c6eb15968e4b09a802",
+      "public/R5/tasks/RW-OTEL-COLLECTOR-10795/setup.tar.gz": "dae92d8823385d3e7f335133830eb2c17e4651b3d416a0718a1066eaf10942ce",
+      "public/R5/tasks/RW-OTEL-COLLECTOR-10795/source.tar.gz": "0e5f9217d338e1631aefa1eb00ae799fb98f90a36de0acffc5ab3d68ff4fffe4",
+      "public/R5/tasks/RW-OTEL-COLLECTOR-10795/task.yaml": "a2508cc391cff76c0de66dd55cc956c982e6b61675a17aa5c7524bda561397bf",
+      "public/manifest.jsonl": "50bec36e686daf8af0f680a6dcc1c7a218979b4af5763c22cb0ff38407288df6"
+    },
+    "sha256": "ad185adcb4e8afe75ef421a1a5a7bd4e82ab0e65351e697ddb4d8b5077d9b153",
+    "url": "https://github.com/xuhhhhjie-pixel/contractedge/releases/download/contractedge-full-system-assets-20261202/RW-OTEL-COLLECTOR-10795.public.tar.gz"
+  },
+  "RW-TEMPO-6435.public.tar.gz": {
+    "bytes": 31862104,
+    "files": {
+      "public/R5/tasks/RW-TEMPO-6435/environment.json": "a307436860aab4c59ebe7f9af6ff1f3db29215bee23118b8b1b34c06ad70b9ba",
+      "public/R5/tasks/RW-TEMPO-6435/inputs/declaration-fixture.yaml": "cbc3f315e3de6e7b7eea810043c4c2bfdc2627ffac1e7afdd53d5bae6964dcaf",
+      "public/R5/tasks/RW-TEMPO-6435/inputs/declared-artifacts/input.yaml": "cbc3f315e3de6e7b7eea810043c4c2bfdc2627ffac1e7afdd53d5bae6964dcaf",
+      "public/R5/tasks/RW-TEMPO-6435/inputs/input.yaml": "e041f02d25196c5bdc502ce19e21137a971fc9f4d0cd5a280e505311856d8733",
+      "public/R5/tasks/RW-TEMPO-6435/manifest.json": "657f89079f4b0ee38fa58d9764db0101b53d484ba4a9fb3326dc8b831294027f",
+      "public/R5/tasks/RW-TEMPO-6435/setup-v2.tar.gz": "8e8462488b98f49f8bf79cf8c815e9e1179acd453619db5d348d85589bd8f332",
+      "public/R5/tasks/RW-TEMPO-6435/source.tar.gz": "d0846283536f6e288a7d70df340029bfd2fa1d1d306ee0be11f0346474b98bb9",
+      "public/R5/tasks/RW-TEMPO-6435/task.yaml": "5aeb8f5956fc039edec76558bd3da47f6574dd68e6f4613173766249b74cce57",
+      "public/manifest.jsonl": "50bec36e686daf8af0f680a6dcc1c7a218979b4af5763c22cb0ff38407288df6"
+    },
+    "sha256": "c55a7a29f49c45ade3a7f7c8566eb9c765902de18f4a89acd14bf70f1a912bad",
+    "url": "https://github.com/xuhhhhjie-pixel/contractedge/releases/download/contractedge-full-system-assets-20261202/RW-TEMPO-6435.public.tar.gz"
+  },
+  "m2-go-parser-linux-amd64": {
+    "bytes": 3458404,
+    "sha256": "7c3d9e037934596bb7ba627205ef99ad2955c9da20e9b6bc9352a784abd13fe9",
+    "url": "https://github.com/xuhhhhjie-pixel/contractedge/releases/download/contractedge-full-system-assets-20261202/m2-go-parser-linux-amd64"
+  },
+  "research-linux-amd64-tools.tar.gz": {
+    "bytes": 91025389,
+    "files": {
+      "bin/helm": "31895cbbc131017b16aa67d6a61ec6df474527a73d61f5a7be72d2d038b38c1d",
+      "bin/m2-go-parser": "7c3d9e037934596bb7ba627205ef99ad2955c9da20e9b6bc9352a784abd13fe9"
+    },
+    "module_tree_sha256": "54b006ee9748705089e51c311fbafba02778c05763475202a4d2864b15ebbe50",
+    "sha256": "48833debc7b1f95d3bc29a84b13d83c9cf22ef3e956f7c198594a4cd790050f3",
+    "url": "https://github.com/xuhhhhjie-pixel/contractedge/releases/download/contractedge-full-system-assets-20261202/research-linux-amd64-tools.tar.gz"
+  }
+}

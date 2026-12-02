@@ -1,0 +1,32 @@
+{
+  "documents": [
+    {
+      "id": "task",
+      "source_kind": "public_requirement",
+      "path": "requirement.md",
+      "first_line": 1,
+      "text": "A namespace declared by a parent Kustomization must propagate through a nested Kustomization into the Helm release namespace and the rendered Kubernetes object.\n"
+    },
+    {
+      "id": "broken-1",
+      "source_kind": "broken_source",
+      "path": "api/internal/target/kusttarget.go",
+      "first_line": 484,
+      "text": "\t}\n\treturn ra, nil\n}\n\nfunc (kt *KustTarget) accumulateDirectory(\n\tra *accumulator.ResAccumulator, ldr ifc.Loader, isComponent bool) (*accumulator.ResAccumulator, error) {\n\tdefer ldr.Cleanup()\n\tsubKt := NewKustTarget(ldr, kt.validator, kt.rFactory, kt.pLdr)\n\terr := subKt.Load()\n\tif err != nil {\n\t\treturn nil, errors.WrapPrefixf(\n\t\t\terr, \"couldn't make target for path '%s'\", ldr.Root())\n\t}\n\tsubKt.kustomization.BuildMetadata = kt.kustomization.BuildMetadata\n\tsubKt.origin = kt.origin\n\tvar bytes []byte\n\tif openApiPath, exists := subKt.Kustomization().OpenAPI[\"path\"]; exists {\n\t\tbytes, err = ldr.Load(openApiPath)\n\t\tif err != nil {\n\t\t\treturn nil, err\n\t\t}\n\t}\n\terr = openapi.SetSchema(subKt.Kustomization().OpenAPI, bytes, false)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tif isComponent && subKt.kustomization.Kind != types.ComponentKind {\n\t\treturn nil, fmt.Errorf(\n\t\t\t\"expected kind '%s' for path '%s' but got '%s'\", types.ComponentKind, ldr.Root(), subKt.kustomization.Kind)\n\t} else if !isComponent && subKt.kustomization.Kind == types.ComponentKind {\n\t\treturn nil, fmt.Errorf(\n\t\t\t\"expected kind != '%s' for path '%s'\", types.ComponentKind, ldr.Root())\n\t}\n\n\tvar subRa *accumulator.ResAccumulator\n\tif isComponent {\n\t\t// Components don't create a new accumulator: the kustomization directives are added to the current accumulator\n\t\tsubRa, err = subKt.accumulateTarget(ra)\n\t\tra = accumulator.MakeEmptyAccumulator()\n\t} else {\n\t\t// Child Kustomizations create a new accumulator which resolves their kustomization directives, which will later\n\t\t// be merged into the current accumulator.\n\t\tsubRa, err = subKt.AccumulateTarget()\n\t}\n\tif err != nil {\n\t\treturn nil, errors.WrapPrefixf(\n\t\t\terr, \"recursed accumulation of path '%s'\", ldr.Root())\n\t}\n\terr = ra.MergeAccumulator(subRa)\n\tif err != nil {\n\t\treturn nil, errors.WrapPrefixf(\n\t\t\terr, \"recursed merging from path '%s'\", ldr.Root())\n\t}\n\treturn ra, nil\n"
+    },
+    {
+      "id": "broken-2",
+      "source_kind": "broken_source",
+      "path": "api/types/helmchartargs.go",
+      "first_line": 47,
+      "text": "\tRepo string `json:\"repo,omitempty\" yaml:\"repo,omitempty\"`\n\n\t// ReleaseName replaces RELEASE-NAME in chart template output,\n\t// making a particular inflation of a chart unique with respect to\n\t// other inflations of the same chart in a cluster. It's the first\n\t// argument to the helm `install` and `template` commands, i.e.\n\t//   helm install {RELEASE-NAME} {chartName}\n\t//   helm template {RELEASE-NAME} {chartName}\n\t// If omitted, the flag --generate-name is passed to 'helm template'.\n\tReleaseName string `json:\"releaseName,omitempty\" yaml:\"releaseName,omitempty\"`\n\n\t// Namespace set the target namespace for a release. It is .Release.Namespace\n\t// in the helm template\n\tNamespace string `json:\"namespace,omitempty\" yaml:\"namespace,omitempty\"`\n\n\t// AdditionalValuesFiles are local file paths to values files to be used in\n\t// addition to either the default values file or the values specified in ValuesFile.\n\tAdditionalValuesFiles []string `json:\"additionalValuesFiles,omitempty\" yaml:\"additionalValuesFiles,omitempty\"`\n"
+    },
+    {
+      "id": "broken-3",
+      "source_kind": "broken_source",
+      "path": "api/types/helmchartargs.go",
+      "first_line": 154,
+      "text": "func (h HelmChart) AsHelmArgs(absChartHome string) []string {\n\targs := []string{\"template\"}\n\tif h.ReleaseName != \"\" {\n\t\targs = append(args, h.ReleaseName)\n\t} else {\n\t\t// AFAICT, this doesn't work as intended due to a bug in helm.\n\t\t// See https://github.com/helm/helm/issues/6019\n\t\t// I've tried placing the flag before and after the name argument.\n\t\targs = append(args, \"--generate-name\")\n\t}\n\tif h.Name != \"\" {\n\t\targs = append(args, filepath.Join(absChartHome, h.Name))\n\t}\n\tif h.Namespace != \"\" {\n\t\targs = append(args, \"--namespace\", h.Namespace)\n\t}\n\tif h.NameTemplate != \"\" {\n\t\targs = append(args, \"--name-template\", h.NameTemplate)\n\t}\n\n\tif h.ValuesFile != \"\" {\n\t\targs = append(args, \"-f\", h.ValuesFile)\n\t}\n\tfor _, valuesFile := range h.AdditionalValuesFiles {\n\t\targs = append(args, \"-f\", valuesFile)\n\t}\n\n\tfor _, apiVer := range h.ApiVersions {\n\t\targs = append(args, \"--api-versions\", apiVer)\n"
+    }
+  ]
+}
