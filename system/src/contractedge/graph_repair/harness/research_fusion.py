@@ -10,6 +10,7 @@ from contractedge.execution.literal import LiteralTarget, PlanRejected, apply_li
 from contractedge.experiments import m1, m3_literal_protocol
 from contractedge.graph_repair import behavior, behavior_feedback
 from contractedge.graph_repair.harness.common_checks import CandidateChecks, checked_asset, source_tree_sha
+from contractedge.graph_repair.harness import bridge_checks
 from contractedge.graph_repair.harness.live_score_resources import plan
 from contractedge.graph_repair.state import append_jsonl, write_json
 from contractedge.source.snapshot import compute_snapshot
@@ -149,7 +150,8 @@ class Feedback:
 class FusedChecks:
     """Select only a registered, public-source check. Abstention has an output."""
 
-    def __init__(self, profile, research, handoff, source, modules, helm, out, *, published_build=None):
+    def __init__(self, profile, research, handoff, source, modules, helm, out, *, published_build=None,
+                 bridge_check=None, public_runner=None, workspace=None, tools_sha=None, observation_limit=None):
         self.source = source
         self.initial_source = self.previous_source = source_tree_sha(source)
         self.handoff = handoff
@@ -161,12 +163,19 @@ class FusedChecks:
         spec = research['m4']
         self.selection = {'status': 'ABSTAINED', 'source_sha256': self.initial_source,
                           'reason': 'NO_REGISTERED_PUBLIC_SCENARIO'}
-        if spec['kind'] == 'offline-krusty':
-            check = checked_asset(profile.parent, spec)
+        if spec['kind'] in {'offline-krusty', bridge_checks.KIND}:
+            check = checked_asset(profile.parent, spec) if spec['kind'] == 'offline-krusty' else bridge_check
+            if check is None:
+                raise ValueError('The bridge check needs a verified public registration')
             self.selection['reason'] = 'NO_MECHANICALLY_ACCEPTED_PUBLIC_TASK_BINDING'
             if check['kind'] == 'target' and registered_basis(check, handoff):
-                self.runner = CandidateChecks(profile, research, source=source, modules=modules, helm=helm,
-                                              out=out, handoff=handoff)
+                if spec['kind'] == bridge_checks.KIND:
+                    self.runner = bridge_checks.BridgeChecks(
+                        source=source, out=out, handoff=handoff, runner=public_runner, workspace=workspace,
+                        check=check, digest=spec['sha256'], tools_sha=tools_sha, limit=observation_limit)
+                else:
+                    self.runner = CandidateChecks(profile, research, source=source, modules=modules, helm=helm,
+                                                  out=out, handoff=handoff)
                 self.feedback = Feedback(out, spec['id'], self.initial_source, self.runner.check)
                 self.selection = {'status': 'REGISTERED_PUBLIC_CHECK', 'source_sha256': self.initial_source,
                                   'check_id': spec['id'], 'check_sha256': spec['sha256'],
@@ -295,9 +304,14 @@ def validate_profile(profile):
     if (set(research) != {'m1', 'm4', 'editing'} or research['editing'] != 'literal-c'
             or set(research['m1']) != {'kind', 'file', 'sha256'} or research['m1']['kind'] != 'live-b-prime'):
         raise ValueError('Research fusion requires live B-prime and strict literal-C')
-    if research['m4']['kind'] not in ('offline-krusty', 'unregistered') or (
+    if research['m4']['kind'] not in ('offline-krusty', 'unregistered', bridge_checks.KIND) or (
             research['m4']['kind'] == 'unregistered' and set(research['m4']) != {'kind'}):
         raise ValueError('Research fusion requires a registered public check or explicit abstention')
+    if research['m4']['kind'] == bridge_checks.KIND and (
+            set(research['m4']) != {'kind', 'id', 'file', 'sha256'}
+            or not re.fullmatch(r'[a-f0-9]{64}', research['m4']['sha256'])
+            or profile['pricing']['usage_kind'] != 'SYNTHETIC_LOCAL'):
+        raise ValueError('A versioned bridge check currently requires a pinned local qualification profile')
     if (set(fusion['resources']) != {'file', 'sha256'}
             or any(not re.fullmatch('[a-f0-9]{64}', digest) for digest in (
                 fusion['resources']['sha256'], fusion['implementation_sha256'],

@@ -1,5 +1,5 @@
 """Read typed YAML documents without choosing an object or evaluating a claim."""
-from base64 import b64decode
+from base64 import b64decode, b64encode
 from binascii import Error as Base64Error
 from dataclasses import dataclass
 from math import isfinite
@@ -126,7 +126,7 @@ def artifact_yaml(payload):
     return 'PARSED', parsed.documents
 
 
-def secret_observation(document, key, expected):
+def secret_observation(document, key, expected, *, public_fixture=False):
     # Interpret the selected v1 Secret key at API-write semantics. The producer
     # still owns generation and merging. Inspect both representations of the
     # selected key before applying precedence, so malformed data cannot pass.
@@ -153,11 +153,19 @@ def secret_observation(document, key, expected):
         return {'state': 'FAIL', 'code': 'FIELD_MISSING'}
     section = 'stringData' if 'stringData' in values else 'data'
     passed = values[section] == expected.encode('utf-8')
-    return {'state': 'PASS' if passed else 'FAIL', 'code': 'VALUE_MATCH' if passed else 'VALUE_MISMATCH',
-            'section': section, 'actual_type': 'bytes'}
+    result = {'state': 'PASS' if passed else 'FAIL', 'code': 'VALUE_MATCH' if passed else 'VALUE_MISMATCH',
+              'section': section, 'actual_type': 'bytes'}
+    if public_fixture:
+        raw = values[section]
+        result.update(actual_bytes=len(raw), actual_truncated=len(raw) > 128)
+        try:
+            result.update(actual=raw[:128].decode('utf-8'), actual_encoding='utf-8')
+        except UnicodeDecodeError:
+            result.update(actual=b64encode(raw[:128]).decode('ascii'), actual_encoding='base64')
+    return result
 
 
-def evaluate_assertion(row, parsed):
+def evaluate_assertion(row, parsed, *, public_fixture=False):
     status, data = parsed
     if status != 'PARSED':
         return {'state': 'UNOBSERVED', 'code': status, 'error': data}
@@ -172,7 +180,7 @@ def evaluate_assertion(row, parsed):
     index, = matches
     if row['op'] == SECRET_OP:
         return {'document_index': index, 'path': row['path'],
-                **secret_observation(data[index], row['path'][0], row['value'])}
+                **secret_observation(data[index], row['path'][0], row['value'], public_fixture=public_fixture)}
     observation = field(data[index], row['path'])
     detail = {'document_index': index, 'path': row['path'], 'expected': row['value']}
     if observation.status == 'WRONG_CONTAINER':

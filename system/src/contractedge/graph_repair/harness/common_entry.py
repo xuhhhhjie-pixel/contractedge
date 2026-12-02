@@ -17,6 +17,7 @@ from minisweagent.agents.default import AgentConfig
 
 from contractedge.dataset.benchmark import checked_public_file, confined, editable_policy, file_sha, public_task
 from contractedge.execution.public import BenchmarkPublicRunner
+from contractedge.graph_repair.harness import bridge_checks
 from contractedge.graph_repair import agent, m2 as m2_prompt
 from contractedge.graph_repair.config import variant
 from contractedge.graph_repair.prompts.build import END, agent_config
@@ -88,7 +89,9 @@ def load_profile(path):
             or published_build(profile) or 'ordinary_batch' in profile
             or (usage_kind == 'PROVIDER_REPORTED' and 'fusion_pair' not in profile)
             or ('research' in profile and ('research_fusion' not in profile
-                or profile['research']['m4']['kind'] != 'unregistered'))):
+                or profile['research']['m4']['kind'] not in (
+                    {'unregistered', bridge_checks.KIND} if shared['kind'] == 'published-bridge'
+                    else {'unregistered'})))):
         raise ValueError('Unsupported shared public execution registration')
     if 'm2' in profile:
         m2 = profile['m2']
@@ -318,7 +321,10 @@ def run(args):
         requirement_bytes = checked_public_file(directory, manifest, requirement_file).read_bytes()
     else:
         requirement_file = task['requirement_file']
-        requirement = checked_public_file(directory, manifest, requirement_file).read_text()
+        requirement_path = checked_public_file(directory, manifest, requirement_file)
+        requirement = requirement_path.read_text()
+        if fusion and research['m4']['kind'] == bridge_checks.KIND:
+            requirement_bytes = requirement_path.read_bytes()
         environment_file = checked_public_file(directory, manifest, task['environment_file'])
         inputs = json.loads(environment_file.read_text())
     if shared and (file_sha(environment_file) != shared['environment_sha256']
@@ -326,6 +332,14 @@ def run(args):
                    or inputs.get('network') != 'none'
                    or [item['name'] for item in inputs['scenarios']] != [shared['scenario']]):
         raise ValueError('Shared public execution requires the exact published offline scenario')
+    bridge_check = None
+    if fusion and research['m4']['kind'] == bridge_checks.KIND:
+        if profile['pricing']['usage_kind'] != 'SYNTHETIC_LOCAL' or not shared or shared['kind'] != 'published-bridge':
+            raise ValueError('Registered bridge behavior checks currently require the local qualification route')
+        if modules is not None or helm is not None or profile['tools']['public_seconds'] != inputs['timeout_seconds']:
+            raise ValueError('Use the original published bridge dependency and time limits')
+        bridge_check = bridge_checks.load_registration(args.profile, research['m4'], case, shared,
+                                                        directory, manifest, requirement_bytes, inputs)
     policy = editable_policy(task, inputs)
     if not policy['allowed_paths']:
         raise ValueError('An explicit public edit allowlist is required')
@@ -491,7 +505,10 @@ def run(args):
             if checks is not None:
                 requirement_note += checks.task('', policy)
             checks = research_fusion.FusedChecks(args.profile.resolve(), research, handoff, source, modules, helm, out,
-                                                published_build=checks)
+                                                published_build=checks, bridge_check=bridge_check,
+                                                public_runner=runner, workspace=workspace,
+                                                tools_sha=profile['tools_sha256'],
+                                                observation_limit=inputs.get('max_observation_bytes'))
             if not checks.calibrate(min(action_end, time.monotonic() + profile['tools']['public_seconds'])):
                 raise common_runtime.ToolStop('Public baseline calibration writer closure is unconfirmed')
             requirement = checks.task(requirement + requirement_note)
