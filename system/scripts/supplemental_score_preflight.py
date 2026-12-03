@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import runpy
+import shlex
 import shutil
 import subprocess
 import sys
@@ -15,6 +16,7 @@ from supplemental_score_launch import claimed_freeze, digest, read, run_with_sco
 SOURCE_ROOT=Path(__file__).resolve().parents[1]/'src'
 sys.path.insert(0,str(SOURCE_ROOT))
 from contractedge.graph_repair.harness.common_checks import source_tree_sha
+from contractedge.execution.published_build_compat import SCRATCH_MOUNTS
 
 PROBE=r'''set -eu
 id
@@ -79,6 +81,26 @@ def git_tree(source, git_object_store, baseline_tree, scratch):
         subprocess.run(git+['read-tree',baseline_tree],cwd=source,env=env,check=True)
         subprocess.run(git+['add','-A','--','.'],cwd=source,env=env,check=True)
         return subprocess.check_output(git+['write-tree'],cwd=source,env=env,text=True).strip()
+
+
+def stage_probe_mounts(adapter, executor, temporary):
+    if any(item.get('writable') and item['target'] not in SCRATCH_MOUNTS
+           for item in adapter.public_mounts):
+        raise ValueError('Unexpected writable dependency mount in the frozen scorer')
+    readonly, writable = [], []
+    for n, item in enumerate(adapter.public_mounts):
+        target = item['target']
+        scratch = item.get('writable')
+        archive = adapter.adapter_path.parent/item['archive']
+        directory = executor.safe_extract_archive(archive, temporary/f'public-{n}', item['sha256'])
+        if scratch:
+            # Match the publisher's scorer only on this freshly extracted tree.
+            # The candidate read probe never writes to the sealed source.
+            for item in (directory, *directory.rglob('*')):
+                if not item.is_symlink():
+                    item.chmod((item.stat().st_mode & 0o777) | 0o222)
+        (writable if scratch else readonly).append((directory,target))
+    return readonly,writable
 
 
 def stage(plan, scratch, *, reuse=None):
@@ -164,18 +186,15 @@ def stage(plan, scratch, *, reuse=None):
     # Only the disposable B and public dependency archives are mounted. No
     # scorer, evaluator, case build, or bridge command is executed.
     with tempfile.TemporaryDirectory(prefix='readonly-mounts-',dir=scratch) as temp:
-        mounts=[]
-        for n,item in enumerate(adapter.public_mounts):
-            if item.get('writable'):
-                raise ValueError('The frozen case requires read-only dependencies')
-            archive=adapter.adapter_path.parent/item['archive']
-            w=executor.safe_extract_archive(archive,Path(temp)/f'public-{n}',item['sha256'])
-            mounts.append((w,item['target']))
+        mounts, writable=stage_probe_mounts(adapter,executor,Path(temp))
+        dependency_targets=[target for _,target in (*mounts,*writable)]
         if adapter.source_mount_mode=='readonly':
-            isolation.prepare_readonly_mountpoints(b,[p for _,p in mounts])
-        cmd=['sh','-c',PROBE,'supplemental-read-only-probe',*[f'/work/{p}' for p in changed]]
+            isolation.prepare_readonly_mountpoints(b,dependency_targets)
+        scratch_check=''.join(f'\ntest -d {shlex.quote(target)} && test -w {shlex.quote(target)}'
+                              for _,target in writable)
+        cmd=['sh','-c',PROBE+scratch_check,'supplemental-read-only-probe',*[f'/work/{p}' for p in changed]]
         argv=isolation.build_candidate_docker_argv(rule,b,cmd,uid=os.getuid(),gid=os.getgid(),
-            readonly_mounts=mounts,readonly_source=adapter.source_mount_mode=='readonly')
+            readonly_mounts=mounts,writable_mounts=writable,readonly_source=adapter.source_mount_mode=='readonly')
         result=executor.run_container_bounded(argv,90,scratch,max_stdout_bytes=16384,max_stderr_bytes=8192)
         print(json.dumps({'stage':'container_access','argv':argv,'container_stdout':result.stdout,
              'container_stderr':result.stderr,'exit_code':result.returncode,'timed_out':result.timed_out,
@@ -189,7 +208,7 @@ def stage(plan, scratch, *, reuse=None):
             raise ValueError(f'Container file digests differ: {reads}')
         if f'uid={os.getuid()} gid={os.getgid()}' not in result.stdout:
             raise ValueError('Actual container user differs')
-    removed_mountpoints=remove_probe_mountpoints(b,observed,[target for _,target in mounts])
+    removed_mountpoints=remove_probe_mountpoints(b,observed,dependency_targets)
     write_once(scratch/'IDENTITY.json',{'status':'VERIFIED','broken_tree':a_tree,'candidate_tree':b_tree,
           'sealed_candidate_tree':c_tree,'broken_source_sha256_with_permissions':original_permissions,
           'candidate_source_sha256_with_permissions':source_hashes,

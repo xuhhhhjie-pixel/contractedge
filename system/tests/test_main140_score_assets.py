@@ -3,7 +3,8 @@ import sys
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'release'))
+system = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(system/'release'), str(system/'scripts')]
 from bind_score_assets import indexed_asset
 
 
@@ -78,3 +79,24 @@ def test_helm_build_relocates_its_binary_without_making_source_writable(tmp_path
     env.write_text('edited environment')
     with pytest.raises(ValueError,match='Helm build environment differs'):
         public_build.build_environment('R3-HELM-9175',env)
+
+
+def test_permission_probe_only_grants_write_to_disposable_registered_scratch(tmp_path):
+    from types import SimpleNamespace
+    from supplemental_score_preflight import stage_probe_mounts
+
+    adapter=SimpleNamespace(adapter_path=tmp_path/'adapter.json', public_mounts=[
+        {'archive':'setup.tar.gz','sha256':'a'*64,'target':'/work/.contractedge-deps/setup'},
+        {'archive':'scratch.tar.gz','sha256':'b'*64,'target':'/work/.contractedge-deps/runtime','writable':True}])
+
+    def extract(archive, dest, digest):
+        dest.mkdir()
+        (dest/'file').write_text(archive.name)
+        return dest
+
+    read_only, writable=stage_probe_mounts(adapter, SimpleNamespace(safe_extract_archive=extract), tmp_path)
+    assert read_only[0][0].joinpath('file').stat().st_mode & 0o002 == 0
+    assert writable[0][0].joinpath('file').stat().st_mode & 0o002
+    adapter.public_mounts[1]['target']='/work/private'
+    with pytest.raises(ValueError,match='writable dependency'):
+        stage_probe_mounts(adapter,SimpleNamespace(safe_extract_archive=extract),tmp_path)
