@@ -10,7 +10,7 @@ from contractedge.execution.literal import LiteralTarget, PlanRejected, apply_li
 from contractedge.experiments import m1, m3_literal_protocol
 from contractedge.graph_repair import behavior, behavior_feedback
 from contractedge.graph_repair.harness.common_checks import CandidateChecks, checked_asset, source_tree_sha
-from contractedge.graph_repair.harness import bridge_checks
+from contractedge.graph_repair.harness import bridge_checks, public_basis_binding
 from contractedge.graph_repair.harness.live_score_resources import plan
 from contractedge.graph_repair.state import append_jsonl, write_json
 from contractedge.source.snapshot import compute_snapshot
@@ -151,7 +151,8 @@ class FusedChecks:
     """Select only a registered, public-source check. Abstention has an output."""
 
     def __init__(self, profile, research, handoff, source, modules, helm, out, *, published_build=None,
-                 bridge_check=None, public_runner=None, workspace=None, tools_sha=None, observation_limit=None):
+                 bridge_check=None, public_runner=None, workspace=None, tools_sha=None, observation_limit=None,
+                 mechanical=None):
         self.source = source
         self.initial_source = self.previous_source = source_tree_sha(source)
         self.handoff = handoff
@@ -168,7 +169,18 @@ class FusedChecks:
             if check is None:
                 raise ValueError('The bridge check needs a verified public registration')
             self.selection['reason'] = 'NO_MECHANICALLY_ACCEPTED_PUBLIC_TASK_BINDING'
-            if check['kind'] == 'target' and registered_basis(check, handoff):
+            eligible = False
+            if check['kind'] == 'target':
+                binding = spec.get('basis_binding')
+                if binding is None:
+                    eligible = registered_basis(check, handoff)
+                else:
+                    receipt = public_basis_binding.bind(
+                        profile.parent, binding, research['m1'], check, spec['sha256'],
+                        self.initial_source, handoff, mechanical)
+                    write_json(out / 'fusion_m4_basis_binding.json', receipt)
+                    eligible = receipt['status'] == 'BOUND'
+            if eligible:
                 if spec['kind'] == bridge_checks.KIND:
                     self.runner = bridge_checks.BridgeChecks(
                         source=source, out=out, handoff=handoff, runner=public_runner, workspace=workspace,
@@ -311,8 +323,18 @@ def validate_profile(profile):
     if research['m4']['kind'] not in ('offline-krusty', 'unregistered', bridge_checks.KIND) or (
             research['m4']['kind'] == 'unregistered' and set(research['m4']) != {'kind'}):
         raise ValueError('Research fusion requires a registered public check or explicit abstention')
+    expected_m4 = {'kind', 'id', 'file', 'sha256'}
+    if 'basis_binding' in research['m4']:
+        binding = research['m4']['basis_binding']
+        if (not local_bridge_qualification or paired or research['m4']['kind'] != bridge_checks.KIND
+                or not isinstance(binding, dict) or set(binding) != {'policy', 'file', 'sha256'}
+                or binding['policy'] != public_basis_binding.POLICY
+                or not isinstance(binding['file'], str) or not binding['file']
+                or not isinstance(binding['sha256'], str) or not re.fullmatch(r'[a-f0-9]{64}', binding['sha256'])):
+            raise ValueError('Public basis binding requires an explicitly versioned local bridge qualification')
+        expected_m4.add('basis_binding')
     if research['m4']['kind'] == bridge_checks.KIND and (
-            set(research['m4']) != {'kind', 'id', 'file', 'sha256'}
+            set(research['m4']) != expected_m4
             or not re.fullmatch(r'[a-f0-9]{64}', research['m4']['sha256'])
             or (profile['pricing']['usage_kind'] != 'SYNTHETIC_LOCAL'
                 and profile.get('fusion_pair', {}).get('arm') != 'TREATMENT')):

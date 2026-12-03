@@ -1,0 +1,53 @@
+{
+  "schema": "verified-public-ranges-v1",
+  "check_sha256": "81e7604375f1cec3e66174671ccb944b0fbf4391abea932e977b0b9126eec6d3",
+  "check_id": "kustomize-6237-secret-merge-v1",
+  "registration_binding": {
+    "case_id": "R3-KUSTOMIZE-6237",
+    "task_manifest_sha256": "7d2adf7e56769c891cbb656218295f82e1ae798f8e01cef3b192289582fe6814",
+    "broken_archive_sha256": "7ded39d1ad22d95dc30d50540c621905c01ff02f5e71e2e624f8da187d926ed0",
+    "requirement_sha256": "b8be7554c24d8f873d8fc3a919edf86605a9fa4e87e66373a2103f01e065e825",
+    "environment_sha256": "60b8eec200ebd41dfb1143d1de870269bdf867de2a2d2a16f6b6636c7ca70b8c",
+    "bridge_sha256": "f7508af0629263b2338a53a1dda61d8d309f6a919721b9b3eb9dc898bf9f24e9",
+    "modules_sha256": "85371dad39db4531f61b8ef2b725bdabcd29d7e8a73c205edf8e0e2444915c4b",
+    "scenario": "production-manifest-matrix"
+  },
+  "packet_sha256": "0ce0ce4ea1caee75eaf8c9bed091d6793b2402ce622596be7197252542174325",
+  "broken_tree_sha256": "ae7bb6ec4af5ac19e6ddfc819a34f0cb9c2fcd0fc4de087b8a9831e1f2bc97e0",
+  "document": {
+    "id": "task",
+    "path": "requirement.md",
+    "first_line": 1,
+    "source_kind": "public_requirement",
+    "sha256": "b8be7554c24d8f873d8fc3a919edf86605a9fa4e87e66373a2103f01e065e825"
+  },
+  "required_ranges": [
+    {
+      "id": "secret-merge-retention-and-addition",
+      "start_line": 5,
+      "end_line": 8,
+      "start_byte": 98,
+      "end_byte": 394,
+      "sha256": "b8bf9a5b8dbd4d2359ce471ca1d09db416a919ebe86efc5a92b0d26a73488440",
+      "quote": "A deployment configuration contains an existing Kubernetes Secret with a key in\n`stringData`. Its `kustomization.yaml` also declares a `secretGenerator` with\n`behavior: merge` to add a key to that Secret. The generated Secret manifest\nshould retain the existing key and include the generated key.",
+      "assertion_indices": [
+        0,
+        1,
+        3
+      ]
+    },
+    {
+      "id": "generator-declared-key-priority",
+      "start_line": 11,
+      "end_line": 11,
+      "start_byte": 491,
+      "end_byte": 587,
+      "sha256": "ddf106abd8e2e831f89a92c3d2ca801d0c98238dfe8d3176a18157e081a7dbea",
+      "quote": "For a key declared more than once, use the generated value when the generator declares that key.",
+      "assertion_indices": [
+        2,
+        3
+      ]
+    }
+  ]
+}

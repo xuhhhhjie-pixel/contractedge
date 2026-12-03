@@ -506,15 +506,16 @@ def run(args):
         initial_retrieval = profile.get('initial_retrieval', False)
         if fusion:
             model = common_model.LiveModel(profile, args.endpoint, out, action_end, binding=binding)
-            handoff, _ = research_fusion.m1_handoff(model, args.profile.resolve().parent, research['m1'],
-                                                    source, requirement, requirement_file, out)
+            handoff, mechanical = research_fusion.m1_handoff(model, args.profile.resolve().parent, research['m1'],
+                                                             source, requirement, requirement_file, out)
             if checks is not None:
                 requirement_note += checks.task('', policy)
             checks = research_fusion.FusedChecks(args.profile.resolve(), research, handoff, source, modules, helm, out,
                                                 published_build=checks, bridge_check=bridge_check,
                                                 public_runner=runner, workspace=workspace,
                                                 tools_sha=profile['tools_sha256'],
-                                                observation_limit=inputs.get('max_observation_bytes'))
+                                                observation_limit=inputs.get('max_observation_bytes'),
+                                                mechanical=mechanical)
             if not checks.calibrate(min(action_end, time.monotonic() + profile['tools']['public_seconds'])):
                 raise common_runtime.ToolStop('Public baseline calibration writer closure is unconfirmed')
             requirement = checks.task(requirement + requirement_note)
