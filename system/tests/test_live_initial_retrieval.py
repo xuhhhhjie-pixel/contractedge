@@ -57,7 +57,8 @@ def test_entry_early_edit_and_off_preserve_the_ordinary_observation(phase, decla
             source = workspace/'source'
             inputs = workspace/'inputs'
             inputs.mkdir(parents=True)
-            (inputs/'task.md').write_text(requirement)
+            (inputs/'task.md').write_bytes(archive_input.read_bytes())
+            (inputs/'env.json').write_bytes((public/'env.json').read_bytes())
             source.mkdir()
             (source/'example.py').write_text(FIXTURE)
             subprocess.run(['git','init','-q',str(source)],check=True)
