@@ -6,7 +6,7 @@ import re
 
 from contractedge.dataset.benchmark import checked_public_file, editable_policy, file_sha, public_task
 
-from contractedge.execution import published_build_compat, published_native, rebuilt_public
+from contractedge.execution import published_build_compat, published_helm, published_native, rebuilt_public
 from contractedge.execution.published_build_compat import valid_published_mounts
 
 from assets import HERE, read
@@ -42,6 +42,8 @@ def supplementary_case(root, case_id):
         route_kind = 'published-build'
     if entry['route'].startswith('dedicated:'):
         route_kind = 'published-dedicated'
+    if entry['route'] == 'r1-v4.2:helm-template-published-contract' and entry['track'] == 'R1':
+        route_kind = published_helm.ROUTE
     rebuilt = read(REBUILT).get(case_id)
     if rebuilt is not None:
         route_kind = 'published-bridge'
@@ -68,6 +70,16 @@ def supplementary_case(root, case_id):
         environment_file = checked_public_file(directory, manifest, 'environment.json')
         runtime = projection['runtime']
         scenario = rebuilt_public.SCENARIO
+    elif route_kind == published_helm.ROUTE:
+        environment_file = checked_public_file(directory, manifest, 'environment.json')
+        runtime = read(environment_file)
+        published_helm.validate(runtime)
+        if (task.get('execution_config') != 'environment.json' or task.get('public_self_check_runner')
+                or editable_policy(task, runtime)['allowed_paths'] != manifest['patch_paths']
+                or not valid_published_mounts(runtime.get('public_mounts', []), manifest['file_sha256'],
+                                              allow_scratch=False)):
+            raise ValueError('Published Helm input or edit policy differs from its release')
+        scenario = published_helm.SUITE
     elif route_kind == 'published-dedicated':
         environment_file, runtime = published_native.checked_contract(directory, manifest, task)
         tools = read(NATIVE_TOOLS)[case_id]

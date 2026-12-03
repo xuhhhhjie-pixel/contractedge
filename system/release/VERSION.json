@@ -1,6 +1,6 @@
 {
   "adopted_system_commit": "d72a0d63465558a94fb9a79a11b0d011e1938e16",
-  "implementation_sha256": "cdc310e71e2e98262b94eeba34b56c6e0008b052f330c5bd7c87d616488079f9",
+  "implementation_sha256": "d7a32b759b24bcc8ffbb32b025170320c5511a5542475616f2249e9331c705dc",
   "dataset_commit": "c23f3baab3e1e59371912b6f783ddbbc37e969e4",
   "m1_projection": "verified-coordinates-v1",
   "m3": "literal-c",
@@ -14,5 +14,6 @@
   "public_bridge_basis_binding": "verified-public-ranges-v1 / explicit frozen 6237 treatment opt-in",
   "supplementary_public_index": "main140-public-release-index-v1",
   "published_dedicated_route": "pinned-public-native-v1",
-  "published_rebuilt_public_route": "publication-verified-projection-v1"
+  "published_rebuilt_public_route": "publication-verified-projection-v1",
+  "published_helm_route": "r1-v4.2-dual-render-v1"
 }

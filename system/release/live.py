@@ -207,7 +207,11 @@ def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, singl
         profile.update(research={'editing':'native-shell','m4':{**route,'kind':'published-build'}},
                        implementation_sha256=source_id())
     image(profile['method_image'],profile['method_image'])
-    image(config['public_runtime']['runtime_image'])
+    from contractedge.execution import published_helm
+    if route and route['kind'] == published_helm.ROUTE:
+        published_helm.image_reference(config['public_runtime']['runtime_image'])
+    else:
+        image(config['public_runtime']['runtime_image'])
     return profile,argv,inputs,files,phases,packet,task,text,route,config
 
 

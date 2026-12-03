@@ -230,14 +230,15 @@ def test_malformed_mount_inventory_cannot_authorize_removal_or_closed(tmp_path, 
     assert not any(argv[1] == 'rm' for argv in docker.calls)
 
 
-def test_cleanup_accepts_confirmed_disappearance_of_another_container(tmp_path, monkeypatch):
+@pytest.mark.parametrize('diagnostic', ['Error: No such object: ', 'error: no such object: '])
+def test_cleanup_accepts_confirmed_disappearance_of_another_container(tmp_path, monkeypatch, diagnostic):
     foreign = 'd' * 64
     docker = OfflineDocker({foreign: container(tmp_path / 'other-qualification')})
 
     def disappearing_sibling(argv, *args, **kwargs):
         if argv[1] == 'inspect':
             docker.containers.pop(foreign, None)
-            return SimpleNamespace(returncode=1, stdout='', stderr='Error: No such object: '+foreign)
+            return SimpleNamespace(returncode=1, stdout='', stderr=diagnostic+foreign)
         return docker(argv, *args, **kwargs)
 
     monkeypatch.setattr(public.subprocess, 'run', disappearing_sibling)

@@ -67,7 +67,7 @@ def test_real_entry_refuses_before_authorization_claim_or_transport(tmp_path, mo
     yaml=tmp_path/'agent.yaml'
     yaml.write_text('fixture')
     task_file=public/'task.yaml'
-    task_file.write_text('fixture')
+    task_file.write_text('requirement: fixture task\nexecution_config: environment.json\n')
     config=tmp_path/'profile.json'
     resource=tmp_path/'batch.json'
     case_id='fixture'

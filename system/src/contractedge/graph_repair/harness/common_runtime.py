@@ -88,6 +88,29 @@ class CommonEnvironment(DockerEnvironment):
             result.check_returncode()
         return result.stdout
 
+    def probe_platform(self, deadline):
+        try:
+            return json.loads(self.docker(
+                'exec', self.container_id, 'python3', '-c',
+                'import json, platform; print(json.dumps(platform.uname()._asdict()))', deadline=deadline,
+            ))
+        except subprocess.CalledProcessError as exc:
+            missing_python = r'exec: ["\']python3["\']: executable file not found in \$PATH'
+            diagnostic = '\n'.join(part for part in (exc.stderr, exc.output) if part)
+            if exc.returncode not in (126, 127) or not re.search(missing_python, diagnostic):
+                raise
+            reason = exc.returncode
+        fields = self.docker('exec', self.container_id, 'sh', '-c',
+                             'set -eu; uname -s; uname -n; uname -r; uname -v; uname -m',
+                             deadline=deadline).splitlines()
+        if len(fields) != 5 or any(not field.strip() for field in fields):
+            raise ValueError('The method container did not report its platform')
+        system, node, release, version, machine = fields
+        write_json(self.out / 'container_platform_probe.json', {
+            'source':'uname', 'fallback_reason':'PYTHON3_EXECUTABLE_NOT_FOUND', 'python_exit_code':reason,
+        })
+        return dict(system=system, node=node, release=release, version=version, machine=machine, processor='')
+
     def start(self):
         end = self.action_deadline
         self.container_id = self.docker(
@@ -109,10 +132,7 @@ class CommonEnvironment(DockerEnvironment):
                                                 'mounts': mounts, 'network': host['NetworkMode'],
                                                 'readonly_root': host['ReadonlyRootfs']})
         self.docker('start', self.container_id, deadline=end)
-        platform_info = json.loads(self.docker(
-            'exec', self.container_id, 'python3', '-c',
-            'import json, platform; print(json.dumps(platform.uname()._asdict()))', deadline=end,
-        ))
+        platform_info = self.probe_platform(end)
         write_json(self.out / 'container_platform.json', platform_info)
         self.accepting = True
         return platform_info

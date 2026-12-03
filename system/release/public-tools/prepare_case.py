@@ -82,6 +82,8 @@ def main():
         record = {"case_id": args.case_id, "source_root": str(source_root), "inputs_root": str(inputs),
                   "source_sha256": row["source_sha256"], "git_initialized": args.git,
                   "private_materials_loaded": False}
+        if row.get('primary_class') == 'R1':
+            record['public_helm_run'] = True
         if args.git:
             record["baseline_commit"] = subprocess.check_output(
                 ["git", "-C", str(source_root), "rev-parse", "HEAD"], text=True

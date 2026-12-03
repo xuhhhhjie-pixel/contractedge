@@ -14,10 +14,11 @@ from types import SimpleNamespace
 
 import minisweagent
 from minisweagent.agents.default import AgentConfig
+import yaml
 
 from contractedge.dataset.benchmark import checked_public_file, confined, editable_policy, file_sha, public_task
 from contractedge.execution.public import BenchmarkPublicRunner
-from contractedge.execution import published_native
+from contractedge.execution import published_helm, published_native
 from contractedge.graph_repair.harness import bridge_checks
 from contractedge.graph_repair import agent, m2 as m2_prompt
 from contractedge.graph_repair.config import variant
@@ -86,7 +87,7 @@ def load_profile(path):
     shared_fields = {'kind','environment_sha256','scenario'} | ({'native_tools_sha256'} if native else set())
     if 'shared_public' in profile and (
             not isinstance(shared, dict) or set(shared) != shared_fields
-            or shared['kind'] not in {'published-build','published-bridge','published-dedicated'}
+            or shared['kind'] not in {'published-build','published-bridge','published-dedicated',published_helm.ROUTE}
             or native and not re.fullmatch('[a-f0-9]{64}', shared['native_tools_sha256'])
             or not re.fullmatch('[a-f0-9]{64}', shared['environment_sha256'])
             or not re.fullmatch('[A-Za-z0-9_.-]+', shared['scenario'])
@@ -279,6 +280,22 @@ def seal(out, runner, prepared, workspace, tools, policy, deadline, closed):
     return receipt
 
 
+def public_requirements(directory, manifest, task, *, preserve_file_bytes=False):
+    name = task.get('requirement_file', 'task.yaml')
+    path = checked_public_file(directory, manifest, name)
+    raw = path.read_bytes()
+    if 'requirement_file' in task:
+        value = raw.decode('utf-8') if preserve_file_bytes else path.read_text()
+    else:
+        document = yaml.safe_load(raw)
+        value = document.get('requirement') if isinstance(document, dict) else None
+        if value != task.get('requirement'):
+            raise ValueError('Inline public requirement differs from the verified task')
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError('Public execution requires a declared public requirement')
+    return name, value, raw
+
+
 def published_task_inputs(directory, manifest, task, route, case_id=None):
     """Bind the existing public runner to the exact offline scenario and task."""
     if task.get('public_self_check_runner'):
@@ -290,17 +307,18 @@ def published_task_inputs(directory, manifest, task, route, case_id=None):
     environment = checked_public_file(directory, manifest, 'environment.json')
     from contractedge.execution.published_build_compat import legacy_build
     inputs = legacy_build(case_id, json.loads(environment.read_bytes()), environment)
+    helm = route['kind'] == published_helm.ROUTE
     if (file_sha(environment) != route['environment_sha256']
             or inputs.get('schema_version') != 'contractedge.public_execution.v1'
             or inputs.get('network') != 'none'
-            or [s['name'] for s in inputs.get('scenarios', [])] != [route['scenario']]):
+            or (route['scenario'] != published_helm.SUITE if helm else
+                [s['name'] for s in inputs.get('scenarios', [])] != [route['scenario']])):
         raise ValueError('Shared public execution requires the exact published offline scenario')
-    requirement_file = task.get('requirement_file', 'task.yaml')
-    path = checked_public_file(directory, manifest, requirement_file)
-    raw = path.read_bytes()
-    requirement = task.get('requirement') if requirement_file == 'task.yaml' else raw.decode('utf-8')
-    if not isinstance(requirement, str) or not requirement.strip():
-        raise ValueError('Shared public execution requires a declared public task')
+    if helm:
+        published_helm.validate(inputs)
+        if editable_policy(task, inputs)['allowed_paths'] != manifest['patch_paths']:
+            raise ValueError('Published Helm edit policy differs')
+    requirement_file, requirement, raw = public_requirements(directory, manifest, task, preserve_file_bytes=True)
     return requirement_file, requirement, raw, environment, inputs
 
 
@@ -342,19 +360,18 @@ def run(args):
         if (file_sha(environment_file)!=shared['environment_sha256'] or runner.parts[2]!=shared['scenario']
                 or profile['tools']['public_seconds'] > inputs.get('timeout_seconds', profile['tools']['public_seconds'])):
             raise ValueError('Frozen published native runtime differs')
-        requirement_file = task.get('requirement_file', 'task.yaml')
-        requirement_bytes = checked_public_file(directory, manifest, requirement_file).read_bytes()
-        requirement = task.get('requirement') if requirement_file=='task.yaml' else requirement_bytes.decode('utf-8')
-        if not isinstance(requirement, str) or not requirement.strip():
-            raise ValueError('Published native route requires the exact public task')
+        requirement_file, requirement, requirement_bytes = public_requirements(
+            directory, manifest, task, preserve_file_bytes=True)
     elif shared or public_build:
         route = shared if shared is not None else research['m4']
         requirement_file, requirement, requirement_bytes, environment_file, inputs = published_task_inputs(
             directory, manifest, task, route, case['id'])
     else:
-        requirement_file = task['requirement_file']
-        requirement = checked_public_file(directory, manifest, requirement_file).read_text()
-        environment_file = checked_public_file(directory, manifest, task['environment_file'])
+        requirement_file, requirement, requirement_bytes = public_requirements(directory, manifest, task)
+        environment_name = task.get('environment_file') if 'requirement_file' in task else task.get('execution_config')
+        if not isinstance(environment_name, str) or not environment_name:
+            raise ValueError('Public task has no matching execution configuration')
+        environment_file = checked_public_file(directory, manifest, environment_name)
         inputs = json.loads(environment_file.read_text())
     bridge_check = None
     if fusion and research['m4']['kind'] == bridge_checks.KIND:
@@ -499,9 +516,12 @@ def run(args):
                 or git(source, action_end, 'fsck', '--full', '--no-reflogs', '--unreachable').strip()):
             raise ValueError('Broken Git custody check failed')
         prepared_requirement = inputs_path / requirement_file
-        if (prepared_requirement.read_bytes() != requirement_bytes if shared or public_build
+        if (prepared_requirement.read_bytes() != requirement_bytes if shared or public_build or 'requirement_file' not in task
                 else prepared_requirement.read_text() != requirement):
             raise ValueError('Prepared task differs from the verified public requirement')
+        copied_environment = inputs_path / environment_file.relative_to(directory)
+        if file_sha(copied_environment) != file_sha(environment_file):
+            raise ValueError('Prepared public environment differs from the verified execution contract')
         config = agent_config(args.live_yaml.read_text(), active, formal_live=True,
                               prefer_m2=profile.get('m2_prefer', False), published_build_only=public_build)
         fields = {f.name for f in dataclasses.fields(AgentConfig)}
@@ -510,7 +530,6 @@ def run(args):
         checks = None
         if public_build:
             from contractedge.graph_repair.harness.common_checks import PublishedBuildChecks
-            copied_environment = inputs_path / 'environment.json'
             if file_sha(copied_environment) != route['environment_sha256']:
                 raise ValueError('Prepared public environment differs from the frozen contract')
             checks = PublishedBuildChecks(source=source, workspace=workspace, out=out, runner=runner,

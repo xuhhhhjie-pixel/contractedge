@@ -9,6 +9,7 @@ from uuid import uuid4
 
 from contractedge.contracts.permissions import target_permission_error
 from contractedge.dataset.benchmark import editable_policy, file_sha
+from contractedge.execution import published_helm
 from contractedge.graph_repair.harness import common_entry
 
 from live import SYSTEM, local_topology, private, render_configs, source_id, write
@@ -63,7 +64,7 @@ def qualify(root, out, case_id, target, anchor, comment, arms):
             return payload(SUBMIT)
 
         responses = [edit_body, submit_body]
-        if route['kind'] in ('published-bridge','published-dedicated'):
+        if route['kind'] != 'published-build':
             responses.insert(1, payload('ce-public'))
         if research:
             responses.insert(0, fixture(packet['documents'][0]))
@@ -88,6 +89,14 @@ def qualify(root, out, case_id, target, anchor, comment, arms):
             assert observation['hidden_semantic_evaluation']=='NOT_RUN'
         else:
             assert observation['private_materials_loaded'] is False
+            if route['kind'] == published_helm.ROUTE:
+                runtime = config['public_runtime']
+                assert [row['scenario'] for row in observation['scenarios']]==[
+                    row['name'] for row in runtime['scenarios']]
+                image = observation['published_helm_image']
+                assert (image['published_reference']==runtime['runtime_image']
+                        and image['image_id']==runtime['runtime_image'].split('@',1)[1]
+                        and image['cpus']==runtime['resources']['cpus'])
         write(out / f'{arm}.verified.json', {
             'case_id': case_id, 'arm': arm, 'route': route, 'receipt_sha256': file_sha(receipt),
             'public_execution': observation, 'qualification': str(runtime), 'delivery': delivery,

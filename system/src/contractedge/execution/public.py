@@ -254,7 +254,7 @@ def cleanup_owned_containers(roots):
         if result.returncode:
             # Another qualification may clean up while this snapshot is being
             # inspected. Only a fresh daemon inventory can confirm absence.
-            if result.stderr.strip() in {f'Error: No such object: {cid}', f'Error: No such container: {cid}'}:
+            if result.stderr.strip().lower() in {f'error: no such object: {cid}', f'error: no such container: {cid}'}:
                 if cid not in inventory():
                     return False
             raise ValueError('Container mount inspection failed: ' + cid)
