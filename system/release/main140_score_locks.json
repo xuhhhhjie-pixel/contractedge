@@ -1136,6 +1136,101 @@
     },
     "score_published_release": "r4-v3.4-rebuilt-20261126"
   },
+  "RW-PROMETHEUS-17807": {
+    "case_version": "v1-ce-v3.3-20261124",
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 5368709120,
+          "inodes": 120000
+        },
+        "post_score_retained": {
+          "bytes": 1610612736,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 4294967296,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      },
+      "RESEARCH": {
+        "live_required_free": {
+          "bytes": 6442450944,
+          "inodes": 120000
+        },
+        "post_score_retained": {
+          "bytes": 1610612736,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 4294967296,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "score_case.py",
+      "evaluation": {
+        "R5/RW-PROMETHEUS-17807/adapter-v2.json": "7b001268f5151a7c71044e8281dcbdc3d5d9a8adacf7f1f9a74b496661e4aa1d",
+        "R5/RW-PROMETHEUS-17807/behavior-bridge-v2.tar.gz": "046fcb108e52b65bc1119d929697be422bb597d900a4c06c3e2db75bdae04b74",
+        "R5/RW-PROMETHEUS-17807/broken-source.tar.gz": "e44bcc1868d28d8159097b10cf177496847e49bd713ec7fb4b4ad6a77757b2fd",
+        "R5/RW-PROMETHEUS-17807/gomod.tar.gz": "b1bdbcd0fab22b825269cd03495c178959c35c6c7ee5b127b7e62c91be07e2e2",
+        "R5/RW-PROMETHEUS-17807/isolated-oracle-v2.tar.gz": "75f5c27b0ba37b047fc95ed5c8312872f581cc30f1bf8a218dd028a9f1cb865f",
+        "R5/RW-PROMETHEUS-17807/setup.tar.gz": "a404b48a95e72b63daf3d1b0aeabff5d4fb5f09d5d71d83270f1dde99f971c0b"
+      },
+      "runtime_resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 512
+      },
+      "sample": "scrape/clientprotobuf.go",
+      "source_mount_mode": "legacy_readwrite",
+      "tools": {
+        "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
+        "score_case.py": "b3eee3feda444fad84a0ac8ccf46bcc0b6c42344c9d242992085523efa807264",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/artifact_adapter.py": "7fc39d98b0e1a6eef8c12bd8f5a93a8a0b05c4984558b64604636b3a7f0334a9",
+        "scorer/artifact_cli.py": "90cd32c695289c3b70f552bc9f408d97279480dd0490fa01719f5ed124515130",
+        "scorer/artifact_scoring.py": "cd6d67155a6678719ff70a506ad28201a9b9a131cfabd0005e26ef5aefb17d9f",
+        "scorer/cli.py": "5838f51c43da71f32b9b57636ca850bb02112aa7659f76a814d8c4286c1d0529",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48",
+        "scorer/scoring.py": "78c73083ab54a17fe78334e097cc19b583d5974f2dc7575eee907a3cf9fd60a2"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "7b001268f5151a7c71044e8281dcbdc3d5d9a8adacf7f1f9a74b496661e4aa1d",
+      "baseline_tree": "bb31dc04e2d52977b22eae79f07e9833be7332dd",
+      "broken_source_sha256_with_permissions": "a4bf2119b71c557d67123bc6aebbf8ece8c21e4be95a3f88cc0d9eb57551ff0b"
+    },
+    "score_images": {
+      "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+      "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b": "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b"
+    },
+    "score_public_identity": {
+      "adapter-v2.json": "7b001268f5151a7c71044e8281dcbdc3d5d9a8adacf7f1f9a74b496661e4aa1d",
+      "broken-source.tar.gz": "e44bcc1868d28d8159097b10cf177496847e49bd713ec7fb4b4ad6a77757b2fd"
+    },
+    "score_published_release": "r5-v3.4-rebuilt-20261126"
+  },
   "RW-TEMPO-6509": {
     "case_version": "v1-ce-v3.3-20261124",
     "resource_floors": {
