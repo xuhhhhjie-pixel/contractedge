@@ -1,0 +1,49 @@
+from pathlib import Path
+import sys
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'release'))
+from bind_score_assets import indexed_asset
+
+
+def test_registered_adapter_is_selected_by_unique_digest_not_basename(tmp_path):
+    legacy = tmp_path/'adapter-v2.json'
+    current = tmp_path/'adapter-v3-readonly.json'
+    files = {legacy: 'legacy', current: 'current'}
+    assert indexed_asset(files, 'current') == current
+    with pytest.raises(ValueError, match='unique'):
+        indexed_asset({**files, tmp_path/'shadow.json': 'current'}, 'current')
+
+
+def test_published_writable_mount_is_pinned_and_separate_from_sources():
+    from benchmark_index import valid_published_mounts
+
+    mount = {'archive':'empty-runtime.tar.gz','sha256':'a'*64,
+             'target':'/work/.contractedge-deps/runtime-cache','writable':True}
+    files = {mount['archive']:mount['sha256']}
+    assert valid_published_mounts([mount], files)
+    assert not valid_published_mounts([mount], {})
+    assert not valid_published_mounts([{**mount,'target':'/work'}], files)
+    assert not valid_published_mounts([mount,{**mount,'writable':False}], files)
+
+
+def test_fusion_pair_paid_preflight_recognizes_the_same_bound_runtime_mount(tmp_path, monkeypatch):
+    from contractedge.graph_repair.harness import common_entry
+    from contractedge.dataset.benchmark import file_sha
+
+    index = tmp_path/'manifest.jsonl'
+    index.write_text('fixture')
+    monkeypatch.setattr(common_entry, 'tool_identity', lambda root: 'implementation')
+    profile = {'case': {'public_manifest_sha256':file_sha(index)}, 'tools': {'public_seconds':1200},
+               'fusion_pair': {'implementation_sha256':'implementation'}}
+    mount = {'archive':'empty-runtime.tar.gz','sha256':'d'*64,
+             'target':'/work/.contractedge-deps/runtime-cache','writable':True}
+    manifest = {'files': [], 'file_sha256': {mount['archive']:mount['sha256']}}
+    runtime = {'platform':'linux/amd64','runtime_image':'go@sha256:'+'a'*64,
+               'timeout_seconds':1200,'public_mounts':[mount]}
+    common_entry.verify_paid_build_inputs(profile,tmp_path,tmp_path,manifest,runtime)
+    profile.pop('fusion_pair')
+    profile['implementation_sha256']='implementation'
+    with pytest.raises(ValueError, match='dependencies'):
+        common_entry.verify_paid_build_inputs(profile,tmp_path,tmp_path,manifest,runtime)

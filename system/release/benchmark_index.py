@@ -6,13 +6,16 @@ import re
 
 from contractedge.dataset.benchmark import checked_public_file, editable_policy, file_sha, public_task
 
-from contractedge.execution import published_native
+from contractedge.execution import published_build_compat, published_native, rebuilt_public
+from contractedge.execution.published_build_compat import valid_published_mounts
 
 from assets import HERE, read
 
 INDEX = HERE / 'main140_cases.json'
 SCORE_LOCK = HERE / 'main140_score_locks.json'
 NATIVE_TOOLS = HERE / 'main140_dedicated_tools.json'
+REBUILT = HERE / 'main140_rebuilt_public.json'
+PROMETHEUS_ENVIRONMENT_SHA256 = '356ed1e84206c0c29ad7e02f848dcac9721ded8e5dd34ec7e538e4185f7199f1'
 
 
 def case_index():
@@ -33,16 +36,39 @@ def member_wire(case_id, registered):
 def supplementary_case(root, case_id):
     entry = case_index()[case_id]
     route_kind = {'generic:build:1': 'published-build', 'generic:bridge:1': 'published-bridge'}.get(entry['route'])
+    inline_build = case_id == 'RW-PROMETHEUS-19838' and entry['route'] == 'generic:other_command'
+    legacy_build = case_id == published_build_compat.CASE and entry['route'] == 'generic:no_scenarios'
+    if inline_build or legacy_build:
+        route_kind = 'published-build'
     if entry['route'].startswith('dedicated:'):
         route_kind = 'published-dedicated'
+    rebuilt = read(REBUILT).get(case_id)
+    if rebuilt is not None:
+        route_kind = 'published-bridge'
     if route_kind is None:
         raise ValueError(f"{case_id}: no common release adapter for {entry['route']}")
     public = root / 'benchmarks' / case_id
-    wire = member_wire(case_id, entry)
+    wire_entry = entry
+    if rebuilt is not None:
+        projection = rebuilt_public.project(public/'task'/rebuilt_public.ORIGINAL, rebuilt)
+        runtime_sha = hashlib.sha256(projected_json(projection['runtime'])).hexdigest()
+        task_sha = hashlib.sha256(projected_json(projection['task'])).hexdigest()
+        expected = {**projection['files'], 'environment.json': runtime_sha, 'task.yaml': task_sha}
+        release_manifest = projected_manifest(case_id, rebuilt, expected)
+        wire_entry = {**entry, 'task_manifest_sha256': hashlib.sha256(projected_json(release_manifest)).hexdigest()}
+    wire = member_wire(case_id, wire_entry)
     if (public / 'manifest.jsonl').read_bytes() != wire:
         raise ValueError('Public member does not match the pinned main case')
     row, directory, task, manifest = public_task(public, case_id)
-    if route_kind == 'published-dedicated':
+    if rebuilt is not None:
+        if (rebuilt['task_manifest_sha256'] != entry['task_manifest_sha256']
+                or rebuilt['source_sha256'] != entry['source_sha256']
+                or manifest != release_manifest):
+            raise ValueError('Projected rebuilt task differs from the selected benchmark')
+        environment_file = checked_public_file(directory, manifest, 'environment.json')
+        runtime = projection['runtime']
+        scenario = rebuilt_public.SCENARIO
+    elif route_kind == 'published-dedicated':
         environment_file, runtime = published_native.checked_contract(directory, manifest, task)
         tools = read(NATIVE_TOOLS)[case_id]
         runner = published_native.verify_tools(
@@ -52,7 +78,7 @@ def supplementary_case(root, case_id):
         scenario = runner.parts[2]
     else:
         environment_file = checked_public_file(directory, manifest, 'environment.json')
-        runtime = read(environment_file)
+        runtime = published_build_compat.legacy_build(case_id, read(environment_file), environment_file)
         scenarios = runtime.get('scenarios', [])
         if (len(scenarios) != 1 or runtime.get('platform') != 'linux/amd64' or runtime.get('network') != 'none'
                 or runtime.get('schema_version') != 'contractedge.public_execution.v1'
@@ -64,16 +90,20 @@ def supplementary_case(root, case_id):
         script = PurePosixPath(argv[1]) if len(argv) >= 2 else PurePosixPath('.')
         expected = 'build.sh' if route_kind == 'published-build' else 'run.sh'
         tail = argv[2:]
-        if tail and (route_kind != 'published-build' or len(tail) != 1
+        if not inline_build and not legacy_build and tail and (route_kind != 'published-build' or len(tail) != 1
                      or not re.fullmatch(r'\./(?:[A-Za-z0-9_][A-Za-z0-9_.-]*/)*[A-Za-z0-9_][A-Za-z0-9_.-]*',
                                          tail[0])):
             raise ValueError('Scenario has an unsupported package argument')
         mounts = runtime.get('public_mounts', [])
-        if any(mount.get('writable')
-               or manifest['file_sha256'].get(mount['archive']) != mount['sha256']
-               for mount in mounts):
-            raise ValueError('The shared runner requires its declared read-only archives')
-        if (len(argv) < 2 or argv[0] != 'sh' or script.name != expected
+        if not valid_published_mounts(mounts, manifest['file_sha256']):
+            raise ValueError('The shared runner requires its declared archives and mount permissions')
+        if inline_build:
+            if file_sha(environment_file) != PROMETHEUS_ENVIRONMENT_SHA256:
+                raise ValueError('The registered Prometheus inline build environment differs')
+        elif legacy_build:
+            if file_sha(checked_public_file(directory, manifest, 'build.sh')) != published_build_compat.BUILD_SHA256:
+                raise ValueError('The registered legacy AWS LBC public script differs')
+        elif (len(argv) < 2 or argv[0] != 'sh' or script.name != expected
                 or script.as_posix() != argv[1] or script.parent.as_posix() not in {m['target'] for m in mounts}
                 or '..' in script.parts or not script.is_relative_to('/work/.contractedge-deps')):
             raise ValueError('Scenario is outside the registered public script mount')
@@ -101,3 +131,14 @@ def supplementary_case(root, case_id):
     # The trusted score lock supplies reviewed phase floors for formal use.
     # Local qualification's independent resource checks remain in force.
     return {**locked, 'profiles': profiles, 'public_runtime': runtime}, public
+
+
+def projected_json(data):
+    return (json.dumps(data, sort_keys=True, separators=(',', ':'))+'\n').encode()
+
+
+def projected_manifest(case_id, pin, files):
+    return {'case_id': case_id, 'files': sorted(files), 'file_sha256': files,
+            'source_sha256': pin['source_sha256'],
+            'published_task_manifest_sha256': pin['task_manifest_sha256'],
+            'outer_package_sha256': pin['outer_package_sha256']}

@@ -11,6 +11,13 @@ from benchmark_index import SCORE_LOCK
 from live import private, write
 
 
+def indexed_asset(paths_by_digest, expected):
+    matches = [path for path, digest in paths_by_digest.items() if digest == expected]
+    if len(matches) != 1:
+        raise ValueError('The registered digest must name a unique administrator asset')
+    return matches[0]
+
+
 def main():
     cli=argparse.ArgumentParser(description=__doc__)
     registered = read(HERE/'cases.json')
@@ -32,11 +39,9 @@ def main():
                 raise ValueError(f'Restricted scoring asset changed: {group}/{name}')
             files[str(path)]=digest
         paths[group]=names
-    def evaluation_path(basename):
-        only, = (path for path in paths['evaluation'].values() if path.name==basename)
-        return str(only)
-    broken=evaluation_path('broken-source.tar.gz')
-    adapter=evaluation_path('adapter-v2.json')
+    evaluation_assets = {path: files[str(path)] for path in paths['evaluation'].values()}
+    broken=str(indexed_asset(evaluation_assets,cfg['score_public_identity']['broken-source.tar.gz']))
+    adapter=str(indexed_asset(evaluation_assets,cfg['score_identity']['adapter_sha256']))
     argv=[sys.executable,str(paths['tools'][lock['entry']]),'--evaluation-root',str(evaluation),'--case-id',
           args.case,'--patch','<sealed-patch>','--output','<private-score-output>']
     binding={'case_id':args.case,'release':cfg['score_published_release'],

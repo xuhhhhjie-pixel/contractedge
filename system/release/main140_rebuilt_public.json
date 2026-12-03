@@ -1,0 +1,64 @@
+{
+  "R4-CERTMANAGER-9204": {
+    "case_id": "R4-CERTMANAGER-9204",
+    "outer_package_sha256": "066a63947ce9f5ffd6047422c77fc079a2d99c3bd65593940d380783ef3fab31",
+    "resources": {
+      "cpus": 2,
+      "memory_bytes": 6442450944,
+      "pids": 512
+    },
+    "source_sha256": "b46868036aa2fd56b897ffd1db2d25d18c43868a969c88e140dd6073496a771d",
+    "task_manifest_sha256": "ec09849ea364bcda7764237316d94291ad7c969b0bf5fb7d51e1b952cc6b505c",
+    "timeout_seconds": 1200
+  },
+  "R4-EXTERNAL-SECRETS-6821": {
+    "case_id": "R4-EXTERNAL-SECRETS-6821",
+    "outer_package_sha256": "066a63947ce9f5ffd6047422c77fc079a2d99c3bd65593940d380783ef3fab31",
+    "resources": {
+      "cpus": 2,
+      "memory_bytes": 6442450944,
+      "pids": 512
+    },
+    "source_sha256": "d45d0413950e1eb5a121152da400a52da360eba443e839f95d680aa9d8376fdb",
+    "task_manifest_sha256": "e383967eb9e274dff40a7241ee0b0668273b838b08d7110a26eff97e29a06397",
+    "timeout_seconds": 1200
+  },
+  "R4-PROVIDER-UPJET-GCP-1015": {
+    "case_id": "R4-PROVIDER-UPJET-GCP-1015",
+    "outer_package_sha256": "066a63947ce9f5ffd6047422c77fc079a2d99c3bd65593940d380783ef3fab31",
+    "resources": {
+      "cpus": 2,
+      "memory_bytes": 6442450944,
+      "pids": 512
+    },
+    "source_sha256": "a65947fa357d998c2d01a1e159c35bed695e8372e1bf3ebdb543762babfe6051",
+    "supplement_sha256": "a111c4ea51593d3de328b2552b1e33fcd5b73bf55a30dcb9337bbdd6f2192ecf",
+    "task_manifest_sha256": "05746675f8cb472e1c4124e9b5e54f620adfad4dfa6754bafabb69ff21ec27e9",
+    "timeout_seconds": 1200
+  },
+  "RW-COREDNS-7562": {
+    "case_id": "RW-COREDNS-7562",
+    "outer_package_sha256": "5ff0a903232618b15560de972071c4ca7162226dee4d10457696911bd2c235f4",
+    "resources": {
+      "cpus": 2,
+      "memory_bytes": 6442450944,
+      "pids": 512
+    },
+    "source_sha256": "cf958bfa835025875e0b092377fb199c42f29d048b2c31b6f48d817cdb90ce74",
+    "supplement_sha256": "98dd741c312c015eaadb2b67700d7176916e8df08810e7521a98207c96d7f92f",
+    "task_manifest_sha256": "8f77e75bae35cef2cd4462b8c450c37912f4ef87147fab4f25f0ed1031268f06",
+    "timeout_seconds": 1200
+  },
+  "RW-KYVERNO-17310": {
+    "case_id": "RW-KYVERNO-17310",
+    "outer_package_sha256": "5ff0a903232618b15560de972071c4ca7162226dee4d10457696911bd2c235f4",
+    "resources": {
+      "cpus": 2,
+      "memory_bytes": 6442450944,
+      "pids": 512
+    },
+    "source_sha256": "e49e69e2bf4f76b2daeb5e0dc74e36c5e558d7ab5cb06d9d1b448cb3452c2715",
+    "task_manifest_sha256": "9becbb13cf9696474b547ba1cfef1cebb834a325b612812b5446a5e7460446d8",
+    "timeout_seconds": 1620
+  }
+}

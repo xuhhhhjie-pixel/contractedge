@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import sys
 
-from scorer.executor import safe_extract_archive
+from scorer.executor import safe_extract_archive, source_tree_sha256
 
 
 def sha(path):
@@ -51,6 +51,17 @@ def main():
         workspace = args.workspace.resolve(strict=False)
         workspace.mkdir(parents=True, exist_ok=False)
         source_root = safe_extract_archive(inside(task_root, "source.tar.gz"), workspace / "source", row["source_sha256"])
+        if "published_task_manifest_sha256" in task:
+            contract = json.loads(inside(task_root, "environment.json").read_bytes())
+            for name, mode in contract["source_file_mode_overrides"].items():
+                if (source_root / name).is_symlink():
+                    raise ValueError("Unexpected rebuilt source mode override")
+                path = inside(source_root, name)
+                if not path.is_file() or mode not in ("0644", "0664", "0755", "644", "664", "755", 0o644, 0o664, 0o755):
+                    raise ValueError("Unexpected rebuilt source mode override")
+                path.chmod(int(mode, 8) if isinstance(mode, str) else mode)
+            if source_tree_sha256(source_root) != contract["source_tree_sha256"]:
+                raise ValueError("Rebuilt source tree identity differs")
         inputs = workspace / "inputs"
         inputs.mkdir()
         for relative in task["files"]:

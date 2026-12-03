@@ -174,12 +174,10 @@ def verify_paid_build_inputs(profile, public, directory, manifest, environment):
             or not re.fullmatch(r'.+@sha256:[0-9a-f]{64}', environment.get('runtime_image', ''))
             or profile['tools']['public_seconds'] > environment['timeout_seconds']):
         raise ValueError('Paid published build requires its pinned image, platform and time limit')
-    for mount in environment.get('public_mounts', []):
-        target = PurePosixPath(mount['target'])
-        if (mount.get('writable') or target.as_posix() != mount['target'] or '..' in target.parts
-                or not target.is_relative_to('/work/.contractedge-deps') or target == PurePosixPath('/work/.contractedge-deps')
-                or manifest['file_sha256'].get(mount['archive']) != mount['sha256']):
-            raise ValueError('Paid published build requires registered read-only public dependencies')
+    from contractedge.execution.published_build_compat import valid_published_mounts
+    if not valid_published_mounts(environment.get('public_mounts', []), manifest.get('file_sha256', {}),
+                                  allow_scratch='fusion_pair' in profile):
+        raise ValueError('Paid published build requires registered public dependencies and temporary mounts')
     for name in manifest['files']:
         checked_public_file(directory, manifest, name)
 
@@ -281,7 +279,7 @@ def seal(out, runner, prepared, workspace, tools, policy, deadline, closed):
     return receipt
 
 
-def published_task_inputs(directory, manifest, task, route):
+def published_task_inputs(directory, manifest, task, route, case_id=None):
     """Bind the existing public runner to the exact offline scenario and task."""
     if task.get('public_self_check_runner'):
         raise ValueError('The shared generic route cannot substitute a dedicated public runner')
@@ -290,7 +288,8 @@ def published_task_inputs(directory, manifest, task, route):
     if environment_declared != 'environment.json':
         raise ValueError('Shared public runner requires its declared environment.json')
     environment = checked_public_file(directory, manifest, 'environment.json')
-    inputs = json.loads(environment.read_bytes())
+    from contractedge.execution.published_build_compat import legacy_build
+    inputs = legacy_build(case_id, json.loads(environment.read_bytes()), environment)
     if (file_sha(environment) != route['environment_sha256']
             or inputs.get('schema_version') != 'contractedge.public_execution.v1'
             or inputs.get('network') != 'none'
@@ -351,7 +350,7 @@ def run(args):
     elif shared or public_build:
         route = shared if shared is not None else research['m4']
         requirement_file, requirement, requirement_bytes, environment_file, inputs = published_task_inputs(
-            directory, manifest, task, route)
+            directory, manifest, task, route, case['id'])
     else:
         requirement_file = task['requirement_file']
         requirement = checked_public_file(directory, manifest, requirement_file).read_text()
