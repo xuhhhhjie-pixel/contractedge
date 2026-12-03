@@ -9,6 +9,7 @@ import random
 import subprocess
 import sys
 from types import SimpleNamespace
+from uuid import uuid4
 
 from minisweagent.agents.default import AgentConfig, DefaultAgent
 from contractedge.dataset.benchmark import checked_public_file, editable_policy, file_sha, public_task
@@ -23,6 +24,7 @@ from contractedge.model.provider import ModelRequest
 from contractedge.tokenizers import utf8_byte_token_bound
 
 from assets import HERE, TOOLS, prepare as install_asset, prepare_parser, read
+from benchmark_index import INDEX, SCORE_LOCK, case_ids as registered_case_ids, case_index, supplementary_case
 
 SYSTEM = HERE.parent
 DATASET = 'c23f3baab3e1e59371912b6f783ddbbc37e969e4'
@@ -73,8 +75,12 @@ def local_topology(destination):
 
 
 def case_assets(root, cid, arm):
-    config = read(HERE/'cases.json')[cid]
-    data = install_asset(root,config['public_asset'],download=False)/'public'
+    legacy = read(HERE/'cases.json')
+    if cid in legacy:
+        config = legacy[cid]
+        data = install_asset(root,config['public_asset'],download=False)/'public'
+    else:
+        config, data = supplementary_case(root, cid)
     profile = copy.deepcopy(config['profiles'][arm])
     row, directory, task, manifest = public_task(data,cid)
     case = profile['case']
@@ -114,7 +120,9 @@ def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, singl
                             'version':'deepseek-qualified-conservative-cny-2-8',
                             'usage_kind':'SYNTHETIC_LOCAL' if synthetic else 'PROVIDER_REPORTED'},
                    budget={'calls':calls,'tokens':1_600_000,'wall_seconds':3600,'finalization_seconds':180})
-    floors = config['resource_floors'][underlying_arm]
+    if not synthetic and 'resource_floors' not in config:
+        raise ValueError(f'{cid}: no pinned administrator scoring and phase-resource lock')
+    floors = config.get('resource_floors', {}).get(underlying_arm)
     if arm == 'TREATMENT':
         # At most 24 new launches (calibration plus edits). Full streams and
         # bounded derived records are kept. Only one isolated build is live.
@@ -283,6 +291,11 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
         raise ValueError('Specify one or two distinct cases for a paired batch')
     if mode=='single' and len(case_ids)!=1:
         raise ValueError('A single run binds one case')
+    extended = set(case_ids) - read(HERE/'cases.json').keys()
+    missing_lock = extended - read(SCORE_LOCK).keys()
+    if missing_lock:
+        raise ValueError('No pinned administrator scoring and phase-resource lock for: '
+                         + ', '.join(sorted(missing_lock)))
     batch.mkdir(mode=0o700)
     cases = sorted(case_ids)
     rng = random.Random(seed)
@@ -291,6 +304,9 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
     slots, manifest_rows, bound = {}, [], {}
     for entry in ('live.py', 'score_admin.py'):
         bound[str(HERE/entry)] = file_sha(HERE/entry)
+    if extended:
+        for path in (INDEX, SCORE_LOCK, HERE/'benchmark_index.py'):
+            bound[str(path)] = file_sha(path)
     experiment = {}
     if bridge_pair:
         experiment = {
@@ -311,13 +327,15 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
         for name in ('supplemental_score_launch.py','supplemental_score_preflight.py','supplemental_baseline.py'):
             path = SYSTEM/'scripts'/name
             bound[str(path)] = file_sha(path)
+    run_namespace = uuid4().hex if extended else None
     for cid in cases:
         arms = (sorted(bridge_checks.ARMS) if bridge_pair else
                 ['BASELINE'] if mode=='single' else ['BASELINE','RESEARCH'])
         rng.shuffle(arms)
         for arm in arms:
             tag = f'{cid}.{arm}'
-            run_label = f'm4m5-{seed}-{tag}' if bridge_pair else tag
+            run_label = (f'm4m5-{seed}-{tag}' if bridge_pair else
+                         f'main140-{run_namespace}-{tag}' if run_namespace else tag)
             p,command,inputs,files,phases,packet,task,text,route,config = render_configs(
                 root,batch,cid,arm,tag,device,single=mode=='single',run_label=run_label,
                 bridge_basis_policy=bridge_basis_policy)
@@ -456,7 +474,7 @@ def main():
     make=sub.add_parser('prepare')
     for item in ('root','batch','admin'):
         make.add_argument('--'+item,type=Path,required=True)
-    make.add_argument('--case',choices=read(HERE/'cases.json'),action='append',required=True)
+    make.add_argument('--case',choices=registered_case_ids(),action='append',required=True)
     make.add_argument('--seed',type=int,required=True)
     make.add_argument('--mode',choices=['pairs','single',bridge_checks.MODE],default='pairs')
     make.add_argument('--bridge-basis-policy', choices=[bridge_checks.public_basis_binding.POLICY])

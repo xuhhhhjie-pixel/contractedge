@@ -1,0 +1,190 @@
+{
+  "R3-PREFECT-7244": {
+    "case_version": "v1-ce-v3.3-20261124",
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 5368709120,
+          "inodes": 130000
+        },
+        "post_score_retained": {
+          "bytes": 2147483648,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 4294967296,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      },
+      "RESEARCH": {
+        "live_required_free": {
+          "bytes": 6442450944,
+          "inodes": 130000
+        },
+        "post_score_retained": {
+          "bytes": 2147483648,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 4294967296,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "score_case.py",
+      "evaluation": {
+        "R3/R3-PREFECT-7244/adapter-v2.json": "f343edcb3ad2db450e7765747daac2fccabff530729e7aef27f1b656387f5562",
+        "R3/R3-PREFECT-7244/behavior-bridge-v2.tar.gz": "52e2fcc55e03dc25a83a106d7a1cfa276e583f074e05df6d2c93a41496e3084d",
+        "R3/R3-PREFECT-7244/broken-source.tar.gz": "0bc29e5f95a6e3c1cc8f84ad1ac6022b63fe38c20275ed37b0a0245bae6e3010",
+        "R3/R3-PREFECT-7244/isolated-oracle-v2.tar.gz": "eb71cfd233f0acb233c5f9f283faca9d9fc75aef9f037db91e4b0be8821bb5f0",
+        "R3/R3-PREFECT-7244/setup-v2.tar.gz": "fe0c3ff94f94f78b2343a156be5a1eecb424efc98331141714a75d10d9ee4f28",
+        "R3/R3-PREFECT-7244/wheels.tar.gz": "5bd0cc41bb49153884f2ba0ca44576579613e82c6de0cd7ee9f1543c38913131"
+      },
+      "runtime_resources": {
+        "cpus": 1,
+        "memory_bytes": 2147483648,
+        "pids": 256
+      },
+      "sample": "src/prefect/serializers.py",
+      "source_mount_mode": "legacy_readwrite",
+      "tools": {
+        "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
+        "score_case.py": "b3eee3feda444fad84a0ac8ccf46bcc0b6c42344c9d242992085523efa807264",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/artifact_adapter.py": "7fc39d98b0e1a6eef8c12bd8f5a93a8a0b05c4984558b64604636b3a7f0334a9",
+        "scorer/artifact_cli.py": "90cd32c695289c3b70f552bc9f408d97279480dd0490fa01719f5ed124515130",
+        "scorer/artifact_scoring.py": "a214fa15c8cd7c6cd309cd3f95a1ef977f028837b931b116ea353525186f9386",
+        "scorer/cli.py": "5838f51c43da71f32b9b57636ca850bb02112aa7659f76a814d8c4286c1d0529",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48",
+        "scorer/scoring.py": "78c73083ab54a17fe78334e097cc19b583d5974f2dc7575eee907a3cf9fd60a2"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "f343edcb3ad2db450e7765747daac2fccabff530729e7aef27f1b656387f5562",
+      "baseline_tree": "6d539943b92bf4d30792cfa256c3e29c5e0c6aec",
+      "broken_source_sha256_with_permissions": "8ea1115fb7e851e925aa6ac09da98647f9ea1efd2d79f3e41802d5512756227f"
+    },
+    "score_images": {
+      "sha256:2d97f6910b16bd338d3060f261f53f144965f755599aab1acda1e13cf1731b1b": "sha256:2d97f6910b16bd338d3060f261f53f144965f755599aab1acda1e13cf1731b1b"
+    },
+    "score_public_identity": {
+      "adapter-v2.json": "f343edcb3ad2db450e7765747daac2fccabff530729e7aef27f1b656387f5562",
+      "broken-source.tar.gz": "0bc29e5f95a6e3c1cc8f84ad1ac6022b63fe38c20275ed37b0a0245bae6e3010"
+    },
+    "score_published_release": "r3-v3.3-20261125"
+  },
+  "RW-TEMPO-6509": {
+    "case_version": "v1-ce-v3.3-20261124",
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 4371260872,
+          "inodes": 108192
+        },
+        "post_score_retained": {
+          "bytes": 1762331536,
+          "inodes": 86896
+        },
+        "score_required_free": {
+          "bytes": 3289567056,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1628113808,
+          "inodes": 82800
+        }
+      },
+      "RESEARCH": {
+        "live_required_free": {
+          "bytes": 4908131784,
+          "inodes": 116384
+        },
+        "post_score_retained": {
+          "bytes": 2299202448,
+          "inodes": 95088
+        },
+        "score_required_free": {
+          "bytes": 3289567056,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 2164984720,
+          "inodes": 90992
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "score_case.py",
+      "evaluation": {
+        "R5/RW-TEMPO-6509/adapter-v2.json": "67545ada818a6bcfee0a132cc6cc44e4071952ba845ebcceed0555c0d145090e",
+        "R5/RW-TEMPO-6509/behavior-bridge-v2.tar.gz": "d1fe84fafa4510fa76a2deb32877eb93aa83e82cba8b14c4a298ffc2775976a9",
+        "R5/RW-TEMPO-6509/broken-source.tar.gz": "7e965d75752d6bb8f057f29fe00b0414f679648457637b9bd7c2c2581e604bbb",
+        "R5/RW-TEMPO-6509/setup-v2.tar.gz": "da2799fba26a8cc41faa177b718615760c8457585a6ec6b67bf099ba4376815e",
+        "manifest.jsonl": "77c817d7823751ec7756592afd87a54774f808939b0e9dc1f636fc695eb8d3e7"
+      },
+      "runtime_resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 512
+      },
+      "sample": "go.mod",
+      "source_mount_mode": "legacy_readwrite",
+      "tools": {
+        "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
+        "score_case.py": "b3eee3feda444fad84a0ac8ccf46bcc0b6c42344c9d242992085523efa807264",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/artifact_adapter.py": "7fc39d98b0e1a6eef8c12bd8f5a93a8a0b05c4984558b64604636b3a7f0334a9",
+        "scorer/artifact_cli.py": "90cd32c695289c3b70f552bc9f408d97279480dd0490fa01719f5ed124515130",
+        "scorer/artifact_scoring.py": "cd6d67155a6678719ff70a506ad28201a9b9a131cfabd0005e26ef5aefb17d9f",
+        "scorer/cli.py": "5838f51c43da71f32b9b57636ca850bb02112aa7659f76a814d8c4286c1d0529",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48",
+        "scorer/scoring.py": "78c73083ab54a17fe78334e097cc19b583d5974f2dc7575eee907a3cf9fd60a2"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "67545ada818a6bcfee0a132cc6cc44e4071952ba845ebcceed0555c0d145090e",
+      "baseline_tree": "1bd2fccd0e8662b826602ae7c36b071065b1bfdc",
+      "broken_source_sha256_with_permissions": "fe0f712d5fe261ad74704f85e8a208e83b68c840d39852a8ff612f8b12a74006"
+    },
+    "score_images": {
+      "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+      "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b": "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b"
+    },
+    "score_public_identity": {
+      "adapter-v2.json": "67545ada818a6bcfee0a132cc6cc44e4071952ba845ebcceed0555c0d145090e",
+      "broken-source.tar.gz": "7e965d75752d6bb8f057f29fe00b0414f679648457637b9bd7c2c2581e604bbb"
+    },
+    "score_published_release": "r5-v3.4-rebuilt-20261126"
+  }
+}

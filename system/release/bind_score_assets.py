@@ -7,16 +7,19 @@ import sys
 from contractedge.dataset.benchmark import confined, file_sha
 from contractedge.graph_repair.harness.ordinary_batch import verify_scoring_assets
 from assets import HERE, read
+from benchmark_index import SCORE_LOCK
 from live import private, write
 
 
 def main():
     cli=argparse.ArgumentParser(description=__doc__)
-    cli.add_argument('--case',choices=read(HERE/'cases.json'),required=True)
+    registered = read(HERE/'cases.json')
+    registered.update(read(SCORE_LOCK))
+    cli.add_argument('--case',choices=registered,required=True)
     for name in ('evaluation','tools','admin'):
         cli.add_argument('--'+name,type=Path,required=True)
     args=cli.parse_args()
-    cfg=read(HERE/'cases.json')[args.case]
+    cfg=registered[args.case]
     lock=cfg['score_admin_lock']
     evaluation,tools,admin=(private(getattr(args,key)) for key in ('evaluation','tools','admin'))
     files={}

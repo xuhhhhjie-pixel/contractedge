@@ -277,6 +277,30 @@ def seal(out, runner, prepared, workspace, tools, policy, deadline, closed):
     return receipt
 
 
+def published_task_inputs(directory, manifest, task, route):
+    """Bind the existing public runner to the exact offline scenario and task."""
+    if task.get('public_self_check_runner'):
+        raise ValueError('The shared generic route cannot substitute a dedicated public runner')
+    environment_declared = (task.get('execution_config') or task.get('environment_file')
+                            or task.get('execution_contract') or 'environment.json')
+    if environment_declared != 'environment.json':
+        raise ValueError('Shared public runner requires its declared environment.json')
+    environment = checked_public_file(directory, manifest, 'environment.json')
+    inputs = json.loads(environment.read_bytes())
+    if (file_sha(environment) != route['environment_sha256']
+            or inputs.get('schema_version') != 'contractedge.public_execution.v1'
+            or inputs.get('network') != 'none'
+            or [s['name'] for s in inputs.get('scenarios', [])] != [route['scenario']]):
+        raise ValueError('Shared public execution requires the exact published offline scenario')
+    requirement_file = task.get('requirement_file', 'task.yaml')
+    path = checked_public_file(directory, manifest, requirement_file)
+    raw = path.read_bytes()
+    requirement = task.get('requirement') if requirement_file == 'task.yaml' else raw.decode('utf-8')
+    if not isinstance(requirement, str) or not requirement.strip():
+        raise ValueError('Shared public execution requires a declared public task')
+    return requirement_file, requirement, raw, environment, inputs
+
+
 def run(args):
     started = time.monotonic()
     if str(minisweagent.__version__) != '1.17.5':
@@ -304,36 +328,20 @@ def run(args):
         raise ValueError('The public case differs from the frozen accepted identity')
     shared = profile.get('shared_public')
     public_build = published_build(profile) or (shared is not None and shared['kind'] == 'published-build')
-    if public_build:
-        if modules is not None or helm is not None:
-            raise ValueError('Published build qualification uses only its registered public mounts')
+    if public_build and (modules is not None or helm is not None):
+        raise ValueError('Published build qualification uses only its registered public mounts')
+    if public_build and not shared and (task.get('execution_config') != 'environment.json'
+                                        or task.get('requirement_file')):
+        raise ValueError('Standalone published build requires its declared inline public task')
+    if shared or public_build:
         route = shared if shared is not None else research['m4']
-        requirement = task.get('requirement')
-        if (task.get('execution_config') != 'environment.json' or task.get('public_self_check_runner')
-                or not isinstance(requirement, str) or not requirement.strip()):
-            raise ValueError('Published build qualification requires the declared inline public task and runner')
-        environment_file = checked_public_file(directory, manifest, 'environment.json')
-        inputs = json.loads(environment_file.read_bytes())
-        if (file_sha(environment_file) != route['environment_sha256']
-                or inputs.get('schema_version') != 'contractedge.public_execution.v1'
-                or inputs.get('network') != 'none'
-                or [s['name'] for s in inputs.get('scenarios', [])] != [route['scenario']]):
-            raise ValueError('Published build qualification requires its exact offline scenario')
-        requirement_file = 'task.yaml'
-        requirement_bytes = checked_public_file(directory, manifest, requirement_file).read_bytes()
+        requirement_file, requirement, requirement_bytes, environment_file, inputs = published_task_inputs(
+            directory, manifest, task, route)
     else:
         requirement_file = task['requirement_file']
-        requirement_path = checked_public_file(directory, manifest, requirement_file)
-        requirement = requirement_path.read_text()
-        if fusion and research['m4']['kind'] == bridge_checks.KIND:
-            requirement_bytes = requirement_path.read_bytes()
+        requirement = checked_public_file(directory, manifest, requirement_file).read_text()
         environment_file = checked_public_file(directory, manifest, task['environment_file'])
         inputs = json.loads(environment_file.read_text())
-    if shared and (file_sha(environment_file) != shared['environment_sha256']
-                   or inputs.get('schema_version') != 'contractedge.public_execution.v1'
-                   or inputs.get('network') != 'none'
-                   or [item['name'] for item in inputs['scenarios']] != [shared['scenario']]):
-        raise ValueError('Shared public execution requires the exact published offline scenario')
     bridge_check = None
     if fusion and research['m4']['kind'] == bridge_checks.KIND:
         if not shared or shared['kind'] != 'published-bridge':
@@ -477,7 +485,7 @@ def run(args):
                 or git(source, action_end, 'fsck', '--full', '--no-reflogs', '--unreachable').strip()):
             raise ValueError('Broken Git custody check failed')
         prepared_requirement = inputs_path / requirement_file
-        if (prepared_requirement.read_bytes() != requirement_bytes if public_build
+        if (prepared_requirement.read_bytes() != requirement_bytes if shared or public_build
                 else prepared_requirement.read_text() != requirement):
             raise ValueError('Prepared task differs from the verified public requirement')
         config = agent_config(args.live_yaml.read_text(), active, formal_live=True,
