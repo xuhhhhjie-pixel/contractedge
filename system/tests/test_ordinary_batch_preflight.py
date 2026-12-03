@@ -40,12 +40,17 @@ def test_gate_checks_both_dimensions(available, reason):
     assert ordinary_batch.shortfalls({'1':amount(1000,100)}, {'1':available})[0]['unit']==reason
 
 
-def test_measure_aliases_one_device(tmp_path):
+def test_measure_aliases_one_device(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
     other=tmp_path/'other'
     other.mkdir()
+    samples = {tmp_path: SimpleNamespace(f_frsize=4096, f_bavail=17, f_favail=80),
+               other: SimpleNamespace(f_frsize=4096, f_bavail=19, f_favail=70)}
+    monkeypatch.setattr(ordinary_batch.os, 'statvfs', samples.__getitem__)
     available, topology=ordinary_batch.measure({'root':str(tmp_path),'other':str(other)})
     assert len(available)==1 and topology['root']['device']==topology['other']['device']
-    assert next(iter(available.values()))['bytes'] <= tmp_path.stat().st_blksize * __import__('os').statvfs(tmp_path).f_bavail
+    assert next(iter(available.values())) == amount(4096 * 17, 70)
 
 
 def test_real_entry_refuses_before_authorization_claim_or_transport(tmp_path, monkeypatch, capsys):

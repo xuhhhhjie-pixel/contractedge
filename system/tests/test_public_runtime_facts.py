@@ -228,3 +228,19 @@ def test_malformed_mount_inventory_cannot_authorize_removal_or_closed(tmp_path, 
     report = public.cleanup_owned_containers([tmp_path / 'owned'])
     assert report['status'] == 'CLEANUP_UNCONFIRMED'
     assert not any(argv[1] == 'rm' for argv in docker.calls)
+
+
+def test_cleanup_accepts_confirmed_disappearance_of_another_container(tmp_path, monkeypatch):
+    foreign = 'd' * 64
+    docker = OfflineDocker({foreign: container(tmp_path / 'other-qualification')})
+
+    def disappearing_sibling(argv, *args, **kwargs):
+        if argv[1] == 'inspect':
+            docker.containers.pop(foreign, None)
+            return SimpleNamespace(returncode=1, stdout='', stderr='Error: No such object: '+foreign)
+        return docker(argv, *args, **kwargs)
+
+    monkeypatch.setattr(public.subprocess, 'run', disappearing_sibling)
+    report = public.cleanup_owned_containers([tmp_path / 'owned'])
+    assert report['status'] == 'OWNED_CONTAINERS_CLOSED'
+    assert report['removed'] == []

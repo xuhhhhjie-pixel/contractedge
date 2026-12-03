@@ -9,7 +9,7 @@ import tempfile
 from contractedge.dataset.benchmark import checked_public_file, confined, file_sha
 from contractedge.execution import rebuilt_public
 
-from assets import read
+from assets import PARSER, prepare_parser, read
 from benchmark_index import REBUILT, case_index, member_wire, projected_json, projected_manifest
 from live import private
 
@@ -108,9 +108,15 @@ def main():
     parser.add_argument('--task-dir', type=Path, required=True)
     parser.add_argument('--overlay-dir', type=Path)
     parser.add_argument('--rebuilt-dependencies', type=Path)
+    parser.add_argument('--parser-source', type=Path, help='Existing verified offline M2 parser binary')
     args = parser.parse_args()
     if args.overlay_dir and args.rebuilt_dependencies:
         parser.error('Use only the published layout for the selected case')
+    if args.parser_source is not None:
+        source = args.parser_source.resolve(strict=True)
+        if source.name != PARSER or not source.is_file():
+            parser.error('Use the registered offline Go parser binary')
+        prepare_parser(private(args.root), download=False, cache=source.parent)
     print(stage(args.root, args.case, args.task_dir, args.overlay_dir, args.rebuilt_dependencies))
 
 

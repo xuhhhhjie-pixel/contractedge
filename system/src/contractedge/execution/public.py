@@ -252,6 +252,11 @@ def cleanup_owned_containers(roots):
         result = subprocess.run(['docker', 'inspect', '--format', '{{json .Mounts}}', cid],
                                 capture_output=True, text=True, timeout=10)
         if result.returncode:
+            # Another qualification may clean up while this snapshot is being
+            # inspected. Only a fresh daemon inventory can confirm absence.
+            if result.stderr.strip() in {f'Error: No such object: {cid}', f'Error: No such container: {cid}'}:
+                if cid not in inventory():
+                    return False
             raise ValueError('Container mount inspection failed: ' + cid)
         mounts = json.loads(result.stdout)
         if not isinstance(mounts, list) or any(not isinstance(m, dict)
