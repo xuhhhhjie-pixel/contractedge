@@ -90,13 +90,13 @@ def qualify(root, out, case_id, target, anchor, comment, arms):
         else:
             assert observation['private_materials_loaded'] is False
             if route['kind'] == published_helm.ROUTE:
-                runtime = config['public_runtime']
+                public_runtime = config['public_runtime']
                 assert [row['scenario'] for row in observation['scenarios']]==[
-                    row['name'] for row in runtime['scenarios']]
+                    row['name'] for row in public_runtime['scenarios']]
                 image = observation['published_helm_image']
-                assert (image['published_reference']==runtime['runtime_image']
-                        and image['image_id']==runtime['runtime_image'].split('@',1)[1]
-                        and image['cpus']==runtime['resources']['cpus'])
+                assert (image['published_reference']==public_runtime['runtime_image']
+                        and image['image_id']==public_runtime['runtime_image'].split('@',1)[1]
+                        and image['cpus']==public_runtime['resources']['cpus'])
         write(out / f'{arm}.verified.json', {
             'case_id': case_id, 'arm': arm, 'route': route, 'receipt_sha256': file_sha(receipt),
             'public_execution': observation, 'qualification': str(runtime), 'delivery': delivery,
