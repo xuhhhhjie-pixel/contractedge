@@ -17,6 +17,7 @@ from minisweagent.agents.default import AgentConfig
 
 from contractedge.dataset.benchmark import checked_public_file, confined, editable_policy, file_sha, public_task
 from contractedge.execution.public import BenchmarkPublicRunner
+from contractedge.execution import published_native
 from contractedge.graph_repair.harness import bridge_checks
 from contractedge.graph_repair import agent, m2 as m2_prompt
 from contractedge.graph_repair.config import variant
@@ -81,9 +82,12 @@ def load_profile(path):
                     or not re.fullmatch(r'[0-9a-f]{64}', profile.get('implementation_sha256', ''))):
                 raise ValueError('Paid published builds require a frozen release and implementation')
     shared = profile.get('shared_public')
+    native = isinstance(shared, dict) and shared.get('kind') == 'published-dedicated'
+    shared_fields = {'kind','environment_sha256','scenario'} | ({'native_tools_sha256'} if native else set())
     if 'shared_public' in profile and (
-            not isinstance(shared, dict) or set(shared) != {'kind','environment_sha256','scenario'}
-            or shared['kind'] not in {'published-build','published-bridge'}
+            not isinstance(shared, dict) or set(shared) != shared_fields
+            or shared['kind'] not in {'published-build','published-bridge','published-dedicated'}
+            or native and not re.fullmatch('[a-f0-9]{64}', shared['native_tools_sha256'])
             or not re.fullmatch('[a-f0-9]{64}', shared['environment_sha256'])
             or not re.fullmatch('[A-Za-z0-9_.-]+', shared['scenario'])
             or published_build(profile) or 'ordinary_batch' in profile
@@ -333,7 +337,18 @@ def run(args):
     if public_build and not shared and (task.get('execution_config') != 'environment.json'
                                         or task.get('requirement_file')):
         raise ValueError('Standalone published build requires its declared inline public task')
-    if shared or public_build:
+    if shared and shared['kind'] == 'published-dedicated':
+        environment_file, inputs = published_native.checked_contract(directory, manifest, task)
+        runner = published_native.verify_tools(tools, task, case['id'], shared['native_tools_sha256'])
+        if (file_sha(environment_file)!=shared['environment_sha256'] or runner.parts[2]!=shared['scenario']
+                or profile['tools']['public_seconds'] > inputs.get('timeout_seconds', profile['tools']['public_seconds'])):
+            raise ValueError('Frozen published native runtime differs')
+        requirement_file = task.get('requirement_file', 'task.yaml')
+        requirement_bytes = checked_public_file(directory, manifest, requirement_file).read_bytes()
+        requirement = task.get('requirement') if requirement_file=='task.yaml' else requirement_bytes.decode('utf-8')
+        if not isinstance(requirement, str) or not requirement.strip():
+            raise ValueError('Published native route requires the exact public task')
+    elif shared or public_build:
         route = shared if shared is not None else research['m4']
         requirement_file, requirement, requirement_bytes, environment_file, inputs = published_task_inputs(
             directory, manifest, task, route)
@@ -393,7 +408,7 @@ def run(args):
                 or file_sha(public / 'manifest.jsonl') != profile['case']['public_manifest_sha256']
                 or tool_identity(Path(__file__).resolve().parents[2]) != fusion_pair['implementation_sha256']):
             raise ValueError('Comparison endpoint, source implementation or dataset manifest differs')
-        if shared:
+        if shared and shared['kind']!='published-dedicated':
             verify_paid_build_inputs(profile, public, directory, manifest, inputs)
         else:
             for name in manifest['files']:
@@ -503,7 +518,8 @@ def run(args):
                                           environment=copied_environment,
                                           environment_sha256=route['environment_sha256'], scenario=route['scenario'])
         if shared and not public_build:
-            requirement_note = ('\n\nFor the registered public bridge, issue standalone `ce-public`. '
+            label = 'runner' if shared['kind']=='published-dedicated' else 'bridge'
+            requirement_note = (f'\n\nFor the registered public {label}, issue standalone `ce-public`. '
                                 'Its observations describe the published scenario only.')
         else:
             requirement_note = ''

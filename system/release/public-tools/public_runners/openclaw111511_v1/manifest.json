@@ -1,0 +1,15 @@
+{
+  "schema_version": "contractedge.public_raw_runner.v1",
+  "case_id": "RW-OPENCLAW-111511",
+  "entry": "run_openclaw_public.py",
+  "files_sha256": {
+    "README.md": "5ada2f9952b8320470e580e4b412f4eb47c3286f9302b123ab354955e3f77aab",
+    "cleanup_owned.py": "026f4857977a7dafe6b4addc8ba2765e363e8697b9a9c996681faab97411fa6c",
+    "run_openclaw_public.py": "037c2f5bd885128c9e96d64c06dbac652bc75bb20cd0e9157faca377d49eafe0",
+    "vendor/scorer/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "vendor/scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+    "vendor/scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c"
+  },
+  "private_materials_included": false,
+  "execution_scope": "Raw observations only; not semantic grading"
+}

@@ -1,0 +1,11 @@
+{
+  "schema_version": "contractedge.public_raw_runner.v1",
+  "case_id": "R3-PULUMI-KUBERNETES-4426",
+  "entry": "run_contract_public.py",
+  "files_sha256": {
+    "README.md": "50f6f45f3230077b50e65b1959cdcb666ff9f03f0b0455404b4ccd89847dc0c7",
+    "run_contract_public.py": "de3ab577856bde5db42817631a48b40ae828ae1cdb71843eb845303d969fe33c"
+  },
+  "private_materials_included": false,
+  "execution_scope": "Raw native producer observations only; no private semantic verdict"
+}

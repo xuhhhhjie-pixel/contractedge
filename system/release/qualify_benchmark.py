@@ -63,7 +63,7 @@ def qualify(root, out, case_id, target, anchor, comment, arms):
             return payload(SUBMIT)
 
         responses = [edit_body, submit_body]
-        if route['kind'] == 'published-bridge':
+        if route['kind'] in ('published-bridge','published-dedicated'):
             responses.insert(1, payload('ce-public'))
         if research:
             responses.insert(0, fixture(packet['documents'][0]))
@@ -78,10 +78,16 @@ def qualify(root, out, case_id, target, anchor, comment, arms):
         assert next(m['RW'] for m in json.loads((runtime/'container.json').read_bytes())['mounts']
                     if m['Destination'] == '/testbed') == (not research)
         relative = ('candidate-checks/1' if route['kind'] == 'published-build' else 'public-checks/2')
-        receipt = runtime / relative / 'raw/public_execution.json'
+        native = route['kind']=='published-dedicated'
+        receipt = runtime / relative / ('observation.json' if native else 'raw/public_execution.json')
         observation = json.loads(receipt.read_bytes())
         assert observation['case_id'] == case_id and observation['status'] == 'EXECUTION_PASS'
-        assert observation['private_materials_loaded'] is False
+        if native:
+            assert observation['launcher']['returncode']==0 and not observation['launcher']['timed_out']
+            assert observation['source_unchanged_by_public_build'] and observation['observations']
+            assert observation['hidden_semantic_evaluation']=='NOT_RUN'
+        else:
+            assert observation['private_materials_loaded'] is False
         write(out / f'{arm}.verified.json', {
             'case_id': case_id, 'arm': arm, 'route': route, 'receipt_sha256': file_sha(receipt),
             'public_execution': observation, 'qualification': str(runtime), 'delivery': delivery,

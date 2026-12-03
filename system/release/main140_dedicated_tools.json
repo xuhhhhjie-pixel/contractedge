@@ -1,0 +1,46 @@
+{
+  "R3-GARDEN-6713": {
+    "runner": "tools/public_runners/garden6713_v1/run_contract_public.py",
+    "runner_manifest_sha256": "ede89f7ce7a9c432720abdd22c6a2f3023f37adcb1a50a1edb84c99278182ea5"
+  },
+  "R3-PULUMI-KUBERNETES-4426": {
+    "runner": "tools/public_runners/pulumi4426_v1/run_contract_public.py",
+    "runner_manifest_sha256": "7e2d7ce8f40bd6966f4f90c7b6fc5e4f12f473302a6885cc7cfd694c933f3804"
+  },
+  "R4-FLINK-OPERATOR-1168": {
+    "runner": "tools/public_runners/flink1168_v1/run_contract_public.py",
+    "runner_manifest_sha256": "1c18d9d2db6974ae013da6d0459dd57880e19e5254d53c21f909c59711faa06b"
+  },
+  "RW-ALLOY-6818": {
+    "runner": "tools/public_runners/alloy6818_v1/run_contract_public.py",
+    "runner_manifest_sha256": "8dc401aa8240d14a84bb5e41f6d9a48f0726fa344f90e5a573dac2d97c1a7b98"
+  },
+  "RW-ARGO-ROLLOUTS-4604": {
+    "runner": "tools/public_runners/rollouts4604_v1/run_public.py",
+    "runner_manifest_sha256": "ee2d0e65a35fd6ea0f71ce2aa20222bd6d3a5adcddf8fd8ab81746ea35af02cb"
+  },
+  "RW-HAPROXY-0D540394": {
+    "runner": "tools/public_runners/haproxy0d540394_v1/run_haproxy_public.py",
+    "runner_manifest_sha256": "0c150bb69cde0d0a5dea94512022a4840d05145db54c4aa3bfae882ee2c19375"
+  },
+  "RW-HAPROXY-HASH-NUMERIC-001": {
+    "runner": "tools/public_runners/haproxy_hash_numeric_v2/run_haproxy_public.py",
+    "runner_manifest_sha256": "2050451f16c71461ea21217d7c2389f16f29d4c7a5a09cf100f863d1a7c3e9d9"
+  },
+  "RW-HAPROXY-REDIRECT-QS-001": {
+    "runner": "tools/public_runners/haproxy_redirect_qs_v1/run_haproxy_public.py",
+    "runner_manifest_sha256": "8fe2ecfe03cc6fde57ede16416026d50ec12724cc52f77f200f3ea7732c42075"
+  },
+  "RW-ISTIO-2944": {
+    "runner": "tools/public_runners/istio2944_v1/run_contract_public.py",
+    "runner_manifest_sha256": "d813ec5033d1942bd4efe0207374656a156b00cae2639efb742212f506c30395"
+  },
+  "RW-OPENCLAW-111511": {
+    "runner": "tools/public_runners/openclaw111511_v1/run_openclaw_public.py",
+    "runner_manifest_sha256": "6340712543530d1fc0f075f21560623b8a312c35477bd2edbbc803cdd1851fd5"
+  },
+  "RW-OTEL-OPERATOR-2171": {
+    "runner": "tools/public_runners/otel2171_v1/run_otel2171_public.py",
+    "runner_manifest_sha256": "ebdc99f2654e84d8c87380ebb59ded18089d5a7beb635728057844eff4da11b2"
+  }
+}

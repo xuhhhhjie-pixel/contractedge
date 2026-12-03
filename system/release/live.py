@@ -24,7 +24,7 @@ from contractedge.model.provider import ModelRequest
 from contractedge.tokenizers import utf8_byte_token_bound
 
 from assets import HERE, TOOLS, prepare as install_asset, prepare_parser, read
-from benchmark_index import INDEX, SCORE_LOCK, case_ids as registered_case_ids, case_index, supplementary_case
+from benchmark_index import INDEX, NATIVE_TOOLS, SCORE_LOCK, case_ids as registered_case_ids, case_index, supplementary_case
 
 SYSTEM = HERE.parent
 DATASET = 'c23f3baab3e1e59371912b6f783ddbbc37e969e4'
@@ -96,7 +96,8 @@ def case_assets(root, cid, arm):
     text_path = task.get('requirement_file','task.yaml')
     task_text = (task['requirement'] if 'requirement_file' not in task
                  else checked_public_file(directory,manifest,text_path).read_text())
-    environment = checked_public_file(directory,manifest,'environment.json')
+    name = 'execution_contract.json' if profile.get('shared_public', {}).get('kind')=='published-dedicated' else 'environment.json'
+    environment = checked_public_file(directory,manifest,name)
     if read(environment) != config['public_runtime']:
         raise ValueError('Public execution contract changed')
     return config,profile,data,task,task_text,text_path,files
@@ -226,7 +227,8 @@ def first_request(profile, task, text, route, packet, runtime):
     if build:
         text = PublishedBuildChecks.task(SimpleNamespace(scenario=route['scenario']),text,editable_policy(task,runtime))
     elif route:
-        text += ('\n\nFor the registered public bridge, issue standalone `ce-public`. '
+        label = 'runner' if route['kind']=='published-dedicated' else 'bridge'
+        text += (f'\n\nFor the registered public {label}, issue standalone `ce-public`. '
                  'Its observations describe the published scenario only.')
     renderer.extra_template_vars = {'task':text,**json.loads(local)}
     messages = tuple({'role':role,'content':renderer.render_template(opts[key])}
@@ -305,7 +307,7 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
     for entry in ('live.py', 'score_admin.py'):
         bound[str(HERE/entry)] = file_sha(HERE/entry)
     if extended:
-        for path in (INDEX, SCORE_LOCK, HERE/'benchmark_index.py'):
+        for path in (INDEX, SCORE_LOCK, NATIVE_TOOLS, HERE/'benchmark_index.py'):
             bound[str(path)] = file_sha(path)
     experiment = {}
     if bridge_pair:

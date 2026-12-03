@@ -1,0 +1,11 @@
+{
+  "apiVersion": "v1",
+  "kind": "ConfigMap",
+  "metadata": {
+    "name": "ingress-runtime-redirect-trigger"
+  },
+  "data": {
+    "haproxy.cfg": "global\n  maxconn 32\n  nbthread 1\ndefaults\n  mode http\n  timeout connect 1s\n  timeout client 3s\n  timeout server 3s\nfrontend ingress\n  bind 127.0.0.1:18080\n  http-request redirect location https://example.invalid/landing code 302 keep-query\n",
+    "requests.json": "[\n  {\n    \"path\": \"/source\"\n  },\n  {\n    \"path\": \"/source?color=blue\"\n  },\n  {\n    \"path\": \"/source?empty=\"\n  }\n]\n"
+  }
+}

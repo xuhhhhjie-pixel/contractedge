@@ -1,0 +1,1 @@
+Public native contract runner. Use --public-root, --workspace, --output, --tools-root and --execute. Linux/amd64, rootless Docker, pinned local image, network none. Builds must use the primary runtime-calibration-slot.lock via --lock-root. Native raw output is an execution self-check, not a semantic verdict.

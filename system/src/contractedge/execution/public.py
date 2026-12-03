@@ -360,10 +360,18 @@ class BenchmarkPublicRunner:
         # Without a pinned public manifest it supplies no comparable environment
         # identity, and the promotion guard must remain UNCOMPARABLE.
         if (self.public_root/'manifest.jsonl').is_file():
-            _,task_directory,_,task_manifest=public_task(self.public_root,workspace_record['case_id'])
-            checked_public_file(task_directory,task_manifest,'environment.json')
+            _,task_directory,task,task_manifest=public_task(self.public_root,workspace_record['case_id'])
+            dedicated = task.get('public_self_check_runner')
+            if dedicated:
+                from contractedge.execution.published_native import native_runner_path
+                path=native_runner_path(task)
+                manifest_path=self.tools_root.joinpath(*path.parts[1:-1], 'manifest.json')
+                contract_file=checked_public_file(task_directory,task_manifest,'execution_contract.json')
+            else:
+                contract_file=checked_public_file(task_directory,task_manifest,'environment.json')
             comparison_identity['environment_digest']=hashlib.sha256(json.dumps({
-                'environment_sha256':file_sha(task_directory/'environment.json'),
+                'environment_sha256':file_sha(contract_file),
+                **({'dedicated_tool_manifest_sha256':file_sha(manifest_path)} if dedicated else {}),
                 'public_tools':{name:file_sha(self.tools_root/name) for name in ('launch_public_case.py','run_public_case.py')},
                 'method_probes':[{k:s[k] for k in ('id','sha256')} for s in self._method_probe_specs.get(str(workspace.resolve()),[])]},
                 sort_keys=True).encode()).hexdigest()
