@@ -13,8 +13,13 @@ def archive_inventory(archive):
     with tarfile.open(archive, 'r:*') as tar:
         records = [(PurePosixPath(item.name), item) for item in tar]
         roots = {name.parts[0] for name, _ in records if name.parts}
-        unwrap = len(roots) == 1 and any(item.isdir() and len(name.parts) == 1
-                                         for name, item in records)
+        # The scorer extracts parent directories even when their tar headers
+        # are absent. A sole implicit directory is normalized just like an
+        # explicitly recorded one.
+        unwrap = len(roots) == 1 and any(
+            len(name.parts) > 1 or (len(name.parts) == 1 and item.isdir())
+            for name, item in records
+        )
         seen = set()
         for name, item in records:
             if name.is_absolute() or '..' in name.parts:

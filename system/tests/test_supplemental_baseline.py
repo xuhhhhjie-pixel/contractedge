@@ -73,3 +73,12 @@ def test_strict_path_content_type_and_mode_checks(pristine,change,needle):
         (tree/'tool').chmod(0o644)
     with pytest.raises(ValueError,match=needle):
         baseline.require_identity(baseline.archive_inventory(tar),baseline.inventory(tree),'Broken')
+
+
+def test_archive_identity_unwraps_an_implicit_single_root(pristine, tmp_path):
+    tree, _ = pristine
+    archive = tmp_path/'implicit-root.tar'
+    with tarfile.open(archive, 'w') as writer:
+        for name in ('regular', 'tool', 'link'):
+            writer.add(tree/name, arcname=f'source/{name}')
+    baseline.require_identity(baseline.archive_inventory(archive), baseline.inventory(tree), 'Broken')

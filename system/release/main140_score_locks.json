@@ -82,7 +82,7 @@
     "score_identity": {
       "adapter_sha256": "f343edcb3ad2db450e7765747daac2fccabff530729e7aef27f1b656387f5562",
       "baseline_tree": "6d539943b92bf4d30792cfa256c3e29c5e0c6aec",
-      "broken_source_sha256_with_permissions": "8ea1115fb7e851e925aa6ac09da98647f9ea1efd2d79f3e41802d5512756227f"
+      "broken_source_sha256_with_permissions": "334a352acf5393d8f3e4d269fb6a36ca65bc1c9734c770cd3044bb660e099f76"
     },
     "score_images": {
       "sha256:2d97f6910b16bd338d3060f261f53f144965f755599aab1acda1e13cf1731b1b": "sha256:2d97f6910b16bd338d3060f261f53f144965f755599aab1acda1e13cf1731b1b"
