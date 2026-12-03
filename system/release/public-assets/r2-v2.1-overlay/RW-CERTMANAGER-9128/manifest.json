@@ -1,0 +1,19 @@
+{
+  "schema_version": "contractedge.method_task_manifest.v1",
+  "case_id": "RW-CERTMANAGER-9128",
+  "files": [
+    "environment.json",
+    "gomod.tar.gz",
+    "setup.tar.gz",
+    "source.tar.gz",
+    "task.yaml"
+  ],
+  "source_sha256": "46b3258401a6eee782c4becb7d079c9231567491977ad7c67f3554493978f5f8",
+  "file_sha256": {
+    "environment.json": "ce3b6defec1e070b8f07887aaacc8484563a9efbf9442414453a1525696dbb81",
+    "gomod.tar.gz": "c118d2f2cc972bbf25a9c3aa7c41ca6a26f12c56b434265bf95addc2e3a2a38c",
+    "setup.tar.gz": "fb4992c328ef20e358cb0238deaf13c8777f49fa7360d5644c9f010086a60817",
+    "source.tar.gz": "46b3258401a6eee782c4becb7d079c9231567491977ad7c67f3554493978f5f8",
+    "task.yaml": "ebd1d4b13849fe02b52a109579fbd593e79c0c476ce702e5a47bd0ce2d0573f8"
+  }
+}

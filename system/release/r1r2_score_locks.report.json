@@ -1,0 +1,1071 @@
+{
+  "R3-KOPF-726": {
+    "adapter_native_case_id": "R3-KOPF-726",
+    "broken_extracted": {
+      "bytes": 1533323,
+      "inodes": 396
+    },
+    "images": [
+      "python",
+      "python"
+    ],
+    "public_mount_archive_bytes": 17247292,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path kopf/*.py",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R2"
+  },
+  "R4-KEDA-8033": {
+    "adapter_native_case_id": "R4-KEDA-8033",
+    "broken_extracted": {
+      "bytes": 8760520,
+      "inodes": 1100
+    },
+    "images": [
+      "golang:1.26.8-bookworm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 344188298,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path pkg/**/*.go",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R2"
+  },
+  "R4-KEDA-8227": {
+    "adapter_native_case_id": "R4-KEDA-8227",
+    "broken_extracted": {
+      "bytes": 9400907,
+      "inodes": 1131
+    },
+    "images": [
+      "golang:1.26.8-bookworm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 365631475,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path pkg/**/*.go",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R2"
+  },
+  "R4-OTEL-5594": {
+    "adapter_native_case_id": "R4-OTEL-5594",
+    "broken_extracted": {
+      "bytes": 11551511,
+      "inodes": 2102
+    },
+    "images": [
+      "golang:1.26.8-bookworm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 217235168,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path cmd/**/*.go",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R2"
+  },
+  "R4-PROVIDER-HELM-408": {
+    "adapter_native_case_id": "R4-PROVIDER-HELM-408",
+    "broken_extracted": {
+      "bytes": 906061,
+      "inodes": 234
+    },
+    "images": [
+      "golang:1.26.8-bookworm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 139509398,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path pkg/**/*.go",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R2"
+  },
+  "RW-ARGO-CD-23823": {
+    "adapter_native_case_id": "RW-ARGO-CD-23823",
+    "broken_extracted": {
+      "bytes": 102682433,
+      "inodes": 8070
+    },
+    "images": [
+      "golang:1.26.8-bookworm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 178191534,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path applicationset/*.go",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R2"
+  },
+  "RW-ARGO-CD-27136": {
+    "adapter_native_case_id": "RW-ARGO-CD-27136",
+    "broken_extracted": {
+      "bytes": 88737259,
+      "inodes": 6844
+    },
+    "images": [
+      "golang:1.26.8-bookworm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 247506814,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path controller/*.go",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R2"
+  },
+  "RW-ARGO-CD-29827": {
+    "adapter_native_case_id": "RW-ARGO-CD-29827",
+    "broken_extracted": {
+      "bytes": 247526852,
+      "inodes": 7912
+    },
+    "images": [
+      "golang:1.26.8-bookworm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 266958931,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path applicationset/*.go",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R2"
+  },
+  "RW-ARGO-ROLLOUTS-4604": {
+    "adapter": "candidate_intake/RW-ARGO-ROLLOUTS-4604/scorer-v2/adapter.json",
+    "adapter_sha256": "2bd7de0b8c4677e1ca82aad24af76d6da2e9752fdeb8ce37dbe52076e598c145",
+    "runner_entry": "candidate_intake/RW-ARGO-ROLLOUTS-4604/scorer-v2/runner-entry-v4.json",
+    "runner_entry_sha256": "089c26926f6fe9b9eb8792d97a33fec57b5f802978a4a7a07dff4f82c7bb7ce0",
+    "status": "SKIPPED_RUNNER_ENTRY",
+    "track": "R2"
+  },
+  "RW-CAND-067": {
+    "adapter_native_case_id": "RW-CAND-067",
+    "broken_extracted": {
+      "bytes": 2127958,
+      "inodes": 355
+    },
+    "images": [
+      "alpine/helm",
+      "python:3.11-slim"
+    ],
+    "public_mount_archive_bytes": 367,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first sorted regular source file (no concrete patchable path)",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-CAND-068": {
+    "adapter_native_case_id": "RW-CAND-068",
+    "broken_extracted": {
+      "bytes": 88286,
+      "inodes": 19
+    },
+    "images": [
+      "alpine/helm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 312,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path charts/v4.13.4/csi-driver-nfs/templates/snapshotclass.yaml",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-CAND-070": {
+    "adapter_native_case_id": "RW-CAND-070",
+    "broken_extracted": {
+      "bytes": 294228,
+      "inodes": 45
+    },
+    "images": [
+      "contractedge/r1-helm-cli",
+      "python:3.11-slim"
+    ],
+    "public_mount_archive_bytes": 869,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path helm/litellm-helm/templates/migrations-job.yaml",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-CAND-071": {
+    "adapter_native_case_id": "task-r1-0002",
+    "broken_extracted": {
+      "bytes": 385559,
+      "inodes": 161
+    },
+    "images": [
+      "contractedge/r1-helm-cli:pilot-20261008",
+      "python:3.11-slim"
+    ],
+    "public_mount_archive_bytes": 406,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path charts/fission-all/**",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-CAND-072": {
+    "adapter_native_case_id": "RW-CAND-072",
+    "broken_extracted": {
+      "bytes": 112968,
+      "inodes": 42
+    },
+    "images": [
+      "alpine/helm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 364,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path deploy/helm/charts/vexa/templates/deployment-redis.yaml",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-CAND-073": {
+    "adapter_native_case_id": "RW-CAND-073",
+    "broken_extracted": {
+      "bytes": 18456,
+      "inodes": 7
+    },
+    "images": [
+      "alpine/helm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 345,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path erun-devops/k8s/erun-backend-api/templates/api.yaml",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-CAND-076-AGGREGATE-VERIFIER-001": {
+    "adapter_native_case_id": "RW-CAND-076-AGGREGATE-VERIFIER-001",
+    "broken_extracted": {
+      "bytes": 60898,
+      "inodes": 52
+    },
+    "images": [
+      "alpine/helm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 203,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path templates/kai-config.yaml",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-CAND-077": {
+    "adapter_native_case_id": "RW-CAND-077",
+    "broken_extracted": {
+      "bytes": 1061953,
+      "inodes": 13
+    },
+    "images": [
+      "contractedge/r1-helm-cli",
+      "python"
+    ],
+    "public_mount_archive_bytes": 621,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path charts/truefoundry-monitoring/templates/_helpers.tpl",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-CAND-081": {
+    "adapter_native_case_id": "RW-CAND-081",
+    "broken_extracted": {
+      "bytes": 401883,
+      "inodes": 78
+    },
+    "images": [
+      "alpine/helm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 394,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path templates/_podsecurity.tpl",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-CAND-086": {
+    "adapter_native_case_id": "RW-CAND-086",
+    "broken_extracted": {
+      "bytes": 319641,
+      "inodes": 65
+    },
+    "images": [
+      "alpine/helm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 284,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path templates/tests/server-test.yaml",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-CAND-091": {
+    "adapter_native_case_id": "RW-CAND-091",
+    "broken_extracted": {
+      "bytes": 47986,
+      "inodes": 7
+    },
+    "images": [
+      "alpine/helm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 359,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path llm-gateway/templates/common/ingress.yaml",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-CAND-094": {
+    "adapter_native_case_id": "RW-CAND-094",
+    "broken_extracted": {
+      "bytes": 62029,
+      "inodes": 32
+    },
+    "images": [
+      "alpine/helm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 245,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path rustfs/templates/deployment.yaml",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-CAND-095-AGGREGATE-VERIFIER-001": {
+    "adapter_native_case_id": "RW-CAND-095-AGGREGATE-VERIFIER-001",
+    "broken_extracted": {
+      "bytes": 10367,
+      "inodes": 13
+    },
+    "images": [
+      "alpine/helm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 261,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path templates/_helpers.tpl",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-CAND-102": {
+    "adapter_native_case_id": "RW-CAND-102",
+    "broken_extracted": {
+      "bytes": 27480,
+      "inodes": 13
+    },
+    "images": [
+      "alpine/helm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 205,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path charts/bookstack-file-exporter/templates/cronjob.yaml",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-CAND-103": {
+    "adapter_native_case_id": "RW-CAND-103",
+    "broken_extracted": {
+      "bytes": 101973,
+      "inodes": 15
+    },
+    "images": [
+      "contractedge/r1-helm-cli",
+      "python"
+    ],
+    "public_mount_archive_bytes": 568,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path templates/deployment.yaml",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-CAND-104": {
+    "adapter_native_case_id": "RW-CAND-104",
+    "broken_extracted": {
+      "bytes": 31826,
+      "inodes": 6
+    },
+    "images": [
+      "alpine/helm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 180,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path templates/serviceaccounts.yaml",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-CAND-106": {
+    "adapter_native_case_id": "RW-CAND-106",
+    "broken_extracted": {
+      "bytes": 882227,
+      "inodes": 65
+    },
+    "images": [
+      "alpine/helm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 238,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path deployments/gpu-operator/templates/cleanup_crd.yaml",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-CAND-109": {
+    "adapter_native_case_id": "RW-CAND-109",
+    "broken_extracted": {
+      "bytes": 131148,
+      "inodes": 17
+    },
+    "images": [
+      "contractedge/r1-helm-cli",
+      "python"
+    ],
+    "public_mount_archive_bytes": 806,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path templates/sandbox-golden-uploader.yaml",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-CAND-114": {
+    "adapter_native_case_id": "RW-CAND-114",
+    "broken_extracted": {
+      "bytes": 26395,
+      "inodes": 21
+    },
+    "images": [
+      "alpine/helm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 206,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path templates/deployment.yaml",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-CAND-118": {
+    "adapter_native_case_id": "RW-CAND-118",
+    "broken_extracted": {
+      "bytes": 46516,
+      "inodes": 17
+    },
+    "images": [
+      "alpine/helm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 306,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path templates/statefulset.yaml",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-CAND-120": {
+    "adapter_native_case_id": "task-r1-0012",
+    "broken_extracted": {
+      "bytes": 25799,
+      "inodes": 18
+    },
+    "images": [
+      "contractedge/r1-helm-cli:pilot-20261008",
+      "python:3.11-slim"
+    ],
+    "public_mount_archive_bytes": 370,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path contrib/helm/calert/templates/configmap.yaml",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-CAND-127": {
+    "adapter_native_case_id": "RW-CAND-127",
+    "broken_extracted": {
+      "bytes": 22933,
+      "inodes": 15
+    },
+    "images": [
+      "alpine/helm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 343,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path helm-chart/Chart.yaml",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-CAND-128": {
+    "adapter_native_case_id": "RW-CAND-128",
+    "broken_extracted": {
+      "bytes": 44567,
+      "inodes": 14
+    },
+    "images": [
+      "alpine/helm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 309,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path templates/deployment.yaml",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-CAND-130": {
+    "adapter_native_case_id": "RW-CAND-130",
+    "broken_extracted": {
+      "bytes": 746682,
+      "inodes": 138
+    },
+    "images": [
+      "alpine/helm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 369,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path templates/cluster-gateway/job-patch.yaml",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-CAND-137": {
+    "adapter_native_case_id": "RW-CAND-137",
+    "broken_extracted": {
+      "bytes": 14458,
+      "inodes": 12
+    },
+    "images": [
+      "alpine/helm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 323,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path charts/lfx-v2-forwards-service/templates/deployment.yaml",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-CAND-171": {
+    "adapter_native_case_id": "RW-CAND-171",
+    "broken_extracted": {
+      "bytes": 5551201,
+      "inodes": 192
+    },
+    "images": [
+      "alpine/helm",
+      "python:3.11-slim"
+    ],
+    "public_mount_archive_bytes": 225,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path keda/**",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-CERTMANAGER-9116": {
+    "adapter_native_case_id": "RW-CERTMANAGER-9116",
+    "broken_extracted": {
+      "bytes": 15042378,
+      "inodes": 1671
+    },
+    "images": [
+      "golang:1.26.8-bookworm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 82963460,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path pkg/*.go",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R2"
+  },
+  "RW-CERTMANAGER-9118": {
+    "adapter_native_case_id": "RW-CERTMANAGER-9118",
+    "broken_extracted": {
+      "bytes": 15045157,
+      "inodes": 1671
+    },
+    "images": [
+      "golang:1.26.8-bookworm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 82963428,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path pkg/*.go",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R2"
+  },
+  "RW-CERTMANAGER-9128": {
+    "adapter_native_case_id": "RW-CERTMANAGER-9128",
+    "broken_extracted": {
+      "bytes": 15168123,
+      "inodes": 1672
+    },
+    "images": [
+      "golang:1.26.8-bookworm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 81816027,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path pkg/*.go",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R2"
+  },
+  "RW-CLUSTER-API-12341": {
+    "adapter_native_case_id": "RW-CLUSTER-API-12341",
+    "broken_extracted": {
+      "bytes": 30719625,
+      "inodes": 2838
+    },
+    "images": [
+      "golang:1.26.8-bookworm",
+      "python:3.11-slim-bookworm"
+    ],
+    "public_mount_archive_bytes": 85830994,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path internal/controllers/topology/cluster/*.go",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R2"
+  },
+  "RW-CLUSTER-API-13937": {
+    "adapter": "R2/RW-CLUSTER-API-13937/artifact-v3-scoring/adapter.json",
+    "adapter_sha256": "7b4af986856e2a8c8e15dc5b294ba8ad37cbdf2d789bbe1b9807661f14d6953f",
+    "runner_entry": "R2/RW-CLUSTER-API-13937/artifact-v3-scoring/runner-entry.standard-v4.json",
+    "runner_entry_sha256": "6d18cb4497887841cb9c278afd181320f484733aae35ac4605ebe2e617d7ce37",
+    "status": "SKIPPED_RUNNER_ENTRY",
+    "track": "R2"
+  },
+  "RW-CROSSPLANE-7733": {
+    "adapter_native_case_id": "RW-CROSSPLANE-7733",
+    "broken_extracted": {
+      "bytes": 22724549,
+      "inodes": 1238
+    },
+    "images": [
+      "golang:1.26.8-bookworm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 311460152,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path **/*.go",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R2"
+  },
+  "RW-CROSSPLANE-7789": {
+    "adapter_native_case_id": "RW-CROSSPLANE-7789",
+    "broken_extracted": {
+      "bytes": 22718041,
+      "inodes": 1237
+    },
+    "images": [
+      "golang:1.26.8-bookworm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 283607581,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path **/*.go",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R2"
+  },
+  "RW-CROSSPLANE-7860": {
+    "adapter_native_case_id": "RW-CROSSPLANE-7860",
+    "broken_extracted": {
+      "bytes": 22788708,
+      "inodes": 1243
+    },
+    "images": [
+      "golang:1.26.8-bookworm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 308517368,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path **/*.go",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R2"
+  },
+  "RW-CROSSPLANE-RUNTIME-1088": {
+    "adapter_native_case_id": "RW-CROSSPLANE-RUNTIME-1088",
+    "broken_extracted": {
+      "bytes": 1444343,
+      "inodes": 263
+    },
+    "images": [
+      "golang:1.26.8-bookworm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 283831855,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path pkg/**/*.go",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R2"
+  },
+  "RW-DAPR-10132": {
+    "adapter_native_case_id": "RW-DAPR-10132",
+    "broken_extracted": {
+      "bytes": 34159357,
+      "inodes": 5385
+    },
+    "images": [
+      "golang:1.26.8-bookworm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 162944851,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path pkg/*.go",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R2"
+  },
+  "RW-HELM-CONTROLLER-1411": {
+    "adapter_native_case_id": "RW-HELM-CONTROLLER-1411",
+    "broken_extracted": {
+      "bytes": 3128567,
+      "inodes": 381
+    },
+    "images": [
+      "golang:1.26.8-bookworm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 97112100,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path internal/*.go",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R2"
+  },
+  "RW-HELM-CONTROLLER-1412": {
+    "adapter_native_case_id": "RW-HELM-CONTROLLER-1412",
+    "broken_extracted": {
+      "bytes": 3104289,
+      "inodes": 380
+    },
+    "images": [
+      "golang:1.26.8-bookworm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 97112322,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path internal/*.go",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R2"
+  },
+  "RW-HELM-CONTROLLER-1589": {
+    "adapter_native_case_id": "RW-HELM-CONTROLLER-1589",
+    "broken_extracted": {
+      "bytes": 3290442,
+      "inodes": 431
+    },
+    "images": [
+      "golang:1.26.8-bookworm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 136563900,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path internal/*.go",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R2"
+  },
+  "RW-HELM-KEDA-HTTP-LOGGING-001": {
+    "adapter_native_case_id": "RW-HELM-KEDA-HTTP-LOGGING-001",
+    "broken_extracted": {
+      "bytes": 40478,
+      "inodes": 24
+    },
+    "images": [
+      "alpine/helm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 266,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path values.yaml",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-HELM-KEDA-RBAC-DISABLED-001": {
+    "adapter_native_case_id": "RW-HELM-KEDA-RBAC-DISABLED-001",
+    "broken_extracted": {
+      "bytes": 706210,
+      "inodes": 46
+    },
+    "images": [
+      "alpine/helm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 172,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path keda/templates/manager/role.yaml",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-HELM-PROM-KSM-EMPTY-HEADERS-001": {
+    "adapter_native_case_id": "task-r1-0008",
+    "broken_extracted": {
+      "bytes": 74949,
+      "inodes": 25
+    },
+    "images": [
+      "contractedge/r1-helm-cli:pilot-20261008",
+      "python"
+    ],
+    "public_mount_archive_bytes": 259,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path templates/deployment.yaml",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
+  "RW-IMAGE-REFLECTOR-824": {
+    "adapter_native_case_id": "RW-IMAGE-REFLECTOR-824",
+    "broken_extracted": {
+      "bytes": 824656,
+      "inodes": 183
+    },
+    "images": [
+      "golang:1.26.8-bookworm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 200486719,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path internal/*.go",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R2"
+  },
+  "RW-KEDA-7777": {
+    "adapter_native_case_id": "RW-KEDA-7777",
+    "broken_extracted": {
+      "bytes": 189698468,
+      "inodes": 21645
+    },
+    "images": [
+      "golang:1.26.8-bookworm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 338284613,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path controllers/*.go",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R2"
+  },
+  "RW-KEDA-8125": {
+    "adapter_native_case_id": "RW-KEDA-8125",
+    "broken_extracted": {
+      "bytes": 8792696,
+      "inodes": 1097
+    },
+    "images": [
+      "golang:1.26.8-bookworm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 353558416,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path controllers/*.go",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R2"
+  },
+  "RW-KUSTOMIZE-CONTROLLER-1614": {
+    "adapter_native_case_id": "RW-KUSTOMIZE-CONTROLLER-1614",
+    "broken_extracted": {
+      "bytes": 1614222,
+      "inodes": 271
+    },
+    "images": [
+      "golang:1.26.8-bookworm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 160259299,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path internal/*.go",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R2"
+  },
+  "RW-KYVERNO-17395": {
+    "adapter": "R2/RW-KYVERNO-17395/artifact-v3-preparation-v1/adapter-v3-proposed-v2.json",
+    "adapter_sha256": "e923c88101e4457190786af64e87f24f1778ae835698bd32cb47f82a28d43047",
+    "runner_entry": "R2/RW-KYVERNO-17395/artifact-v3-preparation-v1/runner-entry-v1.json",
+    "runner_entry_sha256": "7e2baac1290cb70eeaa5dbade4e234a5754054c6b554a22042ce8221d9ebaec5",
+    "status": "SKIPPED_RUNNER_ENTRY",
+    "track": "R2"
+  },
+  "RW-PROMETHEUS-OPERATOR-8727": {
+    "adapter_native_case_id": "RW-PROMETHEUS-OPERATOR-8727",
+    "broken_extracted": {
+      "bytes": 29828548,
+      "inodes": 1769
+    },
+    "images": [
+      "golang:1.26.8-bookworm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 334729125,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path pkg/**/*.go",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R2"
+  },
+  "RW-PROMETHEUS-OPERATOR-8739": {
+    "adapter_native_case_id": "RW-PROMETHEUS-OPERATOR-8739",
+    "broken_extracted": {
+      "bytes": 29828548,
+      "inodes": 1769
+    },
+    "images": [
+      "golang:1.26.8-bookworm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 45899840,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path pkg/**/*.go",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R2"
+  }
+}

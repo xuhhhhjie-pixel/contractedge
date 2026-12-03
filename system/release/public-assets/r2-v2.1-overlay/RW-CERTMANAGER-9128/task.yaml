@@ -1,0 +1,12 @@
+schema_version: contractedge.method_task.v1
+requirement: If a CertificateRequest has failureTime but no Ready condition, the issuing
+  controller must expose that inconsistent terminal state as Stalled so operators
+  can identify issuance that will otherwise remain stuck; a request with neither signal
+  remains pending. The stalled state is surfaced as an event with reason Stalled on the
+  Certificate; this is observability only and does not change the Certificate status.
+source_archive: source.tar.gz
+source_root_policy: single-directory root normalization
+task_status: SOURCE_AND_ISOLATED_SCORER_CALIBRATION_CLOSED; FINAL_FAMILY_PORTABLE_RELEASE_PENDING
+observation_limit: Check the stated controller decision only; no downstream cluster
+  convergence is implied.
+execution_config: environment.json

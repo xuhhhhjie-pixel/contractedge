@@ -4,13 +4,13 @@
   "tested_source_commit": "7861701e80b694bb3e1f47ff6af953765e4310fa",
   "implementation_sha256": "d7a32b759b24bcc8ffbb32b025170320c5511a5542475616f2249e9331c705dc",
   "counts": {
-    "registered": 140,
-    "both_loaded": 140,
+    "registered": 148,
+    "both_loaded": 148,
     "both_public_execution_seal_clean_replay": 92,
     "complete": 50,
-    "partial": 90,
+    "partial": 98,
     "not_connected": 0,
-    "external_current_admin_registration": 50
+    "external_current_admin_registration": 0
   },
   "release_four_new_score_lock_rows": [
     "R4-PROVIDER-SQL-240-421",
@@ -245,10 +245,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -871,12 +871,12 @@
       "both_public_execution_seal_clean_replay": false,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION",
         "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
-        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE"
+        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE",
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -893,12 +893,12 @@
       "both_public_execution_seal_clean_replay": false,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION",
         "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
-        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE"
+        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE",
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -976,12 +976,12 @@
       "both_public_execution_seal_clean_replay": false,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION",
         "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
-        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE"
+        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE",
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1343,12 +1343,12 @@
       "both_public_execution_seal_clean_replay": false,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION",
         "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
-        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE"
+        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE",
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1365,14 +1365,14 @@
       "both_public_execution_seal_clean_replay": false,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION",
         "PUBLISHED_RUNNER_SITE_RESOURCE_GATE",
         "LOCAL_QUALIFICATION_ATTEMPT_FAILED_WITH_RECEIPT",
         "SITE_RESOURCE_GATE_IN_PUBLISHED_ROUTE_QUEUE",
-        "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING"
+        "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
+        "NATIVE_ADMIN_SCORE_ADAPTER_OR_PERMISSION_QUALIFICATION_REQUIRED"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "ADMIN_CONTRACT_NEEDS_EXISTING_NATIVE_ADAPTER_BINDING",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1389,10 +1389,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1410,10 +1410,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1431,10 +1431,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1452,10 +1452,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1473,10 +1473,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1494,10 +1494,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1515,10 +1515,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1536,10 +1536,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1557,10 +1557,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1578,10 +1578,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1599,10 +1599,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1620,10 +1620,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1641,10 +1641,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1662,10 +1662,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1683,10 +1683,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1704,10 +1704,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1725,10 +1725,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1746,10 +1746,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1767,10 +1767,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1788,10 +1788,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1809,10 +1809,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1830,10 +1830,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1851,10 +1851,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1872,10 +1872,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1893,10 +1893,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1914,10 +1914,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1935,12 +1935,12 @@
       "both_public_execution_seal_clean_replay": false,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION",
         "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
-        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE"
+        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE",
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -1957,12 +1957,12 @@
       "both_public_execution_seal_clean_replay": false,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION",
         "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
-        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE"
+        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE",
+        "NATIVE_ADMIN_SCORE_ADAPTER_OR_PERMISSION_QUALIFICATION_REQUIRED"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "ADMIN_CONTRACT_NEEDS_EXISTING_NATIVE_ADAPTER_BINDING",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -2021,12 +2021,12 @@
       "both_public_execution_seal_clean_replay": false,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION",
         "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
-        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE"
+        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE",
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -2043,12 +2043,12 @@
       "both_public_execution_seal_clean_replay": false,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION",
         "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
-        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE"
+        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE",
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -2065,12 +2065,12 @@
       "both_public_execution_seal_clean_replay": false,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION",
         "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
-        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE"
+        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE",
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -2109,12 +2109,12 @@
       "both_public_execution_seal_clean_replay": false,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION",
         "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
-        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE"
+        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE",
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -2131,12 +2131,12 @@
       "both_public_execution_seal_clean_replay": false,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION",
         "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
-        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE"
+        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE",
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -2333,10 +2333,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -2353,12 +2353,12 @@
       "both_public_execution_seal_clean_replay": false,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION",
         "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
-        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE"
+        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE",
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -2375,10 +2375,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -2396,10 +2396,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -2417,10 +2417,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -2438,12 +2438,12 @@
       "both_public_execution_seal_clean_replay": false,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION",
         "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
-        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE"
+        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE",
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -2482,12 +2482,12 @@
       "both_public_execution_seal_clean_replay": false,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION",
         "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
-        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE"
+        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE",
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -2504,12 +2504,12 @@
       "both_public_execution_seal_clean_replay": false,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION",
         "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
-        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE"
+        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE",
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -2566,12 +2566,12 @@
       "both_public_execution_seal_clean_replay": false,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION",
         "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
-        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE"
+        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE",
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -2608,10 +2608,10 @@
       "both_public_execution_seal_clean_replay": true,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION"
+        "NATIVE_ADMIN_SCORE_ADAPTER_OR_PERMISSION_QUALIFICATION_REQUIRED"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "ADMIN_CONTRACT_NEEDS_EXISTING_NATIVE_ADAPTER_BINDING",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -2819,12 +2819,12 @@
       "both_public_execution_seal_clean_replay": false,
       "qualification": "PARTIAL",
       "open_requirements": [
-        "EXTERNAL_CURRENT_ADMIN_QUALIFICATION",
         "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
-        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE"
+        "SITE_RESOURCE_GATE_IN_PUBLIC_QUEUE",
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "CURRENT_TRACK_SCORE_RELEASE_NOT_GRANTED",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -2925,6 +2925,250 @@
         "new_formal_scoring_invocations": 0
       },
       "qualification_freeze_sha256": "8db6fc517ada65a78ec3ea292d9dabb993197f8f9dd7d68d85878f375dc3e9c2"
+    },
+    "R4-KEDA-8033": {
+      "track": "R2",
+      "case_version": "r2-v2.1",
+      "release": "r2-v2.1",
+      "route": "generic:build:1",
+      "current_task_manifest_sha256": "2ba1f1448ff1d35e33efcf4f05418dbe5cb9bc1f03152edc86f0e3747c028aef",
+      "public_broken_sha256": "76411b3120642bab7bcb8fb3f76138e76fbef9088fd79a213d33e642602368fc",
+      "both_loader_profiles_verified": true,
+      "both_public_execution_seal_clean_replay": false,
+      "qualification": "PARTIAL",
+      "open_requirements": [
+        "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
+      ],
+      "score_status": {
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
+        "permission": "NOT_TESTED",
+        "historical_same_identity": "NOT_CONFIRMED",
+        "new_formal_scoring_invocations": 0
+      }
+    },
+    "RW-ARGO-CD-23823": {
+      "track": "R2",
+      "case_version": "r2-v2.1",
+      "release": "r2-v2.1",
+      "route": "generic:build:1",
+      "current_task_manifest_sha256": "7ca4346853f4b4bf0ff6888440e65b2aa726ceb32ba61c409fa6f3471df81a1e",
+      "public_broken_sha256": "279585c75849ec3f1fd28efeae8a57bb7d099f70b1ecbe459476f4b332157f9e",
+      "both_loader_profiles_verified": true,
+      "both_public_execution_seal_clean_replay": false,
+      "qualification": "PARTIAL",
+      "open_requirements": [
+        "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
+      ],
+      "score_status": {
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
+        "permission": "NOT_TESTED",
+        "historical_same_identity": "NOT_CONFIRMED",
+        "new_formal_scoring_invocations": 0
+      }
+    },
+    "RW-ARGO-CD-29827": {
+      "track": "R2",
+      "case_version": "r2-v2.1",
+      "release": "r2-v2.1",
+      "route": "generic:build:1",
+      "current_task_manifest_sha256": "f0b77ec657f40dca1d5e3d09e0d7bf2494bcda5b94616c30442f174767c78d7b",
+      "public_broken_sha256": "59c9d4f01ddba913b211aeea06da888b03c43f1a9008d8ecc476f29a01cbfb87",
+      "both_loader_profiles_verified": true,
+      "both_public_execution_seal_clean_replay": false,
+      "qualification": "PARTIAL",
+      "open_requirements": [
+        "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
+      ],
+      "score_status": {
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
+        "permission": "NOT_TESTED",
+        "historical_same_identity": "NOT_CONFIRMED",
+        "new_formal_scoring_invocations": 0
+      }
+    },
+    "RW-CERTMANAGER-9116": {
+      "track": "R2",
+      "case_version": "r2-v2.1",
+      "release": "r2-v2.1",
+      "route": "generic:build:1",
+      "current_task_manifest_sha256": "641890f408e29eb490899dd38bef0c2a8f6edaf6d35595d181e38e0f5d1c716f",
+      "public_broken_sha256": "884a0d04adbc61933d0f5f80af9b2870050f3ae7bedfa2e032a38419de28776e",
+      "both_loader_profiles_verified": true,
+      "both_public_execution_seal_clean_replay": false,
+      "qualification": "PARTIAL",
+      "open_requirements": [
+        "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
+      ],
+      "score_status": {
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
+        "permission": "NOT_TESTED",
+        "historical_same_identity": "NOT_CONFIRMED",
+        "new_formal_scoring_invocations": 0
+      }
+    },
+    "RW-CERTMANAGER-9118": {
+      "track": "R2",
+      "case_version": "r2-v2.1",
+      "release": "r2-v2.1",
+      "route": "generic:build:1",
+      "current_task_manifest_sha256": "f2413b98e27c859be2926818ffa5a48ebb6c2d687c665476c6ce3a24ff776483",
+      "public_broken_sha256": "c8d21ff62412cf2fdd3dedc84a6d4790d22a65a11099474252391b2330ef9126",
+      "both_loader_profiles_verified": true,
+      "both_public_execution_seal_clean_replay": false,
+      "qualification": "PARTIAL",
+      "open_requirements": [
+        "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
+      ],
+      "score_status": {
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
+        "permission": "NOT_TESTED",
+        "historical_same_identity": "NOT_CONFIRMED",
+        "new_formal_scoring_invocations": 0
+      }
+    },
+    "RW-CERTMANAGER-9128": {
+      "track": "R2",
+      "case_version": "r2-v2.1",
+      "release": "r2-v2.1",
+      "route": "generic:build:1",
+      "current_task_manifest_sha256": "c8299be4f704a10a1780aa57e3372bc22647103ef0920e47241277ad020caa11",
+      "public_broken_sha256": "46b3258401a6eee782c4becb7d079c9231567491977ad7c67f3554493978f5f8",
+      "both_loader_profiles_verified": true,
+      "both_public_execution_seal_clean_replay": false,
+      "qualification": "PARTIAL",
+      "open_requirements": [
+        "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
+      ],
+      "score_status": {
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
+        "permission": "NOT_TESTED",
+        "historical_same_identity": "NOT_CONFIRMED",
+        "new_formal_scoring_invocations": 0
+      }
+    },
+    "RW-HELM-CONTROLLER-1412": {
+      "track": "R2",
+      "case_version": "r2-v2.1",
+      "release": "r2-v2.1",
+      "route": "generic:build:1",
+      "current_task_manifest_sha256": "015066cdfa174de7b4b27545f18c10ede1fd9968d22eb27fc92467fbea1f9b89",
+      "public_broken_sha256": "3354f9b6008737c6da68ed4346a7cdf9369a18d3ee0b6918a51fb0d34553ae17",
+      "both_loader_profiles_verified": true,
+      "both_public_execution_seal_clean_replay": false,
+      "qualification": "PARTIAL",
+      "open_requirements": [
+        "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
+      ],
+      "score_status": {
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
+        "permission": "NOT_TESTED",
+        "historical_same_identity": "NOT_CONFIRMED",
+        "new_formal_scoring_invocations": 0
+      }
+    },
+    "RW-PROMETHEUS-OPERATOR-8739": {
+      "track": "R2",
+      "case_version": "r2-v2.1",
+      "release": "r2-v2.1",
+      "route": "generic:build:1",
+      "current_task_manifest_sha256": "9f5e3bd8ef32dd795285e94cfb422f22a513c1528096aba4c09c9f3f228c6b4f",
+      "public_broken_sha256": "a98fc07cefbfafb0ae46f1323ed4a56f7367ee7e390faf5ad4d6b991926c9e5e",
+      "both_loader_profiles_verified": true,
+      "both_public_execution_seal_clean_replay": false,
+      "qualification": "PARTIAL",
+      "open_requirements": [
+        "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
+      ],
+      "score_status": {
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
+        "permission": "NOT_TESTED",
+        "historical_same_identity": "NOT_CONFIRMED",
+        "new_formal_scoring_invocations": 0
+      }
     }
+  },
+  "r1r2_score_registration": {
+    "source": "frozen R1 v4.2 and R2 v2.1 packages; see docs/R1R2_SCORE_LOCKS_ZH.md",
+    "score_lock_rows_added": [
+      "R3-KOPF-726",
+      "R4-KEDA-8033",
+      "R4-KEDA-8227",
+      "R4-OTEL-5594",
+      "R4-PROVIDER-HELM-408",
+      "RW-ARGO-CD-23823",
+      "RW-ARGO-CD-27136",
+      "RW-ARGO-CD-29827",
+      "RW-CAND-067",
+      "RW-CAND-068",
+      "RW-CAND-070",
+      "RW-CAND-071",
+      "RW-CAND-072",
+      "RW-CAND-073",
+      "RW-CAND-076-AGGREGATE-VERIFIER-001",
+      "RW-CAND-077",
+      "RW-CAND-081",
+      "RW-CAND-086",
+      "RW-CAND-091",
+      "RW-CAND-094",
+      "RW-CAND-095-AGGREGATE-VERIFIER-001",
+      "RW-CAND-102",
+      "RW-CAND-103",
+      "RW-CAND-104",
+      "RW-CAND-106",
+      "RW-CAND-109",
+      "RW-CAND-114",
+      "RW-CAND-118",
+      "RW-CAND-120",
+      "RW-CAND-127",
+      "RW-CAND-128",
+      "RW-CAND-130",
+      "RW-CAND-137",
+      "RW-CAND-171",
+      "RW-CERTMANAGER-9116",
+      "RW-CERTMANAGER-9118",
+      "RW-CERTMANAGER-9128",
+      "RW-CLUSTER-API-12341",
+      "RW-CROSSPLANE-7733",
+      "RW-CROSSPLANE-7789",
+      "RW-CROSSPLANE-7860",
+      "RW-CROSSPLANE-RUNTIME-1088",
+      "RW-DAPR-10132",
+      "RW-HELM-CONTROLLER-1411",
+      "RW-HELM-CONTROLLER-1412",
+      "RW-HELM-CONTROLLER-1589",
+      "RW-HELM-KEDA-HTTP-LOGGING-001",
+      "RW-HELM-KEDA-RBAC-DISABLED-001",
+      "RW-HELM-PROM-KSM-EMPTY-HEADERS-001",
+      "RW-IMAGE-REFLECTOR-824",
+      "RW-KEDA-7777",
+      "RW-KEDA-8125",
+      "RW-KUSTOMIZE-CONTROLLER-1614",
+      "RW-PROMETHEUS-OPERATOR-8727",
+      "RW-PROMETHEUS-OPERATOR-8739"
+    ],
+    "native_runner_cases_without_lock": [
+      "RW-ARGO-ROLLOUTS-4604",
+      "RW-CLUSTER-API-13937",
+      "RW-KYVERNO-17395"
+    ],
+    "cases_added": [
+      "R4-KEDA-8033",
+      "RW-ARGO-CD-23823",
+      "RW-ARGO-CD-29827",
+      "RW-CERTMANAGER-9116",
+      "RW-CERTMANAGER-9118",
+      "RW-CERTMANAGER-9128",
+      "RW-HELM-CONTROLLER-1412",
+      "RW-PROMETHEUS-OPERATOR-8739"
+    ],
+    "new_formal_scoring_invocations": 0
   }
 }

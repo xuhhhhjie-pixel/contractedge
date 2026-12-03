@@ -15,7 +15,7 @@ def test_release_registry_includes_every_pinned_member():
     import live
 
     registered = live.case_index()
-    assert len(registered) == 140
+    assert len(registered) == 148
     assert 'RW-TEMPO-6509' in registered
     assert len({row['track'] for row in registered.values() if 'track' in row}) == 5
 
@@ -54,7 +54,7 @@ def test_case_without_score_lock_fails_before_preparation(tmp_path):
 
     batch = tmp_path / 'unbound'
     with pytest.raises(ValueError, match='scoring and phase-resource lock'):
-        live.prepare_batch(tmp_path, batch, ['RW-HELM-CONTROLLER-1411'], 1, tmp_path, 'pairs')
+        live.prepare_batch(tmp_path, batch, ['RW-KYVERNO-17395'], 1, tmp_path, 'pairs')
     assert not batch.exists()
 
 

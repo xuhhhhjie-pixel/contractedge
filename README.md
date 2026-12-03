@@ -2,11 +2,11 @@
 
 `develop-system` 交付当前采用的普通 Live 与完整研究组合，包括 PR #38 已集成的公开输入与执行兼容。普通组保留原生 Bash 和公共工具。研究组增加真实 B′、有界源码取材、strict literal-C、公开检查选择或弃权、候选检查及独立 reducer。两组共用统一预算、监督、停写、封存与干净重放。
 
-固定数据集包含 140 案。140 案已通过双组配置加载，92 案有双组真实公开执行及重放证据，50 案具备完整双组资格。完整资格仍以当前设备、管理员资产和实际实验授权为前提。整体效果仍在研究中。
+固定数据集包含 148 案（含 R2 v2.1 追加冻结的 8 案）。148 案已通过双组配置加载，92 案有双组真实公开执行及重放证据，50 案具备完整双组资格。R1 v4.2 的 29 案和 R2 v2.1 的 26 案已登记评分锁。完整资格仍以当前设备、管理员资产和实际实验授权为前提。整体效果仍在研究中。
 
 - [协作者安装、运行与无付费冒烟](docs/COLLABORATOR_SETUP_ZH.md)
 - [发布源、方法与资格口径](RELEASE_SOURCE_VERIFICATION.md)
-- [140 案逐案接入状态](system/release/CASE_QUALIFICATION.json)
+- [148 案逐案接入状态](system/release/CASE_QUALIFICATION.json) · [R1/R2 评分登记](docs/R1R2_SCORE_LOCKS_ZH.md)
 - [版本化资产与权限](docs/DEVELOP_ASSET_INDEX_ZH.md)
 - [研究模块与证据](docs/SYSTEM_STATUS_ZH.md) · [正式运行与授权](docs/DEPLOY_ZH.md) · [评分交接](docs/SCORE_HANDOFF_ZH.md)
 
@@ -18,8 +18,8 @@
 
 | 类别 | 行为与 GT 双指标合格 | 当前发布范围 | 入口 |
 |---|---:|---|---|
-| R1 | 新版评分资格待发布确认 | 29 案（v4.2 冻结） | [成员与资产](benchmark/R1/README.md) · [发布说明](benchmark/R1/RELEASE-NOTES-v4.2.md) |
-| R2 | 新版评分资格待发布确认 | 21 案（v2 冻结） | [成员与资产](benchmark/R2/README.md) · [发布说明](benchmark/R2/RELEASE-NOTES-v2.md) |
+| R1 | 评分锁已登记，待管理员权限探针 | 29 案（v4.2 冻结） | [成员与资产](benchmark/R1/README.md) · [发布说明](benchmark/R1/RELEASE-NOTES-v4.2.md) |
+| R2 | 26 案评分锁已登记，待管理员权限探针；3 案待原生评分交接 | 29 案（v2.1 冻结） | [成员与资产](benchmark/R2/README.md) · [发布说明](benchmark/R2/RELEASE-NOTES-v2.1.md) |
 | R3 | 30/30 | 完整类别 | [成员与资产](benchmark/R3/README.md) · [Release](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r3-v3.3-20261125) |
 | R4 | 30/30 | 完整类别，含 v3.4 重建 | [成员与资产](benchmark/R4/README.md) · [Release](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r4-v3.4-rebuilt-20261126) |
 | R5 | 30/30 | 完整类别，含 v3.4 重建 | [成员与资产](benchmark/R5/README.md) · [Release](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r5-v3.4-rebuilt-20261126) |
@@ -59,7 +59,7 @@ GitHub Release单个附件必须小于2GiB，本项目较大的包会分卷。�
 
 完整修复实验链为：公开任务 → 方法修改Broken → 导出patch → 独立隐藏评分 → 指标汇总。Agentless、SWE-agent、OpenHands等比较方法需要适配该任务/patch接口，可保留自身检索与编辑流程。完整包交给实验管理者；模型进程仅可访问public白名单和允许的源码工作区，不能读取evaluation/、GT、Fixed或历史修复。
 
-公开EXECUTION_PASS只是观察程序完成，不等于隐藏语义PASS。不同案例的终点可为渲染对象、控制决策、转换工件、外部API映射或运行消费行为，不一律声称真实集群/云最终收敛。完整 140 案尚未完成普通组和研究组的效果实验。已有开发案例与工程验收按各自身份保留。
+公开EXECUTION_PASS只是观察程序完成，不等于隐藏语义PASS。不同案例的终点可为渲染对象、控制决策、转换工件、外部API映射或运行消费行为，不一律声称真实集群/云最终收敛。完整 148 案尚未完成普通组和研究组的效果实验。已有开发案例与工程验收按各自身份保留。
 
 ## 版本、分区与来源
 
