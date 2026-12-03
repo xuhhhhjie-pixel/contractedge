@@ -326,12 +326,14 @@ def validate_profile(profile):
     expected_m4 = {'kind', 'id', 'file', 'sha256'}
     if 'basis_binding' in research['m4']:
         binding = research['m4']['basis_binding']
-        if (not local_bridge_qualification or paired or research['m4']['kind'] != bridge_checks.KIND
+        formal_treatment = paired and profile['fusion_pair']['arm'] == 'TREATMENT' and (
+            profile['pricing']['usage_kind'] == 'PROVIDER_REPORTED')
+        if (not (local_bridge_qualification or formal_treatment) or research['m4']['kind'] != bridge_checks.KIND
                 or not isinstance(binding, dict) or set(binding) != {'policy', 'file', 'sha256'}
                 or binding['policy'] != public_basis_binding.POLICY
                 or not isinstance(binding['file'], str) or not binding['file']
                 or not isinstance(binding['sha256'], str) or not re.fullmatch(r'[a-f0-9]{64}', binding['sha256'])):
-            raise ValueError('Public basis binding requires an explicitly versioned local bridge qualification')
+            raise ValueError('Public basis binding requires a versioned bridge qualification or frozen treatment')
         expected_m4.add('basis_binding')
     if research['m4']['kind'] == bridge_checks.KIND and (
             set(research['m4']) != expected_m4

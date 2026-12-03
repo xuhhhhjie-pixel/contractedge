@@ -40,7 +40,7 @@ def payload(action):
 
 
 def case(args, name, responses, *, research=False, mutation=None, missing_usage=False, duplicate=False,
-         profile_path=None, m2_parser=None, public_root=None, tools_root=None):
+         profile_path=None, m2_parser=None, public_root=None, tools_root=None, supervised_argv=None):
     dest = args.out / name
     dest.mkdir(mode=0o700)
     run = dest / 'run'
@@ -57,6 +57,11 @@ def case(args, name, responses, *, research=False, mutation=None, missing_usage=
         write_json(profile, config)
     else:
         profile = base
+    if supervised_argv is not None and (load(profile)['pricing']['usage_kind'] != 'SYNTHETIC_LOCAL'
+            or any(arg in supervised_argv for arg in ('--authorization', '--provider-config', '--endpoint'))
+            or supervised_argv[:3] != [sys.executable, '-m', 'contractedge.graph_repair.harness.common_entry']
+            or supervised_argv[supervised_argv.index('--profile')+1] != str(profile)):
+        raise ValueError('The loopback supervisor requires a synthetic local profile and public entry argv')
     captured, errors = [], []
 
     class LocalResponses(BaseHTTPRequestHandler):
@@ -111,12 +116,24 @@ def case(args, name, responses, *, research=False, mutation=None, missing_usage=
                 command.extend(['--check-modules',str(args.modules),'--check-helm',str(args.helm)])
             if m2_parser is not None:
                 command.extend(['--m2-go-parser',str(m2_parser),'--m2-go-parser-sha256',file_sha(m2_parser)])
-            write_json(dest/'invocation.json',command)
-            completed = subprocess.run(command,env=env,capture_output=True,text=True,timeout=420)
-            (dest/'cli.stdout').write_text(completed.stdout)
-            (dest/'cli.stderr').write_text(completed.stderr)
-            assert completed.returncode == 0, (name, completed.returncode,
-                load(run/'result.json') if (run/'result.json').is_file() else completed.stderr)
+            if supervised_argv is not None:
+                from contractedge.execution import live_supervision
+
+                command = supervised_argv + ['--endpoint',f'http://127.0.0.1:{server.server_port}/v1']
+                run = Path(command[command.index('--out')+1])
+                binding = {'slot':name, 'freeze_sha256':file_sha(profile), 'qualification_only':True}
+                write_json(dest/'invocation.json',command)
+                code = live_supervision.supervise(command, cwd=SYSTEM, env=env, out=run,
+                                                  log=dest/'supervision', binding=binding)
+                assert code == 0, (name,code,(dest/'supervision/controller.stderr').read_text())
+                live_supervision.require_successful_exit(run,dest/'supervision',slot=name,freeze=file_sha(profile))
+            else:
+                write_json(dest/'invocation.json',command)
+                completed = subprocess.run(command,env=env,capture_output=True,text=True,timeout=420)
+                (dest/'cli.stdout').write_text(completed.stdout)
+                (dest/'cli.stderr').write_text(completed.stderr)
+                assert completed.returncode == 0, (name, completed.returncode,
+                    load(run/'result.json') if (run/'result.json').is_file() else completed.stderr)
             if duplicate:
                 before = file_sha(run/'money.json')
                 count = len(captured)

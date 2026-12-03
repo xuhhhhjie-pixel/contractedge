@@ -4,8 +4,9 @@ import json
 from pathlib import Path
 import tarfile
 
-from contractedge.dataset.benchmark import checked_public_file, file_sha
+from contractedge.dataset.benchmark import checked_public_file, confined, file_sha
 from contractedge.experiments import m4_yaml
+from contractedge.graph_repair.harness import public_basis_binding
 from contractedge.graph_repair.harness.common_checks import checked_asset, source_tree_sha
 from contractedge.graph_repair.state import append_jsonl, write_json
 from contractedge.source.snapshot import compute_snapshot
@@ -18,49 +19,84 @@ ARMS = frozenset({'CONTROL', 'TREATMENT'})
 CONFIG = Path(__file__).resolve().parents[4] / 'configs/live-research-6237'
 CHECK = CONFIG / 'secret-merge-v1.json'
 PACKET = CONFIG / 'public-m1.json'
+BASIS = CONFIG.parent / 'kustomize-6237-public-basis-ranges-v1.json'
 SCHEMA = 'contractedge.public-bridge-check.v1'
 MATRIX_SCHEMA = 'contractedge.production_generation_observation.v1'
 MODES = {'control', 'control_configmap', 'trigger', 'override'}
 
 
-def pair_identity():
-    return {'policy': KIND, 'case_id': CASE, 'check_id': CHECK_ID, 'check_sha256': file_sha(CHECK),
+def basis_reference(filename):
+    return {'policy': public_basis_binding.POLICY, 'file': filename, 'sha256': file_sha(BASIS)}
+
+
+def pair_identity(policy=None):
+    identity = {'policy': KIND, 'case_id': CASE, 'check_id': CHECK_ID, 'check_sha256': file_sha(CHECK),
             'packet_sha256': file_sha(PACKET), 'implementation_sha256': file_sha(Path(__file__)),
             'yaml_reader_sha256': file_sha(Path(m4_yaml.__file__))}
+    if policy == public_basis_binding.POLICY:
+        identity['basis_binding'] = {**basis_reference(BASIS.name),
+                                     'implementation_sha256': file_sha(Path(public_basis_binding.__file__))}
+    elif policy is not None:
+        raise ValueError('Unknown public bridge basis policy')
+    return identity
 
 
-def arm_identity(arm):
+def pair_policy(identity):
+    if not isinstance(identity, dict) or not isinstance(identity.get('basis_binding', {}), dict):
+        raise ValueError('The public bridge pair identity is malformed')
+    binding = identity.get('basis_binding', {})
+    policy = binding.get('policy')
+    if identity != pair_identity(policy):
+        raise ValueError('The public bridge pair identity is not registered')
+    return policy
+
+
+def profile_policy(profile):
+    binding = profile['research']['m4'].get('basis_binding')
+    return binding.get('policy') if isinstance(binding, dict) else None
+
+
+def arm_identity(arm, policy=None):
     if arm not in ARMS:
         raise ValueError('Unknown public bridge arm')
-    return KIND if arm == 'TREATMENT' else None
+    return (policy or KIND) if arm == 'TREATMENT' else None
 
 
-def verify_profile(profile, arm):
+def verify_profile(profile, arm, policy=None):
     check = profile['research']['m4']
     expected = ({'kind': 'unregistered'} if arm_identity(arm) is None else
                 {'kind': KIND, 'id': CHECK_ID, 'file': check.get('file'), 'sha256': file_sha(CHECK)})
+    if arm == 'TREATMENT' and policy is not None:
+        if policy != public_basis_binding.POLICY:
+            raise ValueError('Unknown public bridge basis policy')
+        expected['basis_binding'] = basis_reference(BASIS.name)
     if profile['case']['id'] != CASE or check != expected or (arm == 'TREATMENT' and not check['file']):
         raise ValueError('The public bridge profile does not match the registered arm')
 
 
 def verify_paid_freeze(profile, profile_path, out, freeze_path, authorization):
-    from contractedge.dataset.benchmark import confined
     arm = profile['fusion_pair']['arm']
-    verify_profile(profile, arm)
     frozen = json.loads(freeze_path.read_bytes())
+    policy = pair_policy(frozen.get('public_bridge', {}))
+    verify_profile(profile, arm, policy)
     slot = frozen.get('slots', {}).get(f'{CASE}.{arm}', {}).get('slot', {})
     digest = authorization.get('comparison_freeze_sha256')
     files = authorization['files']
-    if (frozen['mode'] != MODE or frozen.get('public_bridge') != pair_identity()
+    if (frozen['mode'] != MODE or frozen.get('qualification_only', False) is not False
             or files.get(str(freeze_path)) != digest or file_sha(freeze_path) != digest
             or slot.get('profile') != str(profile_path.resolve()) or slot.get('live_out') != str(out)
-            or slot.get('arm') != arm or slot.get('bridge_pair') != arm_identity(arm)):
+            or slot.get('arm') != arm or slot.get('bridge_pair') != arm_identity(arm, policy)
+            or slot.get('bridge_basis_policy') != policy):
         raise ValueError('The public bridge authorization lacks its frozen arm, policy or output')
     if arm_identity(arm):
         spec = profile['research']['m4']
         contract = confined(profile_path.resolve().parent, spec['file'])
         if files.get(str(contract)) != spec['sha256'] or file_sha(contract) != spec['sha256']:
             raise ValueError('The public bridge authorization lacks its registered check')
+        if policy is not None:
+            basis = confined(profile_path.resolve().parent, spec['basis_binding']['file'])
+            if files.get(str(basis)) != spec['basis_binding']['sha256'] or file_sha(basis) != spec['basis_binding']['sha256']:
+                raise ValueError('The public bridge authorization lacks its registered basis binding')
 
 def unique_object(pairs):
     obj = dict(pairs)
@@ -94,6 +130,11 @@ def validate_check(check, spec, binding, fixture_members):
 
 def load_registration(profile, spec, case, shared, directory, manifest, requirement, environment):
     check = checked_asset(profile.resolve().parent, spec)
+    if 'basis_binding' in spec:
+        basis = spec['basis_binding']
+        if basis != basis_reference(BASIS.name):
+            raise ValueError('The public bridge profile has an unregistered basis binding')
+        checked_asset(profile.resolve().parent, basis)
     archives = {filename: checked_public_file(directory, manifest, filename)
                 for filename in ('behavior-bridge-v2.tar.gz', 'gomod-v2.tar.gz')}
     binding = {'case_id': case['id'], 'task_manifest_sha256': case['task_manifest_sha256'],

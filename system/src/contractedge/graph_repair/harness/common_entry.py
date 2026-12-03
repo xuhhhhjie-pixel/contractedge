@@ -150,7 +150,7 @@ def load_profile(path):
                      ('research', 'm2', 'm2_prefer', 'initial_retrieval', 'supplied_source', 'm2_usage_task')))):
             raise ValueError('The fusion pair must keep distinct ordinary and full research routes')
     if 'fusion_pair' in profile and profile['fusion_pair']['arm'] in bridge_checks.ARMS:
-        bridge_checks.verify_profile(profile, profile['fusion_pair']['arm'])
+        bridge_checks.verify_profile(profile, profile['fusion_pair']['arm'], bridge_checks.profile_policy(profile))
     if 'research_fusion' in profile:
         from contractedge.graph_repair.harness import research_fusion
         research_fusion.validate_profile(profile)
@@ -456,7 +456,7 @@ def run(args):
         'edit_interface': 'STRICT_LITERAL_C' if fusion else 'NATIVE_LIVE_SHELL',
         **({'public_bridge_pair': {'arm': fusion_pair['arm'],
                                   'enabled': bridge_checks.arm_identity(fusion_pair['arm']) is not None,
-                                  **bridge_checks.pair_identity()}}
+                                  **bridge_checks.pair_identity(batch_receipt.get('public_bridge_basis_policy'))}}
            if fusion_pair and fusion_pair['arm'] in bridge_checks.ARMS else {}),
     })
     workspace = out / 'candidate'

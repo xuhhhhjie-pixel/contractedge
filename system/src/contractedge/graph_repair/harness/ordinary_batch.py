@@ -180,7 +180,7 @@ def require_predecessor(case, batch_digest, *, bind_run=False, fusion=False):
             abstention = read(live / 'fusion_m5_abstention.json')
             if abstention.get('status') != 'ABSTAINED' or abstention.get('execution') != 'NOT_RUN':
                 raise ValueError('missing registered-check execution or explicit abstention')
-        if (not (fusion and not actions.exists()) and
+        if ('bridge_pair' not in case and not (fusion and not actions.exists()) and
                 any(log.get('observation',{}).get('status') not in status
                     for log in map(json.loads,actions.read_text().splitlines()) if log.get('status') != 'UNCHANGED')):
             raise ValueError('public infrastructure failure')
@@ -191,7 +191,8 @@ def require_predecessor(case, batch_digest, *, bind_run=False, fusion=False):
 def require_bridge_public_closure(live, case):
     selected = read(live / 'fusion_m4_selection.json')
     identity = read(live / 'identity.json')['public_bridge_pair']
-    expected = {**bridge_checks.pair_identity(), 'arm': case['arm'],
+    policy = case.get('bridge_basis_policy')
+    expected = {**bridge_checks.pair_identity(policy), 'arm': case['arm'],
                 'enabled': case['bridge_pair'] is not None}
     if identity != expected:
         raise ValueError('Live public bridge identity differs from the frozen arm')
@@ -209,18 +210,21 @@ def require_bridge_public_closure(live, case):
     if (not rows or rows[0]['action'] != 0 or rows[0]['status'] != 'EXECUTED'
             or any(row['status'] != 'UNCHANGED' and
                    (not row.get('closure_confirmed') or row['observation']['status'] not in
-                    FUSION_PUBLIC_OUTCOMES | {'CHECK_ARTIFACT_INVALID'}) for row in rows)):
+                    FUSION_PUBLIC_OUTCOMES) for row in rows)):
         raise ValueError('Public bridge infrastructure, identity or observation closure failure')
 
 
 def validate_bridge_pair(cases, identity):
     fields = ('id', 'case_binding', 'shared_public', 'score_binding', 'score_assets')
-    if (identity != bridge_checks.pair_identity() or len(cases) != 2
+    policy = bridge_checks.pair_policy(identity)
+    if (len(cases) != 2
             or {row['arm'] for row in cases} != bridge_checks.ARMS
             or any(cases[0][k] != cases[1][k] for k in fields)
             or cases[0]['id'] != bridge_checks.CASE or cases[0]['shared_public']['kind'] != 'published-bridge'
-            or any(row['bridge_pair'] != bridge_checks.arm_identity(row['arm']) for row in cases)):
+            or any(row.get('bridge_basis_policy') != policy
+                   or row['bridge_pair'] != bridge_checks.arm_identity(row['arm'], policy) for row in cases)):
         raise ValueError('The public bridge arms, registrations or common identities differ')
+    return policy
 
 
 def check(profile, profile_path, out):
@@ -241,8 +245,9 @@ def check(profile, profile_path, out):
     pair=schema in {PAIR_SCHEMA,FUSION_PAIR_SCHEMA,FUSION_SERIAL_SCHEMA,BRIDGE_PAIR_SCHEMA}
     cases=manifest['cases']
     case_ids={x['id'] for x in cases}
+    basis_policy = None
     if bridge_pair:
-        validate_bridge_pair(cases, manifest.get('public_bridge'))
+        basis_policy = validate_bridge_pair(cases, manifest.get('public_bridge'))
     elif serial_fusion:
         if len(cases) not in (2, 4) or len(case_ids)*2 != len(cases):
             raise ValueError('A fused batch must have one or two complete pairs')
@@ -268,9 +273,9 @@ def check(profile, profile_path, out):
         raise ValueError('Fusion pair profile and slot arm do not match')
     if bridge_pair:
         slot = cases[position]
-        bridge_checks.verify_profile(profile, slot['arm'])
+        bridge_checks.verify_profile(profile, slot['arm'], basis_policy)
         if (Path(slot['profile']) != profile_path.resolve()
-                or slot['bridge_pair'] != bridge_checks.arm_identity(cfg['arm'])
+                or slot['bridge_pair'] != bridge_checks.arm_identity(cfg['arm'], basis_policy)
                 or profile['research']['m1']['sha256'] != bridge_checks.pair_identity()['packet_sha256']):
             raise ValueError('The public bridge profile does not belong to this frozen slot')
     if fusion and (bridge_pair or serial_fusion or 'shared_public' in profile):
@@ -301,4 +306,5 @@ def check(profile, profile_path, out):
             'required_for_current_case':remaining[0]['case_minimum'],
             'required_for_entire_batch_on_day_one':peak(all_rows),
             'planned_prefix_retention':all_rows[position]['previous_retention'],
+            **({'public_bridge_basis_policy':basis_policy} if basis_policy is not None else {}),
             'shortfalls':deficits, **({'run_id':out.name} if pair else {})}
