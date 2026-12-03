@@ -1136,6 +1136,101 @@
     },
     "score_published_release": "r4-v3.4-rebuilt-20261126"
   },
+  "RW-PROMETHEUS-16340": {
+    "case_version": "v1-ce-v3.3-20261124",
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 5368709120,
+          "inodes": 120000
+        },
+        "post_score_retained": {
+          "bytes": 1610612736,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 4294967296,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      },
+      "RESEARCH": {
+        "live_required_free": {
+          "bytes": 6442450944,
+          "inodes": 120000
+        },
+        "post_score_retained": {
+          "bytes": 1610612736,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 4294967296,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "score_case.py",
+      "evaluation": {
+        "R5/RW-PROMETHEUS-16340/adapter-v2.json": "c641b328211dec0b7c11d4d427b653cbf54b68fc4738ec8f5fdcaf18916d4a72",
+        "R5/RW-PROMETHEUS-16340/behavior-bridge-v2.tar.gz": "5f2df2773cbc468cae1198a1ef49e8a0eba4d65d092b196c1d73dd40f549a6ca",
+        "R5/RW-PROMETHEUS-16340/broken-source.tar.gz": "469a670da936c065abd5d0f592b6818d4fbdb25d89f30c916fd5d8b7f3f936f3",
+        "R5/RW-PROMETHEUS-16340/gomod.tar.gz": "e7f2f191343061f7d1b39155fbced6608bb9875f5bd118acbb83e1277730e095",
+        "R5/RW-PROMETHEUS-16340/isolated-oracle-v2.tar.gz": "e328fc01f960a466b92184ad31978f11e4f9b4631a49a1b01e2cf983475fbf5b",
+        "R5/RW-PROMETHEUS-16340/setup.tar.gz": "e2cea712b8e5a44bced409ea1a25124dde51359c73a7e90947becdccd70981ac"
+      },
+      "runtime_resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 512
+      },
+      "sample": "plugins/minimum.go",
+      "source_mount_mode": "legacy_readwrite",
+      "tools": {
+        "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
+        "score_case.py": "b3eee3feda444fad84a0ac8ccf46bcc0b6c42344c9d242992085523efa807264",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/artifact_adapter.py": "7fc39d98b0e1a6eef8c12bd8f5a93a8a0b05c4984558b64604636b3a7f0334a9",
+        "scorer/artifact_cli.py": "90cd32c695289c3b70f552bc9f408d97279480dd0490fa01719f5ed124515130",
+        "scorer/artifact_scoring.py": "cd6d67155a6678719ff70a506ad28201a9b9a131cfabd0005e26ef5aefb17d9f",
+        "scorer/cli.py": "5838f51c43da71f32b9b57636ca850bb02112aa7659f76a814d8c4286c1d0529",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48",
+        "scorer/scoring.py": "78c73083ab54a17fe78334e097cc19b583d5974f2dc7575eee907a3cf9fd60a2"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "c641b328211dec0b7c11d4d427b653cbf54b68fc4738ec8f5fdcaf18916d4a72",
+      "baseline_tree": "c097a772697eeea2d190d88791cd8c835be614dd",
+      "broken_source_sha256_with_permissions": "6ce2985925ca5a32946606e14ad4ab750edaec6d30f47cc60b60bae911e146e9"
+    },
+    "score_images": {
+      "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+      "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b": "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b"
+    },
+    "score_public_identity": {
+      "adapter-v2.json": "c641b328211dec0b7c11d4d427b653cbf54b68fc4738ec8f5fdcaf18916d4a72",
+      "broken-source.tar.gz": "469a670da936c065abd5d0f592b6818d4fbdb25d89f30c916fd5d8b7f3f936f3"
+    },
+    "score_published_release": "r5-v3.4-rebuilt-20261126"
+  },
   "RW-PROMETHEUS-17807": {
     "case_version": "v1-ce-v3.3-20261124",
     "resource_floors": {
@@ -1322,6 +1417,101 @@
     "score_public_identity": {
       "adapter-v2.json": "67545ada818a6bcfee0a132cc6cc44e4071952ba845ebcceed0555c0d145090e",
       "broken-source.tar.gz": "7e965d75752d6bb8f057f29fe00b0414f679648457637b9bd7c2c2581e604bbb"
+    },
+    "score_published_release": "r5-v3.4-rebuilt-20261126"
+  },
+  "RW-THANOS-6503": {
+    "case_version": "v1-ce-v3.3-20261124",
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 5368709120,
+          "inodes": 120000
+        },
+        "post_score_retained": {
+          "bytes": 1610612736,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 4294967296,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      },
+      "RESEARCH": {
+        "live_required_free": {
+          "bytes": 6442450944,
+          "inodes": 120000
+        },
+        "post_score_retained": {
+          "bytes": 1610612736,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 4294967296,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "score_case.py",
+      "evaluation": {
+        "R5/RW-THANOS-6503/adapter-v2.json": "ae327682989eb6cc88cb9239522310afd3070ada3f61b1a41c234979a7a67cca",
+        "R5/RW-THANOS-6503/behavior-bridge-v2.tar.gz": "dc3bd93c5482386005c886aecad33ee060f490f2b79d36c1eb703a8b3e7cb774",
+        "R5/RW-THANOS-6503/broken-source.tar.gz": "a9d87679785b4ead97513c862abebdb50f119aea583735ee019b802f67bac2ff",
+        "R5/RW-THANOS-6503/gomod.tar.gz": "5dc5236f3a577acafbeb637fa9de3ff07cd6b361de5f3a730be42dbed298181f",
+        "R5/RW-THANOS-6503/isolated-oracle-v2.tar.gz": "76a08c131012bdca9575dcab12eb95cc3ff279f8c62ddd9752cda78192cd41b0",
+        "R5/RW-THANOS-6503/setup.tar.gz": "e412e175367a0c9ffd264d16ec0610fa843a7f9104904783b6ded0d9d0418ece"
+      },
+      "runtime_resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 512
+      },
+      "sample": "cmd/thanos/main.go",
+      "source_mount_mode": "legacy_readwrite",
+      "tools": {
+        "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
+        "score_case.py": "b3eee3feda444fad84a0ac8ccf46bcc0b6c42344c9d242992085523efa807264",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/artifact_adapter.py": "7fc39d98b0e1a6eef8c12bd8f5a93a8a0b05c4984558b64604636b3a7f0334a9",
+        "scorer/artifact_cli.py": "90cd32c695289c3b70f552bc9f408d97279480dd0490fa01719f5ed124515130",
+        "scorer/artifact_scoring.py": "cd6d67155a6678719ff70a506ad28201a9b9a131cfabd0005e26ef5aefb17d9f",
+        "scorer/cli.py": "5838f51c43da71f32b9b57636ca850bb02112aa7659f76a814d8c4286c1d0529",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48",
+        "scorer/scoring.py": "78c73083ab54a17fe78334e097cc19b583d5974f2dc7575eee907a3cf9fd60a2"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "ae327682989eb6cc88cb9239522310afd3070ada3f61b1a41c234979a7a67cca",
+      "baseline_tree": "76cd32aa8dd6d441334d145f866249179edc9534",
+      "broken_source_sha256_with_permissions": "a1fa697adc2cb1603cad699c5f9d9653c28fee74c7dfe34f28ccfcc4c21bb283"
+    },
+    "score_images": {
+      "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+      "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b": "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b"
+    },
+    "score_public_identity": {
+      "adapter-v2.json": "ae327682989eb6cc88cb9239522310afd3070ada3f61b1a41c234979a7a67cca",
+      "broken-source.tar.gz": "a9d87679785b4ead97513c862abebdb50f119aea583735ee019b802f67bac2ff"
     },
     "score_published_release": "r5-v3.4-rebuilt-20261126"
   }
