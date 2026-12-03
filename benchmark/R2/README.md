@@ -12,6 +12,10 @@ python3 tools/download_benchmark.py --class R2 --dest ./datasets --extract
 
 模型仅可见公开白名单任务与Broken工作区，不能读取完整包中的evaluation/、GT和历史修复。支持Linux/amd64；各案例实际观察边界和资源要求见包内README、task.yaml及运行契约。
 
-## 冻结版本 v2（2026-11-26）
+## 冻结版本 v2.1（2026-12-04）
+
+`frozen_case_ids.txt` 现在是 R2 冻结版 `R2-quality30-full-20261019-v2.1-frozen-20261204` 的 29 条冻结名单（v2 的 21 条加追加的 8 条）；仅 `RW-SOURCE-CONTROLLER-1904` 仍是候选，不进论文主表。**公开输入变更 1 处**：`RW-CERTMANAGER-9128` 的任务文本增加一句，本目录 `manifest.jsonl` 仅该案一行变化，使用原任务文本得到的 9128 结果不能与本版本比较。说明见 `RELEASE-NOTES-v2.1.md`，摘要见 `RELEASE-DIGESTS.json`。**冻结不等于授予资格**；完整实验包尚未上传，`../RELEASE_INDEX.json` 仍描述 v1 资产。
+
+## 冻结版本 v2（2026-11-26，已被 v2.1 取代）
 
 `frozen_case_ids.txt` 是 R2 冻结版 `R2-quality30-full-20261019-v2-frozen-20261126` 的 21 条冻结名单；其余 9 条仍是候选，不进论文主表，原因见 `RELEASE-NOTES-v2.md`。本版本**没有公开输入变更**：公开任务文件与原发布包逐文件相同，本目录的 `manifest.jsonl` 与 `case_ids.txt` 保持不变；变化只在评估侧（私有判据与场景，不在本仓库）。摘要见 `RELEASE-DIGESTS.json`。**冻结不等于授予资格**；完整实验包尚未上传，`../RELEASE_INDEX.json` 仍描述 v1 资产。

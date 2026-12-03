@@ -320,6 +320,13 @@
       "task_manifest_sha256": "c9946802b619eb59c0a2fd612b35f07463f5215fbd125950d77f671c818eb678",
       "track": "R4"
     },
+    "R4-KEDA-8033": {
+      "release": "r2-v2.1",
+      "route": "generic:build:1",
+      "source_sha256": "76411b3120642bab7bcb8fb3f76138e76fbef9088fd79a213d33e642602368fc",
+      "task_manifest_sha256": "2ba1f1448ff1d35e33efcf4f05418dbe5cb9bc1f03152edc86f0e3747c028aef",
+      "track": "R2"
+    },
     "R4-KEDA-8227": {
       "release": "r2-v2",
       "route": "generic:build:1",
@@ -506,11 +513,25 @@
       "task_manifest_sha256": "05890086617d54d178997333d137039072aea8ec7af533dcf42b1dc81879b16f",
       "track": "R5"
     },
+    "RW-ARGO-CD-23823": {
+      "release": "r2-v2.1",
+      "route": "generic:build:1",
+      "source_sha256": "279585c75849ec3f1fd28efeae8a57bb7d099f70b1ecbe459476f4b332157f9e",
+      "task_manifest_sha256": "7ca4346853f4b4bf0ff6888440e65b2aa726ceb32ba61c409fa6f3471df81a1e",
+      "track": "R2"
+    },
     "RW-ARGO-CD-27136": {
       "release": "r2-v2",
       "route": "generic:build:1",
       "source_sha256": "804895d7bd54db581614bd48cea73b5430ddb2d542d42f565aca319faefd4356",
       "task_manifest_sha256": "b2c6f1c638d7b7282492af397bbd589cb1820d5eb54f8ab771766aa909589d0e",
+      "track": "R2"
+    },
+    "RW-ARGO-CD-29827": {
+      "release": "r2-v2.1",
+      "route": "generic:build:1",
+      "source_sha256": "59c9d4f01ddba913b211aeea06da888b03c43f1a9008d8ecc476f29a01cbfb87",
+      "task_manifest_sha256": "f0b77ec657f40dca1d5e3d09e0d7bf2494bcda5b94616c30442f174767c78d7b",
       "track": "R2"
     },
     "RW-ARGO-ROLLOUTS-4604": {
@@ -702,6 +723,36 @@
       "task_manifest_sha256": "c9c7d73cfe9ae4be58ab8a95b1bbbfab4541c8c3b82d598ab536e84b000e2247",
       "track": "R1"
     },
+    "RW-CERTMANAGER-9116": {
+      "release": "r2-v2.1",
+      "route": "generic:build:1",
+      "source_sha256": "884a0d04adbc61933d0f5f80af9b2870050f3ae7bedfa2e032a38419de28776e",
+      "task_manifest_sha256": "641890f408e29eb490899dd38bef0c2a8f6edaf6d35595d181e38e0f5d1c716f",
+      "track": "R2"
+    },
+    "RW-CERTMANAGER-9118": {
+      "release": "r2-v2.1",
+      "route": "generic:build:1",
+      "source_sha256": "c8d21ff62412cf2fdd3dedc84a6d4790d22a65a11099474252391b2330ef9126",
+      "task_manifest_sha256": "f2413b98e27c859be2926818ffa5a48ebb6c2d687c665476c6ce3a24ff776483",
+      "track": "R2"
+    },
+    "RW-CERTMANAGER-9128": {
+      "main_index_identity": {
+        "source_sha256": "46b3258401a6eee782c4becb7d079c9231567491977ad7c67f3554493978f5f8",
+        "task_manifest_sha256": "9b66a725443a9da3c7e6a31bdb1556853f46ae8b8731b054f68abf2d307d7c5f"
+      },
+      "overlay_files": {
+        "manifest.json": "c8299be4f704a10a1780aa57e3372bc22647103ef0920e47241277ad020caa11",
+        "task.yaml": "ebd1d4b13849fe02b52a109579fbd593e79c0c476ce702e5a47bd0ce2d0573f8"
+      },
+      "published_overlay": "system/release/public-assets/r2-v2.1-overlay/RW-CERTMANAGER-9128",
+      "release": "r2-v2.1",
+      "route": "generic:build:1",
+      "source_sha256": "46b3258401a6eee782c4becb7d079c9231567491977ad7c67f3554493978f5f8",
+      "task_manifest_sha256": "c8299be4f704a10a1780aa57e3372bc22647103ef0920e47241277ad020caa11",
+      "track": "R2"
+    },
     "RW-CLUSTER-API-12341": {
       "release": "r2-v2",
       "route": "generic:bridge:1",
@@ -856,6 +907,13 @@
       "route": "generic:build:1",
       "source_sha256": "d4e63b257089db64430e7c7233b192301248fc2984d36ea4806c543ca2dce2b1",
       "task_manifest_sha256": "10c0b36ce028317e375d7ac0b86db9eaef90bfff8df0273f5e21dd5b98391c53",
+      "track": "R2"
+    },
+    "RW-HELM-CONTROLLER-1412": {
+      "release": "r2-v2.1",
+      "route": "generic:build:1",
+      "source_sha256": "3354f9b6008737c6da68ed4346a7cdf9369a18d3ee0b6918a51fb0d34553ae17",
+      "task_manifest_sha256": "015066cdfa174de7b4b27545f18c10ede1fd9968d22eb27fc92467fbea1f9b89",
       "track": "R2"
     },
     "RW-HELM-CONTROLLER-1589": {
@@ -1022,6 +1080,13 @@
       "route": "generic:bridge:1",
       "source_sha256": "93d51659944da9c6a9d27c7e70fea1b2189ce468e46393d769e490709b83059f",
       "task_manifest_sha256": "d0511bf49de416e5ac02d930ddc519e53bb854aec0dfeaf08845c9876ae940c0",
+      "track": "R2"
+    },
+    "RW-PROMETHEUS-OPERATOR-8739": {
+      "release": "r2-v2.1",
+      "route": "generic:build:1",
+      "source_sha256": "a98fc07cefbfafb0ae46f1323ed4a56f7367ee7e390faf5ad4d6b991926c9e5e",
+      "task_manifest_sha256": "9f5e3bd8ef32dd795285e94cfb422f22a513c1528096aba4c09c9f3f228c6b4f",
       "track": "R2"
     },
     "RW-PROVIDER-AWS-2343": {
