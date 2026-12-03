@@ -47,3 +47,34 @@ def test_fusion_pair_paid_preflight_recognizes_the_same_bound_runtime_mount(tmp_
     profile['implementation_sha256']='implementation'
     with pytest.raises(ValueError, match='dependencies'):
         common_entry.verify_paid_build_inputs(profile,tmp_path,tmp_path,manifest,runtime)
+
+
+def test_formal_score_registration_snapshot_accepts_unrelated_qualification(tmp_path, monkeypatch):
+    import json
+    import live
+
+    registry = tmp_path/'global-score-lock.json'
+    approved = {'case-a': {'score_identity': {'adapter_sha256':'a'*64}}}
+    registry.write_text(json.dumps(approved))
+    monkeypatch.setattr(live,'SCORE_LOCK',registry)
+    snapshot = tmp_path/'score-registration-snapshot.json'
+    live.write(snapshot,live.selected_score_registrations({'case-a'}))
+    registry.write_text(json.dumps({**approved,'case-b':{'newly_qualified':True}}))
+    live.verify_selected_score_registrations(snapshot)
+    registry.write_text(json.dumps({'case-a': {'score_identity': {'adapter_sha256':'b'*64}}}))
+    with pytest.raises(ValueError,match='registration changed'):
+        live.verify_selected_score_registrations(snapshot)
+
+
+def test_helm_build_relocates_its_binary_without_making_source_writable(tmp_path, monkeypatch):
+    from contractedge.dataset.benchmark import file_sha
+    from contractedge.execution import published_build_compat as public_build
+
+    env = tmp_path/'environment.json'
+    env.write_text('registered environment')
+    monkeypatch.setattr(public_build,'HELM_ENVIRONMENT_SHA256',file_sha(env))
+    assert public_build.build_environment('R3-HELM-9175',env) == ['--env=GOFLAGS=-o=/tmp/contractedge-helm']
+    assert public_build.build_environment('other-case',env) == []
+    env.write_text('edited environment')
+    with pytest.raises(ValueError,match='Helm build environment differs'):
+        public_build.build_environment('R3-HELM-9175',env)

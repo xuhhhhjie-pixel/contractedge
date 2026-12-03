@@ -9,6 +9,15 @@ BUILD_SHA256 = 'b25c0edd2556eba7529785e8a1bdedcbe6bf352a93b927d8c6119a7c01eb1d5b
 SCENARIO = 'build-published-gateway-model'
 ASSET_MOUNT = '/work/.contractedge-deps/published-build'
 SCRATCH_MOUNTS = {'/work/.contractedge-deps/runtime', '/work/.contractedge-deps/runtime-cache'}
+HELM_ENVIRONMENT_SHA256 = '829044e97fa8f1afb62bc34bde9f9c95cb55bca51868e2be7922321c2c0f6b3d'
+
+
+def build_environment(case_id, environment):
+    if case_id != 'R3-HELM-9175':
+        return []
+    if hashlib.sha256(Path(environment).read_bytes()).hexdigest() != HELM_ENVIRONMENT_SHA256:
+        raise ValueError('The registered Helm build environment differs')
+    return ['--env=GOFLAGS=-o=/tmp/contractedge-helm']
 
 
 def valid_published_mounts(mounts, pinned_files, *, allow_scratch=True):

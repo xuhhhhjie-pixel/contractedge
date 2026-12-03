@@ -177,7 +177,7 @@ def verify_paid_build_inputs(profile, public, directory, manifest, environment):
     from contractedge.execution.published_build_compat import valid_published_mounts
     if not valid_published_mounts(environment.get('public_mounts', []), manifest.get('file_sha256', {}),
                                   allow_scratch='fusion_pair' in profile):
-        raise ValueError('Paid published build requires registered public dependencies and temporary mounts')
+        raise ValueError('Paid published build requires registered read-only public dependencies or a registered temporary dependency mount')
     for name in manifest['files']:
         checked_public_file(directory, manifest, name)
 

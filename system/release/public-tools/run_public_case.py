@@ -11,6 +11,7 @@ def main():
  if not source.is_relative_to(root) or not inputs.is_relative_to(root):raise ValueError('Workspace paths escape their root')
  env=inputs/'environment.json';original=json.loads(env.read_text())
  config=published_build_compat.legacy_build(record['case_id'],original,env);image,digest=config['runtime_image'].rsplit('@',1)
+ build_environment=published_build_compat.build_environment(record['case_id'],env)
  runtime=Adapter(case_id=record['case_id'],patchable_paths=(),forbidden_paths=(),image=image,image_digest=digest,resources=config['resources'],timeout_seconds=config['timeout_seconds'])
  output=a.output.resolve(strict=False);output.mkdir(parents=True,exist_ok=False);results=[]
  with tempfile.TemporaryDirectory(prefix='contractedge-public-run-') as tmp:
@@ -45,9 +46,11 @@ def main():
   for scenario in config['scenarios']:
    name=scenario['name']
    if not name or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-' for c in name):raise ValueError('Unsafe scenario name')
-   if rebuilt:
+   readonly=rebuilt or bool(build_environment)
+   if readonly:
     prepare_readonly_mountpoints(source,[target for _,target in mounts])
-   argv=build_candidate_docker_argv(runtime,source,scenario['argv'],uid=os.getuid(),gid=os.getgid(),readonly_mounts=mounts,writable_mounts=writable,readonly_source=rebuilt)
+   argv=build_candidate_docker_argv(runtime,source,scenario['argv'],uid=os.getuid(),gid=os.getgid(),readonly_mounts=mounts,writable_mounts=writable,readonly_source=readonly)
+   argv[2:2]=build_environment
    if measurement:
     argv[2:2]=['--tmpfs',f'/ce-build-cache:rw,exec,nosuid,nodev,size=2147483648,uid={os.getuid()},gid={os.getgid()}']
    run=run_container_bounded(argv,runtime.timeout_seconds,pathlib.Path.cwd(),max_stdout_bytes=8*1024*1024)

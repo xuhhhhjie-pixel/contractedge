@@ -282,6 +282,21 @@ def score_binding(admin, cid, config):
     return binding_path,binding
 
 
+def selected_score_registrations(case_ids):
+    registry = read(SCORE_LOCK)
+    missing = set(case_ids) - registry.keys()
+    if missing:
+        raise ValueError('No pinned administrator scoring and phase-resource lock for: '
+                         + ', '.join(sorted(missing)))
+    return {case_id: registry[case_id] for case_id in sorted(case_ids)}
+
+
+def verify_selected_score_registrations(snapshot):
+    bound = read(snapshot)
+    if not bound or bound != selected_score_registrations(bound):
+        raise ValueError('A selected score registration changed')
+
+
 def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(), bridge_basis_policy=None,
                   qualification_only=False):
     source_id()
@@ -295,10 +310,7 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
     if mode=='single' and len(case_ids)!=1:
         raise ValueError('A single run binds one case')
     extended = set(case_ids) - read(HERE/'cases.json').keys()
-    missing_lock = extended - read(SCORE_LOCK).keys()
-    if missing_lock:
-        raise ValueError('No pinned administrator scoring and phase-resource lock for: '
-                         + ', '.join(sorted(missing_lock)))
+    selected_scores = selected_score_registrations(extended)
     batch.mkdir(mode=0o700)
     cases = sorted(case_ids)
     rng = random.Random(seed)
@@ -308,7 +320,9 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
     for entry in ('live.py', 'score_admin.py'):
         bound[str(HERE/entry)] = file_sha(HERE/entry)
     if extended:
-        for path in (INDEX, SCORE_LOCK, NATIVE_TOOLS, REBUILT, HERE/'benchmark_index.py'):
+        snapshot = batch/'case-score-registrations.json'
+        write(snapshot, selected_scores)
+        for path in (INDEX, snapshot, NATIVE_TOOLS, REBUILT, HERE/'benchmark_index.py'):
             bound[str(path)] = file_sha(path)
     experiment = {}
     if bridge_pair:
@@ -383,6 +397,8 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
         bound.update(row['files'])
     plan = ordinary_batch.serial_plan([x['phases'] for x in manifest_rows])
     output = batch/'freeze.json'
+    if extended:
+        verify_selected_score_registrations(snapshot)
     write(output,{'release':SOURCE,'implementation_sha256':source_id(),'dataset':DATASET,'mode':mode,
                   'seed':seed,'order':list(slots),'slots':slots,'resources':str(manifest_path),
                   **({'qualification_only': True} if qualification_only else {}),
@@ -404,6 +420,9 @@ def verified_plan(batch, digest, label, *, qualification=False):
     for p, expected in plan['files'].items():
         if file_sha(Path(p)) != expected:
             raise ValueError(f'Frozen asset differs: {Path(p).name}')
+    snapshot = batch/'case-score-registrations.json'
+    if str(snapshot) in plan['files']:
+        verify_selected_score_registrations(snapshot)
     row = plan['slots'][label]
     if plan['mode'] == bridge_checks.MODE:
         commit = subprocess.check_output(['git','-C',str(SYSTEM),'rev-parse','HEAD'], text=True).strip()
