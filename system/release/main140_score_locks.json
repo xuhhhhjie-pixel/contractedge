@@ -3469,6 +3469,388 @@
     },
     "score_published_release": "r4-v3.4-rebuilt-20261126"
   },
+  "R4-PROVIDER-SQL-240-421": {
+    "case_version": "v1-ce-v3.3-20261124",
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 5368709120,
+          "inodes": 120000
+        },
+        "post_score_retained": {
+          "bytes": 1610612736,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 4294967296,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      },
+      "RESEARCH": {
+        "live_required_free": {
+          "bytes": 6442450944,
+          "inodes": 120000
+        },
+        "post_score_retained": {
+          "bytes": 1610612736,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 4294967296,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "score_case.py",
+      "evaluation": {
+        "R4/R4-PROVIDER-SQL-240-421/adapter-v2.json": "07830a148b8a333e08ada9347d7f6ccb6b02e639edd300ad0dcde008d4b35631",
+        "R4/R4-PROVIDER-SQL-240-421/behavior-bridge-v2.tar.gz": "39b6a0c2f66b42a25e8b9ab0ac7c533466870ab4c385a6c147b921ea0f080861",
+        "R4/R4-PROVIDER-SQL-240-421/broken-source.tar.gz": "8b64a8affe570deb9b9e2fba05826f37f747fc7cc71d4d5ae47c503901fe314e",
+        "R4/R4-PROVIDER-SQL-240-421/gomod.tar.gz": "ae53e23df77eff071dbffb63c751aebcf221de28986f0d252f6733fa9c55ad91",
+        "R4/R4-PROVIDER-SQL-240-421/isolated-oracle-v2.tar.gz": "822966d97ad7ec8ded31aad5cf97caa286d5221fc1f1786d9f01a829f1cd738d",
+        "R4/R4-PROVIDER-SQL-240-421/postgres-runtime.tar.gz": "13bbf416fbce5463f8ec106011e53c01c03c341cee6fa7fad5343d17801b9071",
+        "R4/R4-PROVIDER-SQL-240-421/setup.tar.gz": "3b75f104fdf670a559cec5d3e5ad616acd17ffd7cd0d5e4b6bb94e78037565b8"
+      },
+      "runtime_resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 512
+      },
+      "sample": "apis/sql.go",
+      "source_mount_mode": "legacy_readwrite",
+      "tools": {
+        "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
+        "score_case.py": "b3eee3feda444fad84a0ac8ccf46bcc0b6c42344c9d242992085523efa807264",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/artifact_adapter.py": "7fc39d98b0e1a6eef8c12bd8f5a93a8a0b05c4984558b64604636b3a7f0334a9",
+        "scorer/artifact_cli.py": "90cd32c695289c3b70f552bc9f408d97279480dd0490fa01719f5ed124515130",
+        "scorer/artifact_scoring.py": "07f166094e2bac0b6e1bcdfa9122b3836b72062f5232404c459b3adca77140d0",
+        "scorer/cli.py": "5838f51c43da71f32b9b57636ca850bb02112aa7659f76a814d8c4286c1d0529",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48",
+        "scorer/scoring.py": "78c73083ab54a17fe78334e097cc19b583d5974f2dc7575eee907a3cf9fd60a2"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "07830a148b8a333e08ada9347d7f6ccb6b02e639edd300ad0dcde008d4b35631",
+      "baseline_tree": "36a218de82f2fc001a40d2901b2563a3b1d20ea8",
+      "broken_source_sha256_with_permissions": "7dfb855290c11e7247b73ef2c85fd79c7492c45290b9b3d3b9949194f344943d"
+    },
+    "score_images": {
+      "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+      "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b": "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b"
+    },
+    "score_public_identity": {
+      "adapter-v2.json": "07830a148b8a333e08ada9347d7f6ccb6b02e639edd300ad0dcde008d4b35631",
+      "broken-source.tar.gz": "8b64a8affe570deb9b9e2fba05826f37f747fc7cc71d4d5ae47c503901fe314e"
+    },
+    "score_published_release": "r4-v3.4-rebuilt-20261126"
+  },
+  "R4-PROVIDER-SQL-459": {
+    "case_version": "v1-ce-v3.3-20261124",
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 5368709120,
+          "inodes": 120000
+        },
+        "post_score_retained": {
+          "bytes": 1610612736,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 4294967296,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      },
+      "RESEARCH": {
+        "live_required_free": {
+          "bytes": 6442450944,
+          "inodes": 120000
+        },
+        "post_score_retained": {
+          "bytes": 1610612736,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 4294967296,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "score_case.py",
+      "evaluation": {
+        "R4/R4-PROVIDER-SQL-459/adapter-v2.json": "d074fafc5525dae5937f1ddf77a23f26e39a84f768442b3f32e7f578827621ac",
+        "R4/R4-PROVIDER-SQL-459/behavior-bridge-v2.tar.gz": "a6ae043dc7c53832a1d4d786e8c8f92b5ffafc646cad10b29ca87d3f80e437a8",
+        "R4/R4-PROVIDER-SQL-459/broken-source.tar.gz": "773b4ec2e42ed2854557423387de180185cead55c187cc0ffc54cd950aa82ca9",
+        "R4/R4-PROVIDER-SQL-459/gomod.tar.gz": "f2b06563c8e9c632569766de91acc88bde9777d30a8ab8b8aa3ea17ea45f5f51",
+        "R4/R4-PROVIDER-SQL-459/isolated-oracle-v2.tar.gz": "ed4164959fa6b087dfd1d5513ae1940756f59da29accf58531c7314e99570bf7",
+        "R4/R4-PROVIDER-SQL-459/postgres-runtime.tar.gz": "13bbf416fbce5463f8ec106011e53c01c03c341cee6fa7fad5343d17801b9071",
+        "R4/R4-PROVIDER-SQL-459/setup.tar.gz": "821828e92d0b8a1979f849e69dfdf700640e69a12dd57a3116cdd2fc453ea804"
+      },
+      "runtime_resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 512
+      },
+      "sample": "apis/sql.go",
+      "source_mount_mode": "legacy_readwrite",
+      "tools": {
+        "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
+        "score_case.py": "b3eee3feda444fad84a0ac8ccf46bcc0b6c42344c9d242992085523efa807264",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/artifact_adapter.py": "7fc39d98b0e1a6eef8c12bd8f5a93a8a0b05c4984558b64604636b3a7f0334a9",
+        "scorer/artifact_cli.py": "90cd32c695289c3b70f552bc9f408d97279480dd0490fa01719f5ed124515130",
+        "scorer/artifact_scoring.py": "07f166094e2bac0b6e1bcdfa9122b3836b72062f5232404c459b3adca77140d0",
+        "scorer/cli.py": "5838f51c43da71f32b9b57636ca850bb02112aa7659f76a814d8c4286c1d0529",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48",
+        "scorer/scoring.py": "78c73083ab54a17fe78334e097cc19b583d5974f2dc7575eee907a3cf9fd60a2"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "d074fafc5525dae5937f1ddf77a23f26e39a84f768442b3f32e7f578827621ac",
+      "baseline_tree": "d8ef75cb13cb5b56f45338b3d6e9e69d6ebbdd2a",
+      "broken_source_sha256_with_permissions": "f07128dd0319f45822c30c4359b6407649e60303352bb6fe9e724d49bad4cd59"
+    },
+    "score_images": {
+      "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+      "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b": "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b"
+    },
+    "score_public_identity": {
+      "adapter-v2.json": "d074fafc5525dae5937f1ddf77a23f26e39a84f768442b3f32e7f578827621ac",
+      "broken-source.tar.gz": "773b4ec2e42ed2854557423387de180185cead55c187cc0ffc54cd950aa82ca9"
+    },
+    "score_published_release": "r4-v3.4-rebuilt-20261126"
+  },
+  "R4-PROVIDER-UPJET-AWS-2117": {
+    "case_version": "v1-based-upjet-subnet-roundtrip-20261125",
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 5389095159,
+          "inodes": 221070
+        },
+        "post_score_retained": {
+          "bytes": 1996843573,
+          "inodes": 132642
+        },
+        "score_required_free": {
+          "bytes": 4294967296,
+          "inodes": 176856
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1459972661,
+          "inodes": 88428
+        }
+      },
+      "RESEARCH": {
+        "live_required_free": {
+          "bytes": 6462836983,
+          "inodes": 221070
+        },
+        "post_score_retained": {
+          "bytes": 1996843573,
+          "inodes": 132642
+        },
+        "score_required_free": {
+          "bytes": 4294967296,
+          "inodes": 176856
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1459972661,
+          "inodes": 88428
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "score_case.py",
+      "evaluation": {
+        "R4/R4-PROVIDER-UPJET-AWS-2117/adapter-v2.json": "e10d6263c025149bf6ed21c828f1e2163d57d84b61b24ef55fa6b6a36d05f2a9",
+        "R4/R4-PROVIDER-UPJET-AWS-2117/behavior-bridge-v2.tar.gz": "4dd1e2ec43738f4b12aeb69c87bc1788993a0f1fa830a6bf69529812f816f967",
+        "R4/R4-PROVIDER-UPJET-AWS-2117/broken-source.tar.gz": "5052f655f7d589f09728a8932a7807a48855af3d73b27a5cd0f76feede80aed2",
+        "R4/R4-PROVIDER-UPJET-AWS-2117/gomod.tar.gz": "094c6cc608ea415151d50ef847cb410d9f257601b9c419371be6e3e1abec6f34",
+        "R4/R4-PROVIDER-UPJET-AWS-2117/isolated-oracle-v2.tar.gz": "9acc83835a7fb26e1af07e8b179dbb155e6ee283fdc962e8e37495e376808fee",
+        "R4/R4-PROVIDER-UPJET-AWS-2117/setup.tar.gz": "ac63997a95be5ee70cbf076ed4d305225a9e1e8a58446084a288380d76d375bb"
+      },
+      "runtime_resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 512
+      },
+      "sample": "config/registry_common.go",
+      "source_mount_mode": "legacy_readwrite",
+      "tools": {
+        "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
+        "score_case.py": "b3eee3feda444fad84a0ac8ccf46bcc0b6c42344c9d242992085523efa807264",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/artifact_adapter.py": "7fc39d98b0e1a6eef8c12bd8f5a93a8a0b05c4984558b64604636b3a7f0334a9",
+        "scorer/artifact_cli.py": "90cd32c695289c3b70f552bc9f408d97279480dd0490fa01719f5ed124515130",
+        "scorer/artifact_scoring.py": "07f166094e2bac0b6e1bcdfa9122b3836b72062f5232404c459b3adca77140d0",
+        "scorer/cli.py": "5838f51c43da71f32b9b57636ca850bb02112aa7659f76a814d8c4286c1d0529",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48",
+        "scorer/scoring.py": "78c73083ab54a17fe78334e097cc19b583d5974f2dc7575eee907a3cf9fd60a2"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "e10d6263c025149bf6ed21c828f1e2163d57d84b61b24ef55fa6b6a36d05f2a9",
+      "baseline_tree": "c7c43ad78de9e4065cfd57d9f2269d62f7ddd5ad",
+      "broken_source_sha256_with_permissions": "75e8d7d2df15f62f91f7b589706ec63061bf1accb42696c8d44e5abdb82d8a0d"
+    },
+    "score_images": {
+      "sha256:116d58cbd88c1297624acc6e967a060012422bacf9930927e23fb719189c6f36": "sha256:116d58cbd88c1297624acc6e967a060012422bacf9930927e23fb719189c6f36",
+      "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b": "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b"
+    },
+    "score_public_identity": {
+      "adapter-v2.json": "e10d6263c025149bf6ed21c828f1e2163d57d84b61b24ef55fa6b6a36d05f2a9",
+      "broken-source.tar.gz": "5052f655f7d589f09728a8932a7807a48855af3d73b27a5cd0f76feede80aed2"
+    },
+    "score_published_release": "r4-v3.4-rebuilt-20261126"
+  },
+  "R4-PROVIDER-UPJET-AWS-2182": {
+    "case_version": "v1-based-upjet-rds-schema-20261125",
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 5492750779,
+          "inodes": 222710
+        },
+        "post_score_retained": {
+          "bytes": 2039111818,
+          "inodes": 133626
+        },
+        "score_required_free": {
+          "bytes": 4294967296,
+          "inodes": 178168
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1502240906,
+          "inodes": 89084
+        }
+      },
+      "RESEARCH": {
+        "live_required_free": {
+          "bytes": 6566492603,
+          "inodes": 222710
+        },
+        "post_score_retained": {
+          "bytes": 2039111818,
+          "inodes": 133626
+        },
+        "score_required_free": {
+          "bytes": 4294967296,
+          "inodes": 178168
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1502240906,
+          "inodes": 89084
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "score_case.py",
+      "evaluation": {
+        "R4/R4-PROVIDER-UPJET-AWS-2182/adapter-v2.json": "4c64e31bdfc382052bc5abde92f8bce6fd4256cd88e56bd21b6611aafce4fabb",
+        "R4/R4-PROVIDER-UPJET-AWS-2182/behavior-bridge-v2.tar.gz": "a88fe68008fcfa474c68d92ed68758e0bb68c708206c91d7d5133386e481feb3",
+        "R4/R4-PROVIDER-UPJET-AWS-2182/broken-source.tar.gz": "927d36cd26de20a12b7b9cf2d6df5066aaad9c93940098ace173284419da9ebb",
+        "R4/R4-PROVIDER-UPJET-AWS-2182/gomod.tar.gz": "6769b2df26420538cf2193a8caf42f636992eba171567b3b10a5105e6a769c09",
+        "R4/R4-PROVIDER-UPJET-AWS-2182/isolated-oracle-v2.tar.gz": "a03a6628b58799278dc7f546bab7bfacd318bcf79ec4288409f6dffca8d45e8d",
+        "R4/R4-PROVIDER-UPJET-AWS-2182/setup.tar.gz": "30cc51a3b3e1eec98a355dd1ad72d059c02f4be4e65802097ccd253ba6777bd9"
+      },
+      "runtime_resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 512
+      },
+      "sample": "config/registry_common.go",
+      "source_mount_mode": "legacy_readwrite",
+      "tools": {
+        "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
+        "score_case.py": "b3eee3feda444fad84a0ac8ccf46bcc0b6c42344c9d242992085523efa807264",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/artifact_adapter.py": "7fc39d98b0e1a6eef8c12bd8f5a93a8a0b05c4984558b64604636b3a7f0334a9",
+        "scorer/artifact_cli.py": "90cd32c695289c3b70f552bc9f408d97279480dd0490fa01719f5ed124515130",
+        "scorer/artifact_scoring.py": "07f166094e2bac0b6e1bcdfa9122b3836b72062f5232404c459b3adca77140d0",
+        "scorer/cli.py": "5838f51c43da71f32b9b57636ca850bb02112aa7659f76a814d8c4286c1d0529",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48",
+        "scorer/scoring.py": "78c73083ab54a17fe78334e097cc19b583d5974f2dc7575eee907a3cf9fd60a2"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "4c64e31bdfc382052bc5abde92f8bce6fd4256cd88e56bd21b6611aafce4fabb",
+      "baseline_tree": "62d85d1be0fa1dd9abb20b322d481b305ef7a72d",
+      "broken_source_sha256_with_permissions": "82a8346436475964766f7ca36be5ed98e8c9069d387f83d85c44a7c47db49f7a"
+    },
+    "score_images": {
+      "sha256:116d58cbd88c1297624acc6e967a060012422bacf9930927e23fb719189c6f36": "sha256:116d58cbd88c1297624acc6e967a060012422bacf9930927e23fb719189c6f36",
+      "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b": "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b"
+    },
+    "score_public_identity": {
+      "adapter-v2.json": "4c64e31bdfc382052bc5abde92f8bce6fd4256cd88e56bd21b6611aafce4fabb",
+      "broken-source.tar.gz": "927d36cd26de20a12b7b9cf2d6df5066aaad9c93940098ace173284419da9ebb"
+    },
+    "score_published_release": "r4-v3.4-rebuilt-20261126"
+  },
   "RW-PROMETHEUS-16340": {
     "case_version": "v1-ce-v3.3-20261124",
     "resource_floors": {

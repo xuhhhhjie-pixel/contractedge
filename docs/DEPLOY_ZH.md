@@ -1,11 +1,13 @@
 # 从干净克隆部署
 
+首次安装见 [协作者简明指引](COLLABORATOR_SETUP_ZH.md)，本文保留正式资金与评分步骤。
+
 平台为 Linux amd64、CPython 3.10、glibc ≥ 2.28、rootless Docker（验证使用 29.x），以及 Git、curl、tar。请从有执行权限的本地磁盘运行 parser。默认资源场景中工作目录、Docker 目录和 /tmp 共盘，按设备去重。跨设备需要新的实测阶段预算才能正式启动。方法 Shell 使用 1 CPU、1 GiB、128 PID；公共构建、评分及阶段空闲量以案例锁和启动时收据为准。当前 R5 两个配对四组场景需约 6.14 GB 空闲和 31 万空闲 inode，资源只随已登记的案例和顺序计算。
 
 以下命令从仓库根运行。将本地工作根设为仓库之外的私有目录。
 
 ```bash
-git clone --branch fix/score-authorization-handoff-20261202 --single-branch \
+git clone --branch develop-system --single-branch \
   https://github.com/xuhhhhjie-pixel/contractedge.git
 cd contractedge
 export CE_WORK="$HOME/contractedge-work"
