@@ -1,6 +1,6 @@
 # develop-system 安装与运行
 
-支持 Linux amd64、CPython 3.10、glibc ≥ 2.28、Git、curl、tar 和 rootless Docker。工作盘须允许执行 parser。默认发布资源表要求工作目录、Docker 与 /tmp 位于同一设备。其他设备拓扑需要对应的实测资源登记。CPU、内存、PID、临时盘与时间按各案合同检查。
+支持 Linux amd64、CPython 3.10、glibc ≥ 2.28、Git、curl、tar 和 rootless Docker。工作盘须允许执行 parser。未显式绑定临时目录的旧入口要求运行输出、Docker 和宿主临时目录位于同一设备。新轮次可把宿主临时目录和输出冻结到 Docker 所在设备的私有目录。CPU、内存、PID、临时盘与时间按各案合同检查。 [跨单元准备和交付恢复](EXPERIMENT_STORAGE_ROUND_ZH.md)
 
 ## 安装并验证文件
 
