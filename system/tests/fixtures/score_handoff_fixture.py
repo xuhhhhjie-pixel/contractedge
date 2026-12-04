@@ -137,9 +137,9 @@ def start(root, mode):
     return batch, freeze, slots[LABELS[0]]['slot']
 
 
-def sealed_controller(batch, mode):
+def sealed_controller(batch, mode, label=LABELS[0]):
     freeze = batch / 'freeze.json'
-    slot = load(freeze)['slots'][LABELS[0]]['slot']
+    slot = load(freeze)['slots'][label]['slot']
     live = Path(slot['live_out'])
     profile = Path(slot['profile'])
     preflight = ordinary_batch.check(load(profile), profile, live)
@@ -175,13 +175,13 @@ def sealed_controller(batch, mode):
     return 4 if mode == 'bad-supervision' else 0
 
 
-def supervise(batch, mode):
+def supervise(batch, mode, label=LABELS[0]):
     freeze = batch / 'freeze.json'
-    row = load(freeze)['slots'][LABELS[0]]['slot']
-    return live_supervision.supervise([sys.executable, __file__, str(batch), mode], cwd=SYSTEM,
-        env=os.environ, out=Path(row['live_out']), log=batch / 'live-supervision' / LABELS[0],
-        binding={'slot': LABELS[0], 'freeze_sha256': digest(freeze), 'qualification_only': True})
+    row = load(freeze)['slots'][label]['slot']
+    return live_supervision.supervise([sys.executable, __file__, str(batch), mode, label], cwd=SYSTEM,
+        env=os.environ, out=Path(row['live_out']), log=batch / 'live-supervision' / label,
+        binding={'slot': label, 'freeze_sha256': digest(freeze), 'qualification_only': True})
 
 
 if __name__ == '__main__':
-    raise SystemExit(sealed_controller(Path(sys.argv[1]), sys.argv[2]))
+    raise SystemExit(sealed_controller(Path(sys.argv[1]), sys.argv[2], *(sys.argv[3:])))

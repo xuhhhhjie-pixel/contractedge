@@ -1,0 +1,101 @@
+"""Prepare and check an ordered paired round without model access or funding."""
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+from contractedge.dataset.benchmark import file_sha
+from contractedge.execution import frozen_scratch
+from live import HERE, SYSTEM, private, verified_plan, write
+from round_guard import INDEX, ordered_round, unit_batch
+
+LIVE = HERE/'live.py'
+SCORE = HERE/'score_admin.py'
+
+
+def invoke(argv, records, label, *, env=None):
+    write(records/f'{label}.argv.json', argv)
+    result = subprocess.run(argv, env=env, cwd=SYSTEM, capture_output=True, timeout=480)
+    write(records/f'{label}.stdout', result.stdout)
+    write(records/f'{label}.stderr', result.stderr)
+    write(records/f'{label}.exit.json', {'exit_code': result.returncode})
+    return result
+
+
+def assemble(selection, root, assets, admin):
+    root.mkdir(mode=0o700)
+    records = root/'preparation'
+    records.mkdir(mode=0o700)
+    scratch = root/'scratch'
+    scratch.mkdir(mode=0o700)
+    data = json.loads(selection.read_bytes())
+    write(root/'SELECTION.json', selection.read_bytes())
+    entries = []
+    for number, item in enumerate(data['units'],1):
+        if item['planning_unit'] != number:
+            raise ValueError('Selected study units must be in original contiguous order')
+        batch = unit_batch(root, number)
+        batch.parent.mkdir(mode=0o700)
+        work = scratch/f'unit-{number:02d}'
+        work.mkdir(mode=0o700)
+        command = [sys.executable, str(LIVE), 'prepare', '--root', str(assets), '--admin', str(admin),
+                   '--batch', str(batch), '--seed', str(item['planning_seed_only']),
+                   '--scratch-root', str(work), '--round-root', str(root),'--round-unit',str(number)]
+        for case in item['case_order']:
+            command.extend(['--case',case])
+        result = invoke(command, records, f'unit-{number:02d}.prepare',
+                        env=frozen_scratch.environment(work,os.environ))
+        if result.returncode:
+            raise ValueError(f'Unit {number} prepare refused; see preparation receipts')
+        order = [f"{row['case']}.{row['arm']}" for row in item['arm_order']]
+        entries.append((batch,file_sha(batch/'freeze.json'),order))
+
+    commit = subprocess.check_output(['git','-C',str(SYSTEM),'rev-parse','HEAD'],text=True).strip()
+    round_manifest = ordered_round(root,entries,file_sha(root/'SELECTION.json'),commit)
+    write(root/INDEX,round_manifest)
+    round_sha = file_sha(root/INDEX)
+    index=[]
+    for number,(batch,freeze,order) in enumerate(entries,1):
+        plan,_=verified_plan(batch,freeze,order[0])
+        env=frozen_scratch.environment(plan['scratch_root'],os.environ)
+        slot_summary=[]
+        for slot in order:
+            describe = [sys.executable,str(SCORE),'--batch',str(batch),'--freeze',freeze,'--slot',slot,'--describe']
+            receipt = invoke(describe,records,f'unit-{number:02d}.{slot}.describe',env=env)
+            if receipt.returncode or json.loads(receipt.stdout.splitlines()[-1])['score_invocations'] != 0:
+                raise ValueError(f'Unverified administrator scoring materials for {slot}')
+            slot_summary.append({'slot':slot,'admin_describe':str(records/f'unit-{number:02d}.{slot}.describe.stdout'),
+                                 'frozen_live_controller_argv':plan['slots'][slot]['argv']})
+        check = [sys.executable,str(LIVE),'preflight','--batch',str(batch),'--freeze',freeze,'--slot',order[0],
+                 '--round-sha256',round_sha]
+        result=invoke(check,records,f'unit-{number:02d}.preflight',env=env)
+        if number == 1 and (result.returncode or json.loads(result.stdout.splitlines()[-1])['status']!='PASS'):
+            raise ValueError('First unit did not pass formal no-transmission preflight')
+        if number > 1 and (result.returncode == 0 or b'Round predecessor 1 did not close cleanly' not in result.stderr):
+            raise ValueError(f'Unit {number} did not enforce its missing real predecessor')
+        index.append({'number':number,'path':str(batch/'freeze.json'),'sha256':freeze,'order':order,
+                      'scratch_environment':dict.fromkeys(frozen_scratch.VARIABLES,plan['scratch_root']),
+                      'preflight_argv':check,'preflight_state':'PASS' if number==1 else 'WAITING_FOR_REAL_PREDECESSOR',
+                      'slots':slot_summary, 'supervised_wrapper_argv_template':[
+                      sys.executable,str(HERE/'run_pair.py'),'--lock',str(batch.parent/'EXECUTION_LOCK.json'),
+                      '--lock-sha256','<future unit lock digest>','--provider','<approved provider configuration>']})
+    write(root/'ENTRIES.json', {'round_sha256':round_sha,'units':index})
+    write(root/'AUTHORIZATION_REQUEST.draft.json',{'status':'DRAFT_NOT_AUTHORIZED','round_sha256':round_sha,
+          'system_commit':commit,'dataset':round_manifest['dataset'],'limits':round_manifest['limits'],
+          'unit_freezes':[x['sha256'] for x in index],
+          'scope':'One fresh Live for each listed arm and at most one independent score per legitimately sealed final patch.'})
+    print(round_sha)
+
+
+def main():
+    cli=argparse.ArgumentParser(description=__doc__)
+    for arg in ('selection','output','root','admin'):
+        cli.add_argument('--'+arg,type=Path,required=True)
+    args=cli.parse_args()
+    assemble(private(args.selection),private(args.output),private(args.root),private(args.admin))
+
+
+if __name__=='__main__':
+    main()

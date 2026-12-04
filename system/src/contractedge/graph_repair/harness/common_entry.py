@@ -327,11 +327,34 @@ def run(args):
     if str(minisweagent.__version__) != '1.17.5':
         raise ValueError('The formal Live entry requires mini-swe-agent 1.17.5')
     profile = load_profile(args.profile)
+    if 'scratch_root' in profile:
+        from contractedge.execution import frozen_scratch
+        frozen_scratch.bind(profile['scratch_root'])
     out, tools, public = args.out.resolve(), args.tools.resolve(strict=True), args.public.resolve(strict=True)
+    if 'scratch_root' in profile and any(Path(profile['scratch_root']).is_relative_to(path) for path in (tools, public)):
+        raise ValueError('Frozen scratch must be separate from public data and tools')
     if any(out.is_relative_to(root) for root in (tools, public, Path(__file__).resolve().parents[5])):
         raise ValueError('The output must be outside tools, data and the system worktree')
     if file_sha(args.live_yaml) != profile['live_yaml_sha256'] or tool_identity(tools) != profile['tools_sha256']:
         raise ValueError('Live template or public tools differ from the frozen profile')
+    round_digest = getattr(args, 'ordered_round_sha256', None)
+    unit_digest = getattr(args, 'ordered_unit_sha256', None)
+    marker = profile.get('round_unit')
+    if marker is not None:
+        from contractedge.execution.process_receipt import process_identity
+        sys.path.insert(0, str(Path(__file__).resolve().parents[4]/'release'))
+        from round_guard import require_active_claim, verify
+        plan = json.loads((out.parent/'freeze.json').read_bytes())
+        slot = f"{profile['case']['id']}.{profile['fusion_pair']['arm']}"
+        if not round_digest or not unit_digest or plan.get('round_unit') != marker or (
+                Path(plan['slots'][slot]['slot']['profile']) != args.profile.resolve()
+                or Path(plan['slots'][slot]['slot']['live_out']) != out):
+            raise ValueError('Live controller lacks the frozen ordered unit binding')
+        verify(plan, out.parent, unit_digest, round_digest, slot=slot)
+        if not getattr(args, 'batch_preflight_only', False):
+            require_active_claim(out.parent, unit_digest, round_digest, owner_pid=process_identity(os.getppid())['ppid'])
+    elif round_digest is not None or unit_digest is not None:
+        raise ValueError('Standalone Live cannot consume an ordered round binding')
     case = profile['case']
     research = profile.get('research')
     fusion = profile.get('research_fusion')
@@ -440,9 +463,12 @@ def run(args):
             raise FileExistsError(out)
         resource_path = confined(args.profile.resolve().parent, fusion['resources']['file'])
         budget_deadline = started + profile['budget']['wall_seconds'] - profile['budget']['finalization_seconds']
+        resource_spec = research_fusion.checked_asset(args.profile.resolve().parent, fusion['resources'])
+        if resource_spec.get('scratch_root') != profile.get('scratch_root'):
+            raise ValueError('The research resource scratch differs from its profile')
         docker_local(budget_deadline)
         resource_receipt = research_fusion.resource_check(
-            out, research_fusion.checked_asset(args.profile.resolve().parent, fusion['resources']),
+            out, resource_spec,
             docker_root=research_fusion.observed_docker_root(remaining(budget_deadline)))
         if (tool_identity(Path(__file__).resolve().parents[2]) != fusion['implementation_sha256']
                 or file_sha(public / 'manifest.jsonl') != profile['case']['public_manifest_sha256']):
@@ -659,6 +685,8 @@ def main(argv=None):
     parser.add_argument('--authorization', type=Path)
     parser.add_argument('--provider-config', type=Path)
     parser.add_argument('--batch-preflight-only', action='store_true')
+    parser.add_argument('--ordered-round-sha256')
+    parser.add_argument('--ordered-unit-sha256')
     # The published setup and export commands invoke Git themselves.
     for key in list(os.environ):
         if key.startswith('GIT_'):

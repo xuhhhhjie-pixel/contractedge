@@ -14,7 +14,7 @@ from uuid import uuid4
 from minisweagent.agents.default import AgentConfig, DefaultAgent
 from contractedge.dataset.benchmark import checked_public_file, editable_policy, file_sha, public_task
 from contractedge.experiments import conditional_capacity, m1
-from contractedge.execution import live_supervision
+from contractedge.execution import frozen_scratch, live_supervision
 from contractedge.graph_repair.config import variant
 from contractedge.graph_repair.harness import bridge_checks, common_entry, common_model, common_paid, ordinary_batch
 from contractedge.graph_repair.harness.common_checks import PublishedBuildChecks
@@ -66,9 +66,13 @@ def image(reference, expected=None):
     return value
 
 
-def local_topology(destination):
+def local_topology(destination, scratch_root=None):
+    if scratch_root is not None:
+        frozen_scratch.bind(scratch_root)
+        if frozen_scratch.validate(scratch_root).is_relative_to(SYSTEM.parent):
+            raise ValueError("Frozen scratch must be outside the system checkout")
     available, topology = ordinary_batch.measure(ordinary_batch.system_locations(destination))
-    if len(available) != 1 or Path('/tmp').stat().st_dev != int(next(iter(available))):
+    if len(available) != 1 or (scratch_root is None and Path('/tmp').stat().st_dev != int(next(iter(available)))):
         raise ValueError('This release resource table requires one shared filesystem for output, Docker and tmp; '
                          'obtain a new per-device plan before deployment on a different topology')
     return next(iter(available)), topology
@@ -105,7 +109,7 @@ def case_assets(root, cid, arm):
 
 
 def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, single=False, run_label=None,
-                   bridge_basis_policy=None):
+                   bridge_basis_policy=None, scratch_root=None):
     run_label = run_label or tag
     bridge_pair = arm in bridge_checks.ARMS
     underlying_arm = 'RESEARCH' if bridge_pair else arm
@@ -147,6 +151,11 @@ def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, singl
             '--out',str(batch/f'live-{run_label}'),'--profile',str(batch/f'{tag}.profile.json'),
             '--public',str(public),'--tools',str(PUBLISHED_TOOLS),'--live-yaml',str(TEMPLATE)]
     inputs = {'public':str(public),'tools':str(PUBLISHED_TOOLS),'template':str(TEMPLATE),'helm':None,'modules':None}
+    if scratch_root is not None:
+        scratch = frozen_scratch.validate(scratch_root)
+        if str(scratch.stat().st_dev) != device or scratch == batch or batch.is_relative_to(scratch):
+            raise ValueError('Frozen scratch and output must be distinct on the same filesystem')
+        profile['scratch_root'] = str(scratch)
     packet = None
     if underlying_arm == 'RESEARCH':
         parser = prepare_parser(root,download=False)
@@ -178,7 +187,7 @@ def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, singl
         resource_path = batch/f'{tag}.resources.json'
         write(resource_path,{k:phases[k] for k in PHASES if k!='post_score_retained'} | {
             'score_root':str(batch),'devices_by_role':dict.fromkeys(('run','score','tmp','docker'),device),
-            'prior_group_retained':{}})
+            'prior_group_retained':{}, **({'scratch_root':str(scratch_root)} if scratch_root is not None else {})})
         profile['research']['m1'].update(file=packet_path.name,sha256=file_sha(packet_path))
         profile['research_fusion'].update(implementation_sha256=source_id(),
                                           resources={'file':resource_path.name,'sha256':file_sha(resource_path)})
@@ -302,8 +311,14 @@ def verify_selected_score_registrations(snapshot):
 
 
 def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(), bridge_basis_policy=None,
-                  qualification_only=False):
+                  qualification_only=False, scratch_root=None, round_unit=None):
     source_id()
+    if scratch_root is not None:
+        scratch = frozen_scratch.validate(scratch_root)
+        if any(scratch.is_relative_to(path) for path in (root, admin)):
+            raise ValueError('Frozen scratch must be separate from public and administrator asset roots')
+    if round_unit is not None and (mode != "pairs" or scratch_root is None):
+        raise ValueError("A round unit requires paired mode and frozen scratch")
     bridge_pair = mode == bridge_checks.MODE
     if bridge_basis_policy is not None and not bridge_pair:
         raise ValueError('A public basis policy requires the public bridge pair')
@@ -319,9 +334,12 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
     cases = sorted(case_ids)
     rng = random.Random(seed)
     rng.shuffle(cases)
-    device,topology = local_topology(batch/'not-claimed')
+    device,topology = local_topology(batch/'not-claimed', scratch_root)
     slots, manifest_rows, bound = {}, [], {}
-    for entry in ('live.py', 'score_admin.py'):
+    entries = ('live.py', 'score_admin.py')
+    if round_unit is not None:
+        entries += ('round_guard.py', 'run_pair.py')
+    for entry in entries:
         bound[str(HERE/entry)] = file_sha(HERE/entry)
     if extended:
         snapshot = batch/'case-score-registrations.json'
@@ -359,7 +377,7 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
                          f'main140-{run_namespace}-{tag}' if run_namespace else tag)
             p,command,inputs,files,phases,packet,task,text,route,config = render_configs(
                 root,batch,cid,arm,tag,device,single=mode=='single',run_label=run_label,
-                bridge_basis_policy=bridge_basis_policy)
+                bridge_basis_policy=bridge_basis_policy, scratch_root=scratch_root)
             admin_path,scoring = score_binding(admin,cid,config)
             bound[str(admin_path)] = file_sha(admin_path)
             profile_path = batch/f'{tag}.profile.json'
@@ -384,9 +402,12 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
     if bridge_pair:
         ordinary_batch.validate_bridge_pair(manifest_rows, experiment['public_bridge'])
     write(manifest_path,{'schema':schema,'dataset_main':DATASET,'topology':topology,'cases':manifest_rows,
-                        **({'public_bridge':experiment['public_bridge']} if bridge_pair else {})})
+                        **({'public_bridge':experiment['public_bridge']} if bridge_pair else {}),
+                        **({'scratch_root':str(scratch_root)} if scratch_root is not None else {})})
     for tag,row in slots.items():
         p,slot = row.pop('profile'),row['slot']
+        if round_unit is not None:
+            p['round_unit'] = round_unit
         marker = {'manifest':manifest_path.name,'sha256':file_sha(manifest_path)}
         if mode=='single':
             p['ordinary_batch'] = marker
@@ -407,6 +428,8 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
                   'seed':seed,'order':list(slots),'slots':slots,'resources':str(manifest_path),
                   **({'qualification_only': True} if qualification_only else {}),
                   **experiment,
+                  **({'scratch_root':str(scratch_root)} if scratch_root is not None else {}),
+                  **({'round_unit': round_unit} if round_unit is not None else {}),
                   'serial_resource_plan':plan,'minimum_at_start':ordinary_batch.peak(plan),'files':bound,
                   'research_live_first_request':'Generated after actual B-prime exchange; retain actual wire and gate'})
     print(f'{file_sha(output)}  {output}')
@@ -504,12 +527,16 @@ def main():
     make.add_argument('--seed',type=int,required=True)
     make.add_argument('--mode',choices=['pairs','single',bridge_checks.MODE],default='pairs')
     make.add_argument('--bridge-basis-policy', choices=[bridge_checks.public_basis_binding.POLICY])
+    make.add_argument('--scratch-root',type=Path)
+    make.add_argument('--round-root',type=Path)
+    make.add_argument('--round-unit',type=int)
     make.add_argument('--preregistration', action='append', type=Path, default=[])
     for action in ('preflight','draft','execute','inspect'):
         cmd=sub.add_parser(action)
         cmd.add_argument('--batch',type=Path,required=True)
         cmd.add_argument('--freeze',required=True)
         cmd.add_argument('--slot',required=True)
+        cmd.add_argument('--round-sha256')
         if action in ('draft','execute'):
             cmd.add_argument('--provider',type=Path,required=True)
             cmd.add_argument('--history',type=Path,required=True)
@@ -520,12 +547,32 @@ def main():
     a=parser.parse_args()
     batch=private(a.batch)
     if a.action=='prepare':
+        if (a.round_root is None) != (a.round_unit is None):
+            parser.error('Round root and unit must be supplied together')
+        marker = None
+        if a.round_root is not None:
+            from round_guard import unit_batch
+            root = private(a.round_root)
+            if a.round_unit < 1 or batch != unit_batch(root, a.round_unit):
+                parser.error('Incorrect round unit location')
+            marker = {'root': str(root), 'number': a.round_unit}
         prepare_batch(private(a.root),batch,a.case,a.seed,private(a.admin),a.mode,
-                      preregistration=tuple(map(private,a.preregistration)), bridge_basis_policy=a.bridge_basis_policy)
+                      preregistration=tuple(map(private,a.preregistration)), bridge_basis_policy=a.bridge_basis_policy, scratch_root=a.scratch_root, round_unit=marker)
         return 0
     plan,row=verified_plan(batch,a.freeze,a.slot)
+    if 'scratch_root' in plan:
+        frozen_scratch.bind(plan['scratch_root'])
+    from round_guard import verify, require_active_claim
+    if a.action != 'inspect':
+        verify(plan, batch, a.freeze, a.round_sha256, slot=a.slot)
+        if 'round_unit' in plan and a.action in ('draft', 'execute'):
+            require_active_claim(batch, a.freeze, a.round_sha256)
+    controller = row['argv']
+    if a.round_sha256 is not None:
+        controller = controller + ['--ordered-round-sha256', a.round_sha256,
+                                   '--ordered-unit-sha256', a.freeze]
     if a.action=='preflight':
-        return subprocess.run(row['argv']+['--batch-preflight-only'],cwd=SYSTEM,umask=0o022).returncode
+        return subprocess.run(controller+['--batch-preflight-only'],cwd=SYSTEM,umask=0o022).returncode
     live_out=Path(row['slot']['live_out'])
     journal=batch/'live-supervision'/a.slot
     if a.action=='inspect':
@@ -544,7 +591,7 @@ def main():
     env = dict(os.environ, MSWEA_GLOBAL_CONFIG_DIR=str(batch/'mini-config'),MSWEA_SILENT_STARTUP='1')
     journal.parent.mkdir(mode=0o700,exist_ok=True)
     return live_supervision.supervise(
-        row['argv']+['--provider-config',str(provider),'--authorization',str(a.authorized.resolve())],
+        controller+['--provider-config',str(provider),'--authorization',str(a.authorized.resolve())],
         cwd=SYSTEM,env=env,out=live_out,log=journal,
         binding={'slot':a.slot,'freeze_sha256':a.freeze,'profile_sha256':file_sha(Path(row['slot']['profile'])),
                  'authorization_sha256':file_sha(a.authorized.resolve())})

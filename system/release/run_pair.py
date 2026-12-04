@@ -16,6 +16,8 @@ import time
 from contractedge.dataset.benchmark import file_sha as digest
 from contractedge.execution.live_supervision import require_successful_exit
 from contractedge.execution.process_receipt import write_receipt
+from contractedge.execution import frozen_scratch
+import round_guard
 from contractedge.graph_repair.harness import bridge_checks, ordinary_batch
 from live import HERE, SYSTEM, private, source_id, verified_plan
 
@@ -184,6 +186,7 @@ def run(lock_path, lock_digest, provider):
     order = lock['order']
     require(bool(order) and len(set(order)) == len(order), 'Invalid locked slot order')
     state = {}
+    round_digest = lock.get('round_sha256')
     for slot in order:
         plan, row = verified_plan(batch, freeze, slot)
         require(plan['order'] == order and plan['mode'] in ('pairs', bridge_checks.MODE), 'Frozen order mismatch')
@@ -192,6 +195,18 @@ def run(lock_path, lock_digest, provider):
                       root / 'approvals' / f'{slot}.live.json'])
         require(not any(p.exists() or p.is_symlink() for p in paths), 'Existing claim or approval')
         state[slot] = {'status': 'NOT_STARTED'}
+    round_plan = ordinary_batch.read(batch/'freeze.json')
+    if 'scratch_root' in round_plan:
+        frozen_scratch.bind(round_plan['scratch_root'])
+    index = round_guard.verify(round_plan, batch, freeze, round_digest)
+    if index is not None:
+        whole = Path(round_plan['round_unit']['root'])
+        approval_sha = round_guard.verify_approval(whole, index, round_digest, source)
+        require(lock['files'].get(str(whole/round_guard.INDEX)) == round_digest
+                and lock['files'].get(str(whole/round_guard.APPROVAL)) == approval_sha,
+                'Unit execution lock must bind the authorized ordered round')
+        round_guard.exclusive_claim(root/round_guard.CLAIM, write_exact, freeze, round_digest, lock_digest)
+        round_guard.verify(round_plan, batch, freeze, round_digest)
     write(log / 'BATCH_STARTED.json', {'pid': os.getpid(), 'lock_sha256': lock_digest,
                                        'batch_freeze_sha256': freeze, 'order': order})
     approvals = root / 'approvals'
@@ -201,6 +216,8 @@ def run(lock_path, lock_digest, provider):
     for slot in order:
         bound_source = f'{source} Batch freeze {freeze}; execution lock {lock_digest}; slot {slot}.'
         ident = slot_args(batch, freeze, slot)
+        if round_digest is not None:
+            ident += ['--round-sha256', round_digest]
         try:
             preflight = load(required(log, slot, 'preflight', prefix + ['preflight', *ident]))
             require(preflight['status'] == 'PASS' and not preflight['shortfalls'], 'Failed current site gate')
@@ -209,6 +226,8 @@ def run(lock_path, lock_digest, provider):
             register_live(draft, approval, log / f'{slot}.live-approval-receipt.json', slot=slot,
                           item=plan['slots'][slot]['slot'], freeze=freeze, lock=lock_digest, source=bound_source)
             required(log, slot, 'live', prefix + ['execute', *ident, *binding, '--authorized', str(approval)])
+            if index is not None:
+                round_guard.verify(round_plan, batch, freeze, round_digest, resources=False)
             state[slot] = score_sealed_slot(batch, log, freeze, slot, bound_source)
         except Exception as exc:
             state[slot] = {'status': 'EXCEPTION_STOP', 'detail': str(exc)}

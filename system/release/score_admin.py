@@ -35,6 +35,9 @@ def main():
     batch = private(args.batch)
     expected=args.freeze
     frozen,entry=verified_plan(batch,expected,args.slot, qualification=args.qualification)
+    if 'scratch_root' in frozen:
+        from contractedge.execution import frozen_scratch
+        frozen_scratch.bind(frozen['scratch_root'])
     case = entry['slot']
     cid = case['id']
     if (cid == QUALIFICATION_CASE) != args.qualification:
@@ -127,7 +130,8 @@ def main():
         'broken_source_sha256_with_permissions':binding['broken_source_sha256_with_permissions'],
         'source_sha256_with_permissions':physical,'delivery_receipt':str(receipt),
         'docker_host':os.environ['DOCKER_HOST'],'launcher_uid_gid':runtime['non_root_uid_gid'],
-        'scratch_root':topology['scratch']['path'],'source_mount_mode':runtime['source_mount_mode'],
+        'scratch_root':topology['scratch']['path'],
+        **({'frozen_scratch': True} if 'scratch_root' in frozen else {}),'source_mount_mode':runtime['source_mount_mode'],
         'resources':runtime['runtime_resources'],
         'permission_probe':str(HERE/'score_permission_probe.py'),
         'permission_tools':str(HERE/'score_permission_tools.py'),

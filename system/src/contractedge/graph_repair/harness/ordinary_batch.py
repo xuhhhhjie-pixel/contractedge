@@ -236,6 +236,8 @@ def check(profile, profile_path, out):
     if file_sha(path)!=cfg['sha256']:
         raise ValueError('The ordinary batch resource manifest changed')
     manifest = read(path)
+    if manifest.get('scratch_root') != profile.get('scratch_root'):
+        raise ValueError('Batch scratch binding differs from its profile')
     schema=manifest['schema']
     schemas = {FUSION_PAIR_SCHEMA, FUSION_SERIAL_SCHEMA, BRIDGE_PAIR_SCHEMA} if fusion else {SCHEMA, PAIR_SCHEMA}
     if schema not in schemas or manifest['dataset_main']!=profile['case']['dataset_main']:
@@ -299,6 +301,10 @@ def check(profile, profile_path, out):
         raise ValueError('The current output, scratch or Docker filesystems differ from the frozen batch')
     required=peak(remaining)
     deficits=shortfalls(required,available)
+    if 'scratch_root' in manifest:
+        from contractedge.execution import frozen_scratch
+        for dev,floor in required.items():
+            frozen_scratch.backing_store(dev,floor['bytes'])
     verify_scoring_assets(cases[position:])
     return {'status':'RESOURCE_REFUSED' if deficits else 'PASS','case_id':cases[position]['id'],
             'sequence':position+1,'batch_manifest_sha256':cfg['sha256'],
