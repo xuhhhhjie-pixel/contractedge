@@ -890,8 +890,8 @@ def run(args):
             else:
                 if safe_to_deliver:
                     try:
-                        delivery = seal(out, runner, prepared, workspace, tools, policy, end, closed,
-                                        isolate_local=isolate_local)
+                        seal_options = {'isolate_local': True} if isolate_local else {}
+                        delivery = seal(out, runner, prepared, workspace, tools, policy, end, closed, **seal_options)
                     except LocalDeliveryFailure as exc:
                         delivery.update(error=str(exc), local_failure=exc.witness)
                     except Exception as exc:
