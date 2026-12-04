@@ -7,6 +7,7 @@ import math
 import os
 from pathlib import Path, PurePosixPath
 import re
+import stat
 import subprocess
 import sys
 import time
@@ -225,6 +226,66 @@ def validate_patch(patch, tools, policy):
         sys.path.remove(str(tools))
 
 
+def quarantine_patch_extras(source, replay, out, index, policy, deadline):
+    """Retain disposable, candidate-only files outside the delivered source tree."""
+    from contractedge.graph_repair.submit import matches
+
+    replay_paths = {path.relative_to(replay) for path in replay.rglob("*")}
+    roots = []
+    entries = {}
+    regular = set()
+    for path in sorted(source.rglob('*')):
+        rel = path.relative_to(source)
+        if rel.parts[0] == '.git':
+            continue
+        if rel in replay_paths:
+            continue
+        remaining(deadline)
+        name = rel.as_posix()
+        name.encode('utf-8')  # The delivery record and physical tree use UTF-8 names.
+        info = path.lstat()
+        if '.git' in rel.parts:
+            raise ValueError('An extra nested Git path cannot be quarantined')
+        if stat.S_ISDIR(info.st_mode):
+            entry = {'kind': 'directory'}
+        elif (stat.S_ISREG(info.st_mode) and info.st_nlink == 1
+              and not matches(name, policy['allowed_paths'])):
+            regular.add(os.fsencode(name))
+            entry = {'kind': 'file', 'bytes': info.st_size, 'sha256': file_sha(path)}
+        else:
+            raise ValueError(f'Unexpected extra physical candidate entry: {name}')
+        entries[rel] = {**entry, 'mode': stat.S_IMODE(info.st_mode)}
+        if rel.parent not in entries:
+            roots.append(rel)
+
+    if not entries:
+        return
+    if regular:
+        try:
+            wire = git(source, deadline, 'check-ignore', '-z', '--stdin', index=index,
+                       data=b'\0'.join(sorted(regular)) + b'\0')
+        except subprocess.CalledProcessError as exc:
+            if exc.returncode != 1:
+                raise
+            wire = b''
+        ignored = set(wire.split(b'\0')) - {b''}
+        if ignored != regular:
+            raise ValueError('Extra physical files outside the patch are not all Git-ignored')
+
+    quarantine = out / 'delivery-scratch-artifacts'
+    quarantine.mkdir(mode=0o700)
+    manifest = out / 'delivery-scratch-artifacts.json'
+    record = {'root': quarantine.name, 'entries': {rel.as_posix(): entry for rel, entry in entries.items()}}
+    common_paid.durable_json(manifest, {**record, 'state': 'PLANNED'})
+    for rel in roots:
+        remaining(deadline)
+        target = quarantine / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        (source / rel).rename(target)
+    common_paid.durable_json(manifest, {**record, 'state': 'QUARANTINED'})
+    return {'file': manifest.name, 'sha256': file_sha(manifest)}
+
+
 def seal(out, runner, prepared, workspace, tools, policy, deadline, closed):
     source = Path(prepared['source_root'])
     base = prepared['baseline_commit']
@@ -269,6 +330,7 @@ def seal(out, runner, prepared, workspace, tools, policy, deadline, closed):
     replayed_tree = git(replay_source, deadline, 'write-tree').decode().strip()
     if replayed_tree != candidate or current_tree(source, index, base, deadline) != candidate:
         raise ValueError('Final candidate or replay tree mismatch')
+    scratch = quarantine_patch_extras(source, replay_source, out, index, policy, deadline)
     remaining(deadline)
     pending.rename(out / 'candidate.patch')
     receipt = {'status': 'SEALED' if validated.raw else 'EMPTY_PATCH', 'selection': 'CURRENT_AFTER_WRITER_CLOSURE',
@@ -276,6 +338,8 @@ def seal(out, runner, prepared, workspace, tools, policy, deadline, closed):
                'replay_tree': replayed_tree, 'paths': validated.changed_paths, 'patch_sha256': validated.sha256,
                'patch_bytes': len(validated.raw), 'sealed_at_monotonic': time.monotonic(),
                'writer_closure_at_monotonic': closed['confirmed_at_monotonic'], 'behavior_scoring': 'NOT_RUN'}
+    if scratch is not None:
+        receipt['quarantined_scratch'] = scratch
     write_json(out / 'delivery.json', receipt)
     return receipt
 

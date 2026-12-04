@@ -120,6 +120,12 @@ def main():
                  SCRIPTS/'supplemental_score_launch.py',SCRIPTS/'supplemental_score_preflight.py',
                  SCRIPTS/'supplemental_baseline.py'):
         files[str(path)] = file_sha(path)
+    if 'quarantined_scratch' in delivery:
+        scratch = live/'delivery-scratch-artifacts.json'
+        if (scratch.is_symlink() or delivery['quarantined_scratch'] != {'file':scratch.name,'sha256':file_sha(scratch)}
+                or read(scratch)['state'] != 'QUARANTINED'):
+            raise ValueError('Quarantined scratch receipt differs from the sealed delivery')
+        files[str(scratch)] = file_sha(scratch)
     plan = {'status':'PREPARED_NOT_AUTHORIZED','case_id':cid,'slot':args.slot,
         'authorization_path':str(authorization_path(stage/'FREEZE.json')),'adapter_sha256':binding['adapter_sha256'],'run_id':out.name,'reference_live_run':live.name,
         'live_freeze_sha256':expected,'argv':argv,'output':str(out),'changed_paths':delivery['paths'],
