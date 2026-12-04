@@ -227,7 +227,23 @@ def validate_bridge_pair(cases, identity):
     return policy
 
 
-def check(profile, profile_path, out):
+def require_terminal(case, batch_digest, *, batch, slot, round_unit=None, round_digest=None,
+                     unit_digest=None, qualification=False, bind_run=False, fusion=False):
+    """Use the ordinary gate or revalidate a separate frozen isolation receipt."""
+    from contractedge.graph_repair.harness import delivery_isolation
+
+    path = delivery_isolation.receipt_path(batch, slot)
+    if path.exists() or path.is_symlink():
+        if (not round_unit or round_unit.get('delivery_policy') != delivery_isolation.POLICY
+                or not round_digest or not unit_digest):
+            raise ValueError('Local failure receipt is outside the ordered isolation contract')
+        return delivery_isolation.verify(batch,slot,case,round_digest=round_digest,
+                                        unit_digest=unit_digest,qualification=qualification)
+    require_predecessor(case,batch_digest,bind_run=bind_run,fusion=fusion)
+    return None
+
+
+def check(profile, profile_path, out, *, round_digest=None, unit_digest=None, qualification=False):
     fusion = 'fusion_pair' in profile
     cfg = profile['fusion_pair'] if fusion else profile['ordinary_batch']
     if (not fusion and set(cfg)!={'manifest','sha256'}) or not re.fullmatch('[0-9a-f]{64}',cfg['sha256']):
@@ -292,7 +308,9 @@ def check(profile, profile_path, out):
     if any(Path(x[k]).exists() for x in cases[position:] for k in ('live_out','score_out')):
         raise ValueError('A current or later batch slot has already been claimed')
     for before in cases[:position]:
-        require_predecessor(before,cfg['sha256'],bind_run=pair,fusion=fusion)
+        require_terminal(before,cfg['sha256'],batch=path.parent,slot=f"{before['id']}.{before.get('arm','')}",
+                         round_unit=profile.get('round_unit'),round_digest=round_digest,unit_digest=unit_digest,
+                         qualification=qualification,bind_run=pair,fusion=fusion)
     all_rows=serial_plan([c['phases'] for c in cases])
     remaining=serial_plan([c['phases'] for c in cases[position:]])
     locations=system_locations(out)

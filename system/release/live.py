@@ -339,6 +339,8 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
     entries = ('live.py', 'score_admin.py')
     if round_unit is not None:
         entries += ('round_guard.py', 'run_pair.py')
+        if round_unit.get('delivery_policy'):
+            entries += ('prepare_round.py', 'recover_delivery.py')
     for entry in entries:
         bound[str(HERE/entry)] = file_sha(HERE/entry)
     if extended:
@@ -483,7 +485,7 @@ def verified_plan(batch, digest, label, *, qualification=False):
     return plan,row
 
 
-def draft(plan, row, path, provider, history):
+def draft(plan, row, path, provider, history, *, round_digest=None):
     keys = ('prior_ledgers','separate_prior_ledgers','ledger_root','ledger_patterns',
             'historical_totals','independent_cap_micro_cny')
     ledger = {k:copy.deepcopy(history[k]) for k in keys}
@@ -495,9 +497,13 @@ def draft(plan, row, path, provider, history):
         if preceding['live_out']==s['live_out']:
             found = True
             break
-        ordinary_batch.require_predecessor(preceding,file_sha(manifest),bind_run=True,fusion=True)
-        live_supervision.require_successful_exit(Path(preceding['live_out']), path.parent/'live-supervision'/previous,
-                                                 slot=previous, freeze=file_sha(path))
+        unit_digest=file_sha(path)
+        isolated=ordinary_batch.require_terminal(preceding,file_sha(manifest),batch=path.parent,slot=previous,
+                                                 round_unit=plan.get('round_unit'),round_digest=round_digest,
+                                                 unit_digest=unit_digest,bind_run=True,fusion=True)
+        if isolated is None:
+            live_supervision.require_successful_exit(Path(preceding['live_out']), path.parent/'live-supervision'/previous,
+                                                     slot=previous, freeze=unit_digest)
         ledger_path = Path(preceding['live_out'])/'money.json'
         ledger['separate_prior_ledgers'][str(ledger_path)] = file_sha(ledger_path)
     if not found:
@@ -530,6 +536,8 @@ def main():
     make.add_argument('--scratch-root',type=Path)
     make.add_argument('--round-root',type=Path)
     make.add_argument('--round-unit',type=int)
+    from contractedge.graph_repair.harness.delivery_isolation import POLICY
+    make.add_argument('--delivery-policy',choices=[POLICY])
     make.add_argument('--preregistration', action='append', type=Path, default=[])
     for action in ('preflight','draft','execute','inspect'):
         cmd=sub.add_parser(action)
@@ -550,12 +558,16 @@ def main():
         if (a.round_root is None) != (a.round_unit is None):
             parser.error('Round root and unit must be supplied together')
         marker = None
+        if a.delivery_policy and a.round_root is None:
+            parser.error('Local isolation requires an ordered round')
         if a.round_root is not None:
             from round_guard import unit_batch
             root = private(a.round_root)
             if a.round_unit < 1 or batch != unit_batch(root, a.round_unit):
                 parser.error('Incorrect round unit location')
             marker = {'root': str(root), 'number': a.round_unit}
+            if a.delivery_policy:
+                marker['delivery_policy'] = a.delivery_policy
         prepare_batch(private(a.root),batch,a.case,a.seed,private(a.admin),a.mode,
                       preregistration=tuple(map(private,a.preregistration)), bridge_basis_policy=a.bridge_basis_policy, scratch_root=a.scratch_root, round_unit=marker)
         return 0
@@ -579,7 +591,7 @@ def main():
         print(json.dumps(live_supervision.inspect(live_out,journal),ensure_ascii=False,indent=2))
         return 0
     provider=private(a.provider)
-    record=draft(plan,row,batch/'freeze.json',provider,read(private(a.history)))
+    record=draft(plan,row,batch/'freeze.json',provider,read(private(a.history)),round_digest=a.round_sha256)
     if a.action=='draft':
         write(private(a.out),record)
         return 0

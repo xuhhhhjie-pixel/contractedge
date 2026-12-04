@@ -304,6 +304,16 @@ def frozen_ignore_rules(replay, regular, deadline):
     return rules
 
 
+class UnclassifiedResidue(ValueError):
+    """An extra physical object outside the current delivery allowlist."""
+
+
+class LocalDeliveryFailure(ValueError):
+    def __init__(self, witness):
+        super().__init__('Confirmed CPython import cache prevented delivery')
+        self.witness = witness
+
+
 def quarantine_patch_extras(source, replay, out, index, policy, deadline):
     """Preserve candidate-only build artifacts that have independent delivery evidence."""
     from contractedge.graph_repair.submit import matches
@@ -345,7 +355,7 @@ def quarantine_patch_extras(source, replay, out, index, policy, deadline):
             entry = {'kind': 'file', 'bytes': info.st_size, 'sha256': file_sha(source / rel),
                      'reason': 'NATIVE_EXECUTABLE_OUTSIDE_PATCH_WITH_FROZEN_IGNORE'}
         else:
-            raise ValueError(f'Unexpected extra physical candidate entry: {name}')
+            raise UnclassifiedResidue(f'Unexpected extra physical candidate entry: {name}')
         entries[name] = {**entry, 'mode': stat.S_IMODE(info.st_mode)}
     if regular:
         rules = frozen_ignore_rules(replay, regular, deadline)
@@ -417,7 +427,7 @@ def verify_quarantined_scratch(live, receipt):
     return manifest
 
 
-def seal(out, runner, prepared, workspace, tools, policy, deadline, closed):
+def seal(out, runner, prepared, workspace, tools, policy, deadline, closed, *, isolate_local=False):
     if (closed.get('status') != 'CONFIRMED' or closed.get('dispatch_closed') is not True
             or closed.get('remaining') != [] or type(closed.get('confirmed_at_monotonic')) not in (float, int)
             or not 0 <= closed['confirmed_at_monotonic'] <= time.monotonic()):
@@ -465,7 +475,19 @@ def seal(out, runner, prepared, workspace, tools, policy, deadline, closed):
     replayed_tree = git(replay_source, deadline, 'write-tree').decode().strip()
     if replayed_tree != candidate or current_tree(source, index, base, deadline) != candidate:
         raise ValueError('Final candidate or replay tree mismatch')
-    scratch = quarantine_patch_extras(source, replay_source, out, index, policy, deadline)
+    try:
+        scratch = quarantine_patch_extras(source, replay_source, out, index, policy, deadline)
+    except UnclassifiedResidue:
+        if isolate_local:
+            from contractedge.graph_repair.harness import delivery_isolation
+            evidence = delivery_isolation.classify(source,replay_source,index,policy,deadline)
+            if evidence:
+                raise LocalDeliveryFailure({
+                    'type':delivery_isolation.CACHE_ONLY, 'classification':evidence,
+                    'candidate_tree':candidate, 'patch_sha256':validated.sha256,
+                    'baseline_tree':base_tree, 'writer_closure_at_monotonic':closed['confirmed_at_monotonic'],
+                }) from None
+        raise
     if common_checks.source_tree_sha(source) != common_checks.source_tree_sha(replay_source):
         raise ValueError('Physical candidate and clean replay differ at seal')
     remaining(deadline)
@@ -630,6 +652,11 @@ def run(args):
     binding = None
     preflight_only = getattr(args, 'batch_preflight_only', False)
     batch_receipt = None
+    from contractedge.graph_repair.harness import delivery_isolation
+    round_scope = profile.get('round_unit') or {}
+    ordered_round = getattr(args,'ordered_round_sha256',None)
+    unit_digest = getattr(args,'ordered_unit_sha256',None)
+    isolate_local = round_scope.get('delivery_policy') == delivery_isolation.POLICY
     fusion_pair = profile.get('fusion_pair')
     if preflight_only and (not ('ordinary_batch' in profile or fusion_pair) or args.authorization or args.provider_config):
         raise ValueError('Read-only batch preflight accepts a batch profile and no authorization or provider file')
@@ -638,7 +665,7 @@ def run(args):
         if args.endpoint != common_paid.OFFICIAL_ENDPOINT:
             raise ValueError('The ordinary batch requires the registered official endpoint')
         verify_paid_build_inputs(profile, public, directory, manifest, inputs)
-        batch_receipt = ordinary_batch.check(profile, args.profile, out)
+        batch_receipt = ordinary_batch.check(profile, args.profile, out, round_digest=ordered_round, unit_digest=unit_digest)
         if preflight_only or batch_receipt['status'] != 'PASS':
             print(json.dumps(batch_receipt, sort_keys=True), flush=True)
             return 0 if batch_receipt['status'] == 'PASS' else 2
@@ -653,7 +680,7 @@ def run(args):
         else:
             for name in manifest['files']:
                 checked_public_file(directory, manifest, name)
-        batch_receipt = ordinary_batch.check(profile, args.profile, out)
+        batch_receipt = ordinary_batch.check(profile, args.profile, out, round_digest=ordered_round, unit_digest=unit_digest)
         if preflight_only or batch_receipt['status'] != 'PASS':
             print(json.dumps(batch_receipt, sort_keys=True), flush=True)
             return 0 if batch_receipt['status'] == 'PASS' else 2
@@ -863,7 +890,10 @@ def run(args):
             else:
                 if safe_to_deliver:
                     try:
-                        delivery = seal(out, runner, prepared, workspace, tools, policy, end, closed)
+                        delivery = seal(out, runner, prepared, workspace, tools, policy, end, closed,
+                                        isolate_local=isolate_local)
+                    except LocalDeliveryFailure as exc:
+                        delivery.update(error=str(exc), local_failure=exc.witness)
                     except Exception as exc:
                         delivery['error'] = f'{type(exc).__name__}: {exc}'
         write_json(out / 'result.json', {'run_status': run_status, 'detail': detail, 'delivery': delivery,

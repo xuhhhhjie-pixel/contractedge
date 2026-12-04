@@ -8,7 +8,7 @@ from contractedge.dataset.benchmark import file_sha
 from contractedge.execution import frozen_scratch
 from contractedge.execution.live_supervision import require_successful_exit
 from contractedge.execution.process_receipt import process_identity
-from contractedge.graph_repair.harness import ordinary_batch
+from contractedge.graph_repair.harness import delivery_isolation, ordinary_batch
 
 SCHEMA = 'contractedge.release_ordered_round.v1'
 INDEX = 'ROUND.json'
@@ -26,16 +26,21 @@ def slot_identities(plan):
             for name in plan['order'] for row in (plan['slots'][name]['slot'],)]
 
 
-def ordered_round(root, batches, selection_sha256, commit):
+def ordered_round(root, batches, selection_sha256, commit, *, delivery_policy=None):
     units, phases = [], []
     implementation = dataset = None
+    if delivery_policy not in (None, delivery_isolation.POLICY):
+        raise ValueError('Unknown local-delivery policy')
     from live import verified_plan
 
     for number, (batch, digest, order) in enumerate(batches, 1):
         if batch != unit_batch(root, number):
             raise ValueError('Round unit is not in its canonical position')
         plan, _ = verified_plan(batch, digest, order[0])
-        if (plan['order'] != order or plan.get('round_unit') != {'root': str(root), 'number': number}
+        unit_marker = {'root':str(root), 'number':number}
+        if delivery_policy:
+            unit_marker['delivery_policy'] = delivery_policy
+        if (plan['order'] != order or plan.get('round_unit') != unit_marker
                 or not plan.get('scratch_root')):
             raise ValueError('Round unit freeze differs from the ordered case selection')
         if number == 1:
@@ -61,13 +66,18 @@ def ordered_round(root, batches, selection_sha256, commit):
             ordinary_batch.serial_plan(phases[start+offset:])) for offset,row in enumerate(item['slots'])}
     return {'schema': SCHEMA, 'system_commit': commit, 'implementation_sha256': implementation,
             'dataset': dataset, 'selection_sha256': selection_sha256, 'units': units,
-            'round_peak': ordinary_batch.peak(serial), 'limits': {
+            'round_peak': ordinary_batch.peak(serial),
+            **({'delivery_policy':delivery_policy,
+                'recovery_policy':'same-candidate-copy-no-provider-no-score.v1',
+                'max_isolated_cache_failures':1,
+                'retained_resource_policy':'statvfs-live-all-retention-and-frozen-suffix.v1'} if delivery_policy else {}),
+            'limits': {
                 'calls_per_arm': 24, 'reservation_micro_cny': 300_000, 'arm_micro_cny': 7_200_000,
                 'total_calls': len(phases)*24, 'total_micro_cny': len(phases)*7_200_000,
                 'scores': len(phases)}}
 
 
-def check_completed(batch, unit, qualification=False):
+def check_completed(batch, unit, qualification=False, *, round_digest=None):
     freeze = batch/'freeze.json'
     if file_sha(freeze) != unit['freeze_sha256']:
         raise ValueError('Predecessor unit freeze changed')
@@ -87,8 +97,13 @@ def check_completed(batch, unit, qualification=False):
         row = plan['slots'][slot]['slot']
         live = Path(row['live_out'])
         score = Path(row['score_out'])
+        isolated = ordinary_batch.require_terminal(row,file_sha(resources),batch=batch,slot=slot,
+                                                   round_unit=plan.get('round_unit'),round_digest=round_digest,
+                                                   unit_digest=unit['freeze_sha256'],qualification=qualification,
+                                                   bind_run=True,fusion=True)
+        if isolated is not None:
+            continue
         require_successful_exit(live, batch/'live-supervision'/slot, slot=slot, freeze=unit['freeze_sha256'])
-        ordinary_batch.require_predecessor(row, file_sha(resources), bind_run=True, fusion=True)
         delivery = ordinary_batch.read(live/'delivery.json')
         if not delivery.get('candidate_tree') or delivery['candidate_tree'] != delivery.get('replay_tree'):
             raise ValueError('Predecessor did not complete clean replay')
@@ -122,7 +137,11 @@ def verify(plan, batch, digest, round_digest, *, predecessor=True, slot=None, re
     if path.is_symlink() or not round_digest or file_sha(path) != round_digest:
         raise ValueError('Ordered round digest differs or is missing')
     index = ordinary_batch.read(path)
-    if (index['schema'] != SCHEMA or file_sha(root/'SELECTION.json') != index['selection_sha256'] or batch != unit_batch(root, number) or number < 1
+    if (index.get('delivery_policy') != unit.get('delivery_policy')
+            or index.get('delivery_policy') not in (None,delivery_isolation.POLICY)
+            or (index.get('delivery_policy') == delivery_isolation.POLICY
+                and index.get('max_isolated_cache_failures')!=1)
+            or index['schema'] != SCHEMA or file_sha(root/'SELECTION.json') != index['selection_sha256'] or batch != unit_batch(root, number) or number < 1
             or number > len(index['units']) or index['dataset'] != plan['dataset']
             or index['implementation_sha256'] != plan['implementation_sha256']
             or index['system_commit'] != subprocess.check_output(
@@ -138,7 +157,7 @@ def verify(plan, batch, digest, round_digest, *, predecessor=True, slot=None, re
                 claimed = ordinary_batch.read(prior_batch.parent/CLAIM)
                 if claimed['round_sha256'] != round_digest or claimed['freeze_sha256'] != prior['freeze_sha256']:
                     raise ValueError('Prior unit claim belongs to another round')
-                check_completed(prior_batch, prior, qualification=qualification)
+                check_completed(prior_batch, prior, qualification=qualification, round_digest=round_digest)
             except (OSError, KeyError, ValueError) as exc:
                 raise ValueError(f"Round predecessor {prior['number']} did not close cleanly: {exc}") from exc
     if resources:
