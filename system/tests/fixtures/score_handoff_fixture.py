@@ -170,7 +170,7 @@ def sealed_controller(batch, mode, label=LABELS[0]):
         if mode != 'permission-failure':
             (source / 'example.txt').write_text('changed synthetic candidate\n')
         if mode == 'scratch-artifacts':
-            (source / 'local-build-product').write_bytes(b'synthetic disposable build artifact')
+            shutil.copy2(sys.executable, source / 'local-build-product')
             (source / 'empty-build-directory').mkdir()
         common_paid.durable_json(live / 'generation_closed.json', {'closed': True, 'model_calls': 0,
             'run_status': 'Submitted', 'qualification_only': True})

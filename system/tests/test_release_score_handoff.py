@@ -133,7 +133,7 @@ def test_disposable_workspace_artifacts_are_sealed_outside_the_scored_source(tmp
     receipt = live/'delivery-scratch-artifacts.json'
     assert not (candidate/'local-build-product').exists()
     assert not (candidate/'empty-build-directory').exists()
-    assert artifact.read_bytes() == b'synthetic disposable build artifact'
+    assert digest(artifact) == digest(Path(sys.executable))
     assert (artifact.parent/'empty-build-directory').is_dir()
     assert load(receipt)['state'] == 'QUARANTINED'
     assert load(live/'delivery.json')['quarantined_scratch']['sha256'] == digest(receipt)
@@ -158,6 +158,11 @@ def test_disposable_workspace_artifacts_are_sealed_outside_the_scored_source(tmp
     assert refused.returncode and 'Quarantined scratch receipt differs' in refused.stderr
     assert not (batch/'pending-score-bindings').exists()
     receipt.write_bytes(body)
+    mode = artifact.stat().st_mode
+    artifact.chmod(0o600)
+    refused = prepare_score('quarantine-mode-mismatch')
+    assert refused.returncode and 'Quarantined scratch evidence differs' in refused.stderr
+    artifact.chmod(mode)
     assert not first_output(slot).exists()
     result = score_sealed_slot(batch, log, digest(freeze), LABELS[0], SOURCE_TEXT, qualification=True)
     assert result['score']['status'] == 'PASS'

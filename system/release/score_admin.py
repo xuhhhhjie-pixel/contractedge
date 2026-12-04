@@ -10,6 +10,7 @@ from contractedge.dataset.benchmark import file_sha
 from contractedge.execution.live_supervision import require_successful_exit
 from contractedge.graph_repair.harness import ordinary_batch
 from contractedge.graph_repair.harness.common_checks import source_tree_sha
+from contractedge.graph_repair.harness.common_entry import verify_quarantined_scratch
 from assets import HERE, read
 from live import private, SYSTEM, verified_plan
 
@@ -121,10 +122,7 @@ def main():
                  SCRIPTS/'supplemental_baseline.py'):
         files[str(path)] = file_sha(path)
     if 'quarantined_scratch' in delivery:
-        scratch = live/'delivery-scratch-artifacts.json'
-        if (scratch.is_symlink() or delivery['quarantined_scratch'] != {'file':scratch.name,'sha256':file_sha(scratch)}
-                or read(scratch)['state'] != 'QUARANTINED'):
-            raise ValueError('Quarantined scratch receipt differs from the sealed delivery')
+        scratch = verify_quarantined_scratch(live, delivery['quarantined_scratch'])
         files[str(scratch)] = file_sha(scratch)
     plan = {'status':'PREPARED_NOT_AUTHORIZED','case_id':cid,'slot':args.slot,
         'authorization_path':str(authorization_path(stage/'FREEZE.json')),'adapter_sha256':binding['adapter_sha256'],'run_id':out.name,'reference_live_run':live.name,
