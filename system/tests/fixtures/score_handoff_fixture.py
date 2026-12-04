@@ -2,6 +2,8 @@
 from io import BytesIO
 import json
 import os
+import importlib.util
+import py_compile
 from pathlib import Path
 import shutil
 import sys
@@ -52,7 +54,12 @@ def start(root, mode):
     task = public / 'task'
     task.mkdir(parents=True)
     broken = task / 'source.tar.gz'
-    archive(broken, {'example.txt': b'original public fixture\n', SAMPLE: b'public read sample\n'})
+    entries = {'example.txt': b'original public fixture\n', SAMPLE: b'public read sample\n'}
+    if mode == 'scratch-artifacts':
+        entries['.gitignore'] = b'/local-build-product\n'
+    if mode == 'python-residue':
+        entries.update({'.gitignore':b'__pycache__/\n','mod.py':b'VALUE = 3\n'})
+    archive(broken, entries)
     broken_sha = digest(broken)
     (task / 'task.yaml').write_text('requirement: synthetic public text fixture\n')
     manifest = task / 'manifest.json'
@@ -100,7 +107,8 @@ def start(root, mode):
         'sample': SAMPLE, 'adapter_path': str(adapter), 'adapter_sha256': digest(adapter), 'images': images,
         'runtime': {'non_root_uid_gid': [os.getuid(), os.getgid()], 'source_mount_mode': 'readonly',
                     'runtime_resources': RESOURCES},
-        'argv_template': [sys.executable, str(endpoint), '--fixture-mode', mode, '--case', QUALIFICATION_CASE,
+        'argv_template': [sys.executable, str(endpoint), '--fixture-mode',
+                          'pass' if mode in ('scratch-artifacts','python-residue') else mode, '--case', QUALIFICATION_CASE,
                           '--adapter', str(adapter), '--patch', '', '--output', '']}
     binding['files'] = {str(p): digest(p) for p in endpoint_root.rglob('*') if p.is_file()}
     binding['files'][str(broken)] = broken_sha
@@ -137,12 +145,16 @@ def start(root, mode):
     return batch, freeze, slots[LABELS[0]]['slot']
 
 
-def sealed_controller(batch, mode):
+def sealed_controller(batch, mode, label=LABELS[0]):
     freeze = batch / 'freeze.json'
-    slot = load(freeze)['slots'][LABELS[0]]['slot']
+    slot = load(freeze)['slots'][label]['slot']
     live = Path(slot['live_out'])
     profile = Path(slot['profile'])
-    preflight = ordinary_batch.check(load(profile), profile, live)
+    plan=load(freeze)
+    marker=plan.get('round_unit')
+    round_digest=digest(Path(marker['root'])/'ROUND.json') if marker else None
+    preflight = ordinary_batch.check(load(profile), profile, live, round_digest=round_digest,
+                                     unit_digest=digest(freeze), qualification=True)
     if preflight['status'] != 'PASS':
         raise ValueError('Local fixture resource gate failed')
     live.mkdir(mode=0o700)
@@ -165,23 +177,37 @@ def sealed_controller(batch, mode):
         environment.start()
         if mode != 'permission-failure':
             (source / 'example.txt').write_text('changed synthetic candidate\n')
+        if mode == 'scratch-artifacts':
+            shutil.copy2(sys.executable, source / 'local-build-product')
+            (source / 'empty-build-directory').mkdir()
+        if mode == 'python-residue':
+            pyc=Path(importlib.util.cache_from_source(str(source/'mod.py')))
+            py_compile.compile(str(source/'mod.py'),str(pyc),dfile='/testbed/mod.py',doraise=True)
+            pyc.chmod(0o644)
+            write_json(live/'requests.json',[])
         common_paid.durable_json(live / 'generation_closed.json', {'closed': True, 'model_calls': 0,
-            'run_status': 'Submitted', 'qualification_only': True})
+            'transport_entries':0, 'run_status': 'Submitted', 'qualification_only': True})
     finally:
         closed = environment.stop()
     if mode != 'unsealed':
-        delivery = common_entry.seal(live, runner, prepared, workspace, TOOLS, POLICY, end, closed)
+        try:
+            delivery = common_entry.seal(live, runner, prepared, workspace, TOOLS, POLICY, end, closed,
+                                         isolate_local=mode=='python-residue')
+        except common_entry.LocalDeliveryFailure as exc:
+            write_json(live/'result.json', {'run_status':'Submitted',
+                       'delivery':{'status':'UNCONFIRMED','error':str(exc),'local_failure':exc.witness}})
+            return 2
         write_json(live / 'result.json', {'run_status': 'Submitted', 'delivery': delivery})
     return 4 if mode == 'bad-supervision' else 0
 
 
-def supervise(batch, mode):
+def supervise(batch, mode, label=LABELS[0]):
     freeze = batch / 'freeze.json'
-    row = load(freeze)['slots'][LABELS[0]]['slot']
-    return live_supervision.supervise([sys.executable, __file__, str(batch), mode], cwd=SYSTEM,
-        env=os.environ, out=Path(row['live_out']), log=batch / 'live-supervision' / LABELS[0],
-        binding={'slot': LABELS[0], 'freeze_sha256': digest(freeze), 'qualification_only': True})
+    row = load(freeze)['slots'][label]['slot']
+    return live_supervision.supervise([sys.executable, __file__, str(batch), mode, label], cwd=SYSTEM,
+        env=os.environ, out=Path(row['live_out']), log=batch / 'live-supervision' / label,
+        binding={'slot': label, 'freeze_sha256': digest(freeze), 'qualification_only': True})
 
 
 if __name__ == '__main__':
-    raise SystemExit(sealed_controller(Path(sys.argv[1]), sys.argv[2]))
+    raise SystemExit(sealed_controller(Path(sys.argv[1]), sys.argv[2], *(sys.argv[3:])))

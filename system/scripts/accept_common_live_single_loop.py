@@ -96,6 +96,8 @@ def case(args, name, responses, *, research=False, mutation=None, missing_usage=
             pass
 
     names = {'PATH','HOME','LANG','LC_ALL','DOCKER_HOST','PYTHONPATH'}
+    if 'scratch_root' in load(profile):
+        names.update(('TMPDIR', 'TMP', 'TEMP'))
     env = {name: value for name,value in os.environ.items() if name in names}
     env.update(MSWEA_SILENT_STARTUP='1', PYTHONDONTWRITEBYTECODE='1',
                MSWEA_GLOBAL_CONFIG_DIR=str(dest/'mini-config'))

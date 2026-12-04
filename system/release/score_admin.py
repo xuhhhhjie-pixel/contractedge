@@ -10,6 +10,7 @@ from contractedge.dataset.benchmark import file_sha
 from contractedge.execution.live_supervision import require_successful_exit
 from contractedge.graph_repair.harness import ordinary_batch
 from contractedge.graph_repair.harness.common_checks import source_tree_sha
+from contractedge.graph_repair.harness.common_entry import verify_quarantined_scratch
 from assets import HERE, read
 from live import private, SYSTEM, verified_plan
 
@@ -35,6 +36,9 @@ def main():
     batch = private(args.batch)
     expected=args.freeze
     frozen,entry=verified_plan(batch,expected,args.slot, qualification=args.qualification)
+    if 'scratch_root' in frozen:
+        from contractedge.execution import frozen_scratch
+        frozen_scratch.bind(frozen['scratch_root'])
     case = entry['slot']
     cid = case['id']
     if (cid == QUALIFICATION_CASE) != args.qualification:
@@ -117,6 +121,9 @@ def main():
                  SCRIPTS/'supplemental_score_launch.py',SCRIPTS/'supplemental_score_preflight.py',
                  SCRIPTS/'supplemental_baseline.py'):
         files[str(path)] = file_sha(path)
+    if 'quarantined_scratch' in delivery:
+        scratch = verify_quarantined_scratch(live, delivery['quarantined_scratch'])
+        files[str(scratch)] = file_sha(scratch)
     plan = {'status':'PREPARED_NOT_AUTHORIZED','case_id':cid,'slot':args.slot,
         'authorization_path':str(authorization_path(stage/'FREEZE.json')),'adapter_sha256':binding['adapter_sha256'],'run_id':out.name,'reference_live_run':live.name,
         'live_freeze_sha256':expected,'argv':argv,'output':str(out),'changed_paths':delivery['paths'],
@@ -127,7 +134,8 @@ def main():
         'broken_source_sha256_with_permissions':binding['broken_source_sha256_with_permissions'],
         'source_sha256_with_permissions':physical,'delivery_receipt':str(receipt),
         'docker_host':os.environ['DOCKER_HOST'],'launcher_uid_gid':runtime['non_root_uid_gid'],
-        'scratch_root':topology['scratch']['path'],'source_mount_mode':runtime['source_mount_mode'],
+        'scratch_root':topology['scratch']['path'],
+        **({'frozen_scratch': True} if 'scratch_root' in frozen else {}),'source_mount_mode':runtime['source_mount_mode'],
         'resources':runtime['runtime_resources'],
         'permission_probe':str(HERE/'score_permission_probe.py'),
         'permission_tools':str(HERE/'score_permission_tools.py'),

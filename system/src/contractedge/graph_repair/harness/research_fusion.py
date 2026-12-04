@@ -255,7 +255,9 @@ class FusedChecks:
 
 def resource_check(out, spec, *, docker_root):
     """Use the existing planner and re-measure frozen role paths by device."""
-    paths = {'run': out.parent.resolve(strict=True), 'tmp': Path('/tmp').resolve(strict=True),
+    from contractedge.execution import frozen_scratch
+    scratch = frozen_scratch.validate(spec['scratch_root']) if 'scratch_root' in spec else Path('/tmp').resolve(strict=True)
+    paths = {'run': out.parent.resolve(strict=True), 'tmp': scratch,
              'docker': Path(docker_root).resolve(strict=True),
              'score': Path(spec['score_root']).resolve(strict=True)}
     expected = {key: str(path.stat().st_dev) for key, path in paths.items()}

@@ -64,7 +64,8 @@ class CommonEnvironment(DockerEnvironment):
         super().__init__(
             image=image, cwd='/testbed', run_args=args, executable='docker', forward_env=[],
             timeout=profile['tools']['shell_seconds'],
-            env={**shell_env, 'HOME': '/tmp', 'GIT_CONFIG_COUNT': '1',
+            # Imports used by verification tools must not create candidate files.
+            env={**shell_env, 'HOME': '/tmp', 'PYTHONDONTWRITEBYTECODE': '1', 'GIT_CONFIG_COUNT': '1',
                  'GIT_CONFIG_KEY_0': 'safe.directory', 'GIT_CONFIG_VALUE_0': '/testbed'},
         )
 
