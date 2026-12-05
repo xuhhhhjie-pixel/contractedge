@@ -23,6 +23,21 @@ OBSERVATION_TEMPLATE = """
 """
 
 
+PUBLIC_BRIDGE_GUIDANCE = """{% if output.system_observation is string
+    and '"status": "ABSTAINED"' in output.system_observation
+    and '"reason": "NO_REGISTERED_PUBLIC_SCENARIO"' in output.system_observation %}
+The automatic behavior check abstained. To check this edited candidate in the registered public bridge, issue standalone `ce-public`. Its result covers the published scenario only.
+{% endif %}"""
+
+
+def candidate_observation_template(profile):
+    if profile.get('post_edit_public_bridge_hint') == 'public-bridge-post-edit-v1':
+        # Jinja suppresses one terminal newline. Preserve the old bytes even
+        # when the added conditional is empty.
+        return OBSERVATION_TEMPLATE.removesuffix('\n') + PUBLIC_BRIDGE_GUIDANCE
+    return OBSERVATION_TEMPLATE
+
+
 def checked_asset(base, entry):
     path = confined(base, entry['file'])
     if file_sha(path) != entry['sha256']:

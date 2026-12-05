@@ -48,8 +48,19 @@ def published_build(profile):
     return common_paid.published_build(profile)
 
 
+def validate_public_bridge_hint(profile):
+    if 'post_edit_public_bridge_hint' not in profile:
+        return
+    if (profile['post_edit_public_bridge_hint'] != 'public-bridge-post-edit-v1'
+            or not isinstance(profile.get('research_fusion'), dict)
+            or profile.get('shared_public', {}).get('kind') != 'published-bridge'
+            or profile.get('research', {}).get('m4', {}).get('kind') != 'unregistered'):
+        raise ValueError('Experimental public bridge guidance requires unregistered research on the published bridge')
+
+
 def load_profile(path):
     profile = json.loads(path.read_text())
+    validate_public_bridge_hint(profile)
     if profile['schema'] != 'contractedge.common_live_local.v1':
         raise ValueError('Unsupported common entry profile')
     for group, names in {
@@ -796,9 +807,9 @@ def run(args):
         else:
             requirement_note = ''
         if fusion:
-            from contractedge.graph_repair.harness.common_checks import OBSERVATION_TEMPLATE
+            from contractedge.graph_repair.harness.common_checks import candidate_observation_template
             settings = research_fusion.prompt_settings(settings, policy, active=active)
-            settings['action_observation_template'] += OBSERVATION_TEMPLATE
+            settings['action_observation_template'] += candidate_observation_template(profile)
         initial_retrieval = profile.get('initial_retrieval', False)
         if fusion:
             model = common_model.LiveModel(profile, args.endpoint, out, action_end, binding=binding)
