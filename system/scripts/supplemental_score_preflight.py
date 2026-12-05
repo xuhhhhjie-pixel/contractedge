@@ -241,6 +241,17 @@ def main():
             raise ValueError('Fixture staging must be restricted to qualification')
         stage(read(path),out,reuse=path.parent/'qualification')
         return 0
+    if len(sys.argv)==4 and sys.argv[1]=='--recovery-check':
+        from recovery_score_gate import verify
+        # The probe helper reads the plan from the first positional argument.
+        del sys.argv[1]
+        path, scratch = map(Path,sys.argv[1:])
+        plan = read(path)
+        verify(plan,path)
+        if not all(digest(Path(name)) == value for name,value in plan['files'].items()):
+            raise ValueError('A frozen recovery file changed')
+        stage(plan,scratch)
+        return 0
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('freeze',type=Path)
     p.add_argument('scratch',type=Path)
