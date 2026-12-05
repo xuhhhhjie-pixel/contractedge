@@ -9,7 +9,7 @@ import supplemental_score_preflight as preflight
 
 
 if __name__=='__main__':
-    plan = preflight.read(Path(sys.argv[1]))
+    plan = preflight.read(Path(sys.argv[2] if sys.argv[1]=='--recovery-check' else sys.argv[1]))
     if not plan['changed_paths']:
         sample = PurePosixPath(plan['empty_patch_read_sample']['path'])
         digest = plan['empty_patch_read_sample']['sha256']

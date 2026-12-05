@@ -52,12 +52,16 @@ def authorization_path(freeze_path):
 
 
 def approval_binding(freeze, freeze_sha):
+    if freeze.get('status') == 'PREPARED_RECOVERY_NOT_AUTHORIZED':
+        return {'status':'AUTHORIZED_RECOVERY_SCORE_ONCE', 'freeze_sha256':freeze_sha,
+                'run_id':freeze['run_id'], 'patch_sha256':freeze['patch_sha256'],
+                'slot':freeze['slot'], 'max_calls':1}
     slot = {'slot': freeze['slot']} if 'slot' in freeze else {}
     return {'status': 'AUTHORIZED_SUPPLEMENTAL_SCORE_ONCE', 'freeze_sha256': freeze_sha,
             'run_id': freeze['run_id'], 'patch_sha256': freeze['patch_sha256'], 'max_calls': 1, **slot}
 
 
-def validated_approval(freeze_path, approval_path):
+def validated_approval(freeze_path, approval_path, *, recovery=False):
     expected_path = authorization_path(freeze_path)
     if approval_path != expected_path or approval_path.is_symlink() or not approval_path.is_file():
         raise ValueError('Approval must be the regular AUTHORIZATION.json beside the score freeze')
@@ -70,7 +74,7 @@ def validated_approval(freeze_path, approval_path):
     freeze = json.loads(freeze_bytes)
     approval = json.loads(approval_bytes)
     freeze_sha = sha256(freeze_bytes).hexdigest()
-    if freeze.get('status') != 'PREPARED_NOT_AUTHORIZED':
+    if freeze.get('status') != ('PREPARED_RECOVERY_NOT_AUTHORIZED' if recovery else 'PREPARED_NOT_AUTHORIZED'):
         raise ValueError('Wrong supplemental freeze')
     if 'authorization_path' in freeze and freeze['authorization_path'] != str(expected_path):
         raise ValueError('Frozen score authorization path differs from the sibling contract')
@@ -84,8 +88,8 @@ def validated_approval(freeze_path, approval_path):
                     'max_score_invocations': 1}
 
 
-def accepted_freeze(freeze_path, approval_path):
-    freeze, binding = validated_approval(freeze_path, approval_path)
+def accepted_freeze(freeze_path, approval_path, *, recovery=False):
+    freeze, binding = validated_approval(freeze_path, approval_path, recovery=recovery)
     if not all(digest(Path(p)) == sha for p, sha in freeze['files'].items()):
         raise ValueError('A frozen file changed')
     return freeze, binding
@@ -98,7 +102,8 @@ def require_qualification_marker(record, qualification):
 
 
 def claimed_freeze(freeze_path, plan):
-    observed, binding = validated_approval(freeze_path, authorization_path(freeze_path))
+    observed, binding = validated_approval(freeze_path, authorization_path(freeze_path),
+                                           recovery=plan['status']=='PREPARED_RECOVERY_NOT_AUTHORIZED')
     if observed != plan or read(Path(plan['output']) / 'CLAIM.json') != binding:
         raise ValueError('Official preflight must be tied to the new claim')
     return observed
@@ -125,8 +130,21 @@ def verify_resources(freeze):
             frozen_scratch.backing_store(Path(root).stat().st_dev, minimum)
 
 
-def execute(freeze_path, approval_path, *, qualification=False):
-    freeze, claim = accepted_freeze(freeze_path, approval_path)
+def recovery_permission_check(freeze, freeze_path, destination):
+    with tempfile.TemporaryDirectory(prefix='ce-recovery-probe-', dir=freeze['scratch_root']) as scratch, \
+         (destination/'preflight.stdout').open('xb') as stdout, (destination/'preflight.stderr').open('xb') as stderr:
+        result = run_with_score_umask([freeze['argv'][0], freeze['permission_probe'], '--recovery-check',
+                                      str(freeze_path), scratch], env=child_environment(),
+                                     stdout=stdout, stderr=stderr, timeout=240, check=False)
+    if result.returncode:
+        raise ValueError('Recovery permission probe failed before claim')
+
+
+def execute(freeze_path, approval_path, *, qualification=False, recovery=False):
+    freeze, claim = accepted_freeze(freeze_path, approval_path, recovery=recovery)
+    if recovery:
+        import recovery_score_gate as gate
+        gate.verify(freeze, freeze_path)
     require_qualification_marker(freeze, qualification)
     if qualification:
         fixture = Path(__file__).resolve().parents[1] / 'tests/fixtures/score_handoff_endpoint.py'
@@ -144,10 +162,45 @@ def execute(freeze_path, approval_path, *, qualification=False):
     verify_resources(freeze)
     # Check the same bytes again after the resource checks, just before the
     # atomic claim. Claim receipts always describe the snapshot we validated.
-    if validated_approval(freeze_path, approval_path) != (freeze, claim):
+    if validated_approval(freeze_path, approval_path, recovery=recovery) != (freeze, claim):
         raise ValueError('Score binding changed before claim')
-    output.mkdir(mode=0o700)
-    write_once(output / 'CLAIM.json', claim)
+    if recovery:
+        # Perform the exact permission test before consuming either claim.
+        with tempfile.TemporaryDirectory(prefix='ce-first-score-', dir=freeze['scratch_root']) as work:
+            probe = Path(work)
+            recovery_permission_check(freeze, freeze_path, probe)
+            if accepted_freeze(freeze_path, approval_path, recovery=True) != (freeze, claim):
+                raise ValueError('Recovery binding changed before claim')
+            gate.verify(freeze, freeze_path)
+            gate.claim_once(Path(freeze['registry']), freeze, claim)
+            output.mkdir(mode=0o700)
+            write_once(output/'CLAIM.json', claim)
+            for name in ('preflight.stdout','preflight.stderr'):
+                with (output/name).open('xb') as stream:
+                    stream.write((probe/name).read_bytes())
+                    stream.flush()
+                    os.fsync(stream.fileno())
+        gate_exit = 0
+    else:
+        output.mkdir(mode=0o700)
+        write_once(output / 'CLAIM.json', claim)
+        gate_exit = normal_permission_check(freeze, freeze_path, output)
+    if gate_exit:
+        write_once(output / 'RESULT.json', {'status': 'PREFLIGHT_FAILED', 'scorer_invocations': 0,
+                                            'exit_code': gate_exit})
+        return gate_exit if gate_exit > 0 else 128 - gate_exit
+    try:
+        claimed_freeze(freeze_path, freeze)
+        if recovery:
+            gate.verify(freeze, freeze_path, claimed=claim)
+    except (OSError, ValueError):
+        write_once(output / 'RESULT.json', {'status': 'PREFLIGHT_FAILED', 'scorer_invocations': 0,
+                                            'exit_code': 2, 'reason': 'CLAIM_BINDING_CHANGED'})
+        return 2
+    return invoke_scorer(freeze, output)
+
+
+def normal_permission_check(freeze, freeze_path, output):
     with tempfile.TemporaryDirectory(prefix='ce-score-preflight-', dir=freeze['scratch_root']) as scratch, \
          (output / 'preflight.stdout').open('xb') as stdout, (output / 'preflight.stderr').open('xb') as stderr:
         try:
@@ -156,16 +209,10 @@ def execute(freeze_path, approval_path, *, qualification=False):
             gate_exit = gate.returncode
         except subprocess.TimeoutExpired:
             gate_exit = 124
-    if gate_exit:
-        write_once(output / 'RESULT.json', {'status': 'PREFLIGHT_FAILED', 'scorer_invocations': 0,
-                                            'exit_code': gate_exit})
-        return gate_exit if gate_exit > 0 else 128 - gate_exit
-    try:
-        claimed_freeze(freeze_path, freeze)
-    except (OSError, ValueError):
-        write_once(output / 'RESULT.json', {'status': 'PREFLIGHT_FAILED', 'scorer_invocations': 0,
-                                            'exit_code': 2, 'reason': 'CLAIM_BINDING_CHANGED'})
-        return 2
+    return gate_exit
+
+
+def invoke_scorer(freeze, output):
     write_once(output / 'INVOCATION.json', {'argv': freeze['argv'], 'umask': '022',
                'patch_sha256': freeze['patch_sha256'], 'max_calls': 1,
                'preflight_sha256': digest(output / 'preflight.stdout')})
