@@ -1,0 +1,35 @@
+{
+  "R3-KUBESPAWNER-654.BASELINE": {
+    "baseline_tree": "b34213fc4e1f8a93c45afb48fab07e8263e69e75",
+    "candidate_tree": "a661ee53c0155071d8d692c1b82b43b4333661ef",
+    "changed_paths": [
+      "kubespawner/objects.py",
+      "kubespawner/spawner.py"
+    ],
+    "historical_delivery": "PENDING_PHYSICAL_SEAL_REFUSED",
+    "original_live_id": "live-main140-8979a5fa442e4f6289d0553cf9f3eca5-R3-KUBESPAWNER-654.BASELINE",
+    "original_patch_bytes": 1237,
+    "original_score_id": "score-main140-8979a5fa442e4f6289d0553cf9f3eca5-R3-KUBESPAWNER-654.BASELINE",
+    "original_unit_sha256": "b0fdd7af982549d4fb328f62131354fa25e3e54aef496a21749a288bb572f5ce",
+    "patch_sha256": "b5976b31db3fe187aa1cf49fc0a68e2da0887391782620f225628cb9742dfa3d",
+    "qualification_receipt_sha256": "72bda5b78884f7d0b57b20282b8e365948c7631eb5305727c57a5326c323aca8",
+    "round_sha256": "9914ffc020579f70294191d77f809eae4b9f477105595c6e3843df69f895f090",
+    "source_sha256_with_permissions": "9d396afa3c31a0b83f09a7a0de2afed8cd0e123608e9fd5ae2d963b0a136c5e3"
+  },
+  "R3-YTT-550.BASELINE": {
+    "baseline_tree": "f07f2d087ca24d5c37e2f390e4e149c94f5c5ac6",
+    "candidate_tree": "55c618fe4222f7c208c23656a1bb72acb5149a28",
+    "changed_paths": [
+      "pkg/yamlmeta/internal/yaml.v2/decode.go"
+    ],
+    "historical_delivery": "SEALED_SCORE_BIND_REFUSED",
+    "original_live_id": "live-main140-09e39daa64664788b94bbe688817defd-R3-YTT-550.BASELINE",
+    "original_patch_bytes": 1741,
+    "original_score_id": "score-main140-09e39daa64664788b94bbe688817defd-R3-YTT-550.BASELINE",
+    "original_unit_sha256": "23fbcfeee2919f1e9dd42bf65cc7542c0f0d05a7e93c5f6a7e3cd619b6c77fd8",
+    "patch_sha256": "0abe02957d340a061b2a2d96aa7811b065b50f329ffb37d967cf4b15dc0df0b8",
+    "qualification_receipt_sha256": "0c08e35738528190929a3b21995bd40eeb010aa6edcb534e1cd8ea38f6cec6e8",
+    "round_sha256": "8d5b5972bf778aeafa75962d09d36cd10cccc3239443f65c3f89d241bcf5f2d9",
+    "source_sha256_with_permissions": "34b93887472f01ac6683bfd8605d0bc6965a68cde76cf26dca5250febf9a47a2"
+  }
+}
