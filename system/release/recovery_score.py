@@ -105,7 +105,7 @@ def verified_copy(qa, receipt, live, output, row):
         raise ValueError('Published Broken identity differs')
     policy=editable_policy(task,execution_contract(directory,task,manifest))
     verified=common_entry.validate_patch(original_patch.read_bytes(),tools,policy)
-    if verified.changed_paths!=qa['changed_paths'] or verified.sha256!=qa['patch_sha256']:
+    if list(verified.changed_paths)!=qa['changed_paths'] or verified.sha256!=qa['patch_sha256']:
         raise ValueError('Recovery patch altered or outside the original edit scope')
     shutil.copy2(original_patch,output/'candidate.patch')
     return original_patch
