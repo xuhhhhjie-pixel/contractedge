@@ -21,7 +21,7 @@ import yaml
 from contractedge.dataset.benchmark import checked_public_file, confined, editable_policy, file_sha, public_task
 from contractedge.execution.public import BenchmarkPublicRunner
 from contractedge.execution import published_helm, published_native
-from contractedge.graph_repair.harness import bridge_checks
+from contractedge.graph_repair.harness import bridge_checks, public_hint_pair
 from contractedge.graph_repair import agent, m2 as m2_prompt
 from contractedge.graph_repair.config import variant
 from contractedge.graph_repair.prompts.build import END, agent_config
@@ -49,6 +49,11 @@ def published_build(profile):
 
 
 def validate_public_bridge_hint(profile):
+    if public_hint_pair.MARKER in profile:
+        public_hint_pair.verify_profile(profile, profile.get('fusion_pair', {}).get('arm'))
+    elif (public_hint_pair.OPTION in profile
+          and profile.get('pricing', {}).get('usage_kind') == 'PROVIDER_REPORTED'):
+        raise ValueError('Public bridge guidance requires its frozen research arm')
     if 'post_edit_public_bridge_hint' not in profile:
         return
     if (profile['post_edit_public_bridge_hint'] != 'public-bridge-post-edit-v1'
@@ -167,7 +172,8 @@ def load_profile(path):
                 or (pair['arm'] == 'BASELINE' and any(key in profile for key in
                      ('research', 'm2', 'm2_prefer', 'initial_retrieval', 'supplied_source', 'm2_usage_task')))):
             raise ValueError('The fusion pair must keep distinct ordinary and full research routes')
-    if 'fusion_pair' in profile and profile['fusion_pair']['arm'] in bridge_checks.ARMS:
+    if ('fusion_pair' in profile and profile['fusion_pair']['arm'] in bridge_checks.ARMS
+            and public_hint_pair.MARKER not in profile):
         bridge_checks.verify_profile(profile, profile['fusion_pair']['arm'], bridge_checks.profile_policy(profile))
     if 'research_fusion' in profile:
         from contractedge.graph_repair.harness import research_fusion
@@ -761,7 +767,7 @@ def run(args):
         **({'public_bridge_pair': {'arm': fusion_pair['arm'],
                                   'enabled': bridge_checks.arm_identity(fusion_pair['arm']) is not None,
                                   **bridge_checks.pair_identity(batch_receipt.get('public_bridge_basis_policy'))}}
-           if fusion_pair and fusion_pair['arm'] in bridge_checks.ARMS else {}),
+           if fusion_pair and fusion_pair['arm'] in bridge_checks.ARMS and public_hint_pair.MARKER not in profile else {}),
     })
     workspace = out / 'candidate'
     runner = BenchmarkPublicRunner(public, tools, lock_root=out / 'public-lock',

@@ -16,7 +16,7 @@ from contractedge.dataset.benchmark import checked_public_file, editable_policy,
 from contractedge.experiments import conditional_capacity, m1
 from contractedge.execution import frozen_scratch, live_supervision
 from contractedge.graph_repair.config import variant
-from contractedge.graph_repair.harness import bridge_checks, common_entry, common_model, common_paid, ordinary_batch
+from contractedge.graph_repair.harness import bridge_checks, common_entry, common_model, common_paid, ordinary_batch, public_hint_pair
 from contractedge.graph_repair.harness.common_checks import PublishedBuildChecks
 from contractedge.graph_repair.prompts.build import agent_config
 from contractedge.model.admission import quote_request
@@ -109,11 +109,22 @@ def case_assets(root, cid, arm):
 
 
 def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, single=False, run_label=None,
-                   bridge_basis_policy=None, scratch_root=None):
+                   bridge_basis_policy=None, scratch_root=None, verification_hint_pair=False):
     run_label = run_label or tag
-    bridge_pair = arm in bridge_checks.ARMS
-    underlying_arm = 'RESEARCH' if bridge_pair else arm
+    bridge_pair = arm in bridge_checks.ARMS and not verification_hint_pair
+    underlying_arm = 'RESEARCH' if bridge_pair or verification_hint_pair else arm
+    if verification_hint_pair and (arm not in public_hint_pair.ARMS or single or synthetic
+                                   or bridge_basis_policy is not None):
+        raise ValueError('The verification hint needs a distinct research arm without bridge assertions')
     config,profile,public,task,text,name,files = case_assets(root,cid,underlying_arm)
+    if verification_hint_pair:
+        if (profile.get('shared_public', {}).get('kind') != 'published-bridge'
+                or profile.get('research', {}).get('m4') != {'kind': 'unregistered'}
+                or public_hint_pair.OPTION in profile or public_hint_pair.MARKER in profile):
+            raise ValueError('The verification hint requires an existing unregistered published bridge')
+        profile[public_hint_pair.MARKER] = public_hint_pair.POLICY
+        if arm == 'TREATMENT':
+            profile[public_hint_pair.OPTION] = public_hint_pair.POLICY
     if bridge_basis_policy is not None and not bridge_pair:
         raise ValueError('A public basis policy requires a bridge comparison arm')
     if bridge_pair:
@@ -129,7 +140,7 @@ def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, singl
     if not synthetic and 'resource_floors' not in config:
         raise ValueError(f'{cid}: no pinned administrator scoring and phase-resource lock')
     floors = config.get('resource_floors', {}).get(underlying_arm)
-    if arm == 'TREATMENT':
+    if bridge_pair and arm == 'TREATMENT':
         # At most 24 new launches (calibration plus edits). Full streams and
         # bounded derived records are kept. Only one isolated build is live.
         for phase, extra_bytes in (('live_required_free', 1024**3),
@@ -317,8 +328,11 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
         scratch = frozen_scratch.validate(scratch_root)
         if any(scratch.is_relative_to(path) for path in (root, admin)):
             raise ValueError('Frozen scratch must be separate from public and administrator asset roots')
-    if round_unit is not None and (mode != "pairs" or scratch_root is None):
+    hint_pair = mode == public_hint_pair.MODE
+    if round_unit is not None and (mode not in ('pairs', public_hint_pair.MODE) or scratch_root is None):
         raise ValueError("A round unit requires paired mode and frozen scratch")
+    if hint_pair and (len(case_ids) != 1 or not preregistration or not round_unit or qualification_only):
+        raise ValueError('The verification hint pair needs one case and an ordered preregistered round')
     bridge_pair = mode == bridge_checks.MODE
     if bridge_basis_policy is not None and not bridge_pair:
         raise ValueError('A public basis policy requires the public bridge pair')
@@ -368,9 +382,23 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
         for name in ('supplemental_score_launch.py','supplemental_score_preflight.py','supplemental_baseline.py'):
             path = SYSTEM/'scripts'/name
             bound[str(path)] = file_sha(path)
-    run_namespace = uuid4().hex if extended else None
+    if hint_pair:
+        experiment = {
+            public_hint_pair.MARKER: public_hint_pair.POLICY,
+            'system_commit': subprocess.check_output(['git','-C',str(SYSTEM),'rev-parse','HEAD'], text=True).strip(),
+            'preregistration': {str(path):file_sha(path) for path in preregistration},
+        }
+        bound.update(experiment['preregistration'])
+        for name in ('prepare_round.py', 'score_permission_probe.py', 'score_permission_tools.py',
+                     'cases.json', 'VERSION.json', 'SHA256SUMS'):
+            bound[str(HERE/name)] = file_sha(HERE/name)
+        for name in ('supplemental_score_launch.py', 'supplemental_score_preflight.py', 'supplemental_baseline.py'):
+            path = SYSTEM/'scripts'/name
+            bound[str(path)] = file_sha(path)
+    run_namespace = uuid4().hex if extended or hint_pair else None
     for cid in cases:
-        arms = (sorted(bridge_checks.ARMS) if bridge_pair else
+        arms = (sorted(public_hint_pair.ARMS) if hint_pair else
+                sorted(bridge_checks.ARMS) if bridge_pair else
                 ['BASELINE'] if mode=='single' else ['BASELINE','RESEARCH'])
         rng.shuffle(arms)
         for arm in arms:
@@ -379,7 +407,8 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
                          f'main140-{run_namespace}-{tag}' if run_namespace else tag)
             p,command,inputs,files,phases,packet,task,text,route,config = render_configs(
                 root,batch,cid,arm,tag,device,single=mode=='single',run_label=run_label,
-                bridge_basis_policy=bridge_basis_policy, scratch_root=scratch_root)
+                bridge_basis_policy=bridge_basis_policy, scratch_root=scratch_root,
+                verification_hint_pair=hint_pair)
             admin_path,scoring = score_binding(admin,cid,config)
             bound[str(admin_path)] = file_sha(admin_path)
             profile_path = batch/f'{tag}.profile.json'
@@ -395,12 +424,16 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
                 slot['bridge_pair'] = bridge_checks.arm_identity(arm, bridge_basis_policy)
                 if bridge_basis_policy is not None:
                     slot['bridge_basis_policy'] = bridge_basis_policy
+            if hint_pair:
+                slot[public_hint_pair.MARKER] = public_hint_pair.POLICY
             manifest_rows.append(slot)
             slots[tag] = {'argv':command+['--endpoint',ENDPOINT],'inputs':inputs,'quote':quote,'slot':slot,
                           'profile':p,'body':str(body),'files':files}
     manifest_path = batch/'resources.json'
-    schema = (ordinary_batch.BRIDGE_PAIR_SCHEMA if bridge_pair else
+    schema = (public_hint_pair.SCHEMA if hint_pair else ordinary_batch.BRIDGE_PAIR_SCHEMA if bridge_pair else
               ordinary_batch.SCHEMA if mode=='single' else ordinary_batch.FUSION_SERIAL_SCHEMA)
+    if hint_pair:
+        public_hint_pair.verify_slots(manifest_rows)
     if bridge_pair:
         ordinary_batch.validate_bridge_pair(manifest_rows, experiment['public_bridge'])
     write(manifest_path,{'schema':schema,'dataset_main':DATASET,'topology':topology,'cases':manifest_rows,
@@ -482,7 +515,40 @@ def verified_plan(batch, digest, label, *, qualification=False):
             profiles.append(profile)
         if profiles[0] != profiles[1]:
             raise ValueError('The two research profiles differ outside the public bridge change')
+    if plan['mode'] == public_hint_pair.MODE:
+        verify_hint_pair(plan, label)
     return plan,row
+
+
+def verify_hint_pair(plan, label):
+    manifest_path = Path(plan['resources'])
+    manifest = read(manifest_path)
+    slots = [plan['slots'][name]['slot'] for name in plan['order']]
+    commit = subprocess.check_output(['git','-C',str(SYSTEM),'rev-parse','HEAD'], text=True).strip()
+    public_hint_pair.verify_slots(slots)
+    if (manifest['schema'] != public_hint_pair.SCHEMA or slots != manifest['cases']
+            or plan.get(public_hint_pair.MARKER) != public_hint_pair.POLICY
+            or not plan.get('round_unit') or plan.get('system_commit') != commit
+            or not plan.get('preregistration') or any(
+                plan['files'].get(path) != digest for path, digest in plan['preregistration'].items())
+            or plan['order'] != [f"{item['id']}.{item['arm']}" for item in slots] or label not in plan['order']):
+        raise ValueError('The verification hint freeze does not match its registered round and slots')
+    profiles = []
+    for slot in slots:
+        path = Path(slot['profile'])
+        profile = common_entry.load_profile(path)
+        public_hint_pair.verify_profile(profile, slot['arm'])
+        marker = profile['fusion_pair']
+        if (profile['round_unit'] != plan['round_unit']
+                or marker['manifest'] != manifest_path.name or marker['sha256'] != file_sha(manifest_path)
+                or marker['implementation_sha256'] != plan['implementation_sha256']
+                or profile['case'] != slot['case_binding'] or profile['shared_public'] != slot['shared_public']):
+            raise ValueError('The verification hint profile does not belong to this frozen slot')
+        profiles.append(public_hint_pair.same_method(profile))
+    if profiles[0] != profiles[1]:
+        raise ValueError('Research profiles differ outside the verification hint and instance identities')
+    if len({plan['slots'][name]['quote']['sha256'] for name in plan['order']}) != 1:
+        raise ValueError('Research arms must have the same initial M1 wire')
 
 
 def draft(plan, row, path, provider, history, *, round_digest=None):
@@ -520,7 +586,7 @@ def draft(plan, row, path, provider, history, *, round_digest=None):
             'case_id':p['id'],'dataset_main':DATASET,'dataset_release':p['dataset_release'],
             'max_calls':profile['budget']['calls'],'cap_micro_cny':amount,'funding_cap_micro_cny':amount,
             'profile_sha256':file_sha(Path(s['profile'])),'initial_request_sha256':row['quote']['sha256'],
-            'initial_request':{'path':row['body'],'sha256':row['quote']['sha256']},'files':{**row['files'], **({str(path):file_sha(path)} if plan['mode']==bridge_checks.MODE else {})}}
+            'initial_request':{'path':row['body'],'sha256':row['quote']['sha256']},'files':{**row['files'], **({str(path):file_sha(path)} if plan['mode'] in (bridge_checks.MODE, public_hint_pair.MODE) else {})}}
 
 
 def main():
@@ -531,7 +597,7 @@ def main():
         make.add_argument('--'+item,type=Path,required=True)
     make.add_argument('--case',choices=registered_case_ids(),action='append',required=True)
     make.add_argument('--seed',type=int,required=True)
-    make.add_argument('--mode',choices=['pairs','single',bridge_checks.MODE],default='pairs')
+    make.add_argument('--mode',choices=['pairs','single',bridge_checks.MODE,public_hint_pair.MODE],default='pairs')
     make.add_argument('--bridge-basis-policy', choices=[bridge_checks.public_basis_binding.POLICY])
     make.add_argument('--scratch-root',type=Path)
     make.add_argument('--round-root',type=Path)

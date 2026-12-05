@@ -19,7 +19,7 @@ from contractedge.execution.live_supervision import require_successful_exit
 from contractedge.execution.process_receipt import write_receipt
 from contractedge.execution import frozen_scratch
 import round_guard
-from contractedge.graph_repair.harness import bridge_checks, delivery_isolation, ordinary_batch
+from contractedge.graph_repair.harness import bridge_checks, delivery_isolation, ordinary_batch, public_hint_pair
 from live import HERE, SYSTEM, private, source_id, verified_plan
 
 SCRIPTS = SYSTEM / 'scripts'
@@ -190,7 +190,7 @@ def run(lock_path, lock_digest, provider):
     round_digest = lock.get('round_sha256')
     for slot in order:
         plan, row = verified_plan(batch, freeze, slot)
-        require(plan['order'] == order and plan['mode'] in ('pairs', bridge_checks.MODE), 'Frozen order mismatch')
+        require(plan['order'] == order and plan['mode'] in ('pairs', bridge_checks.MODE, public_hint_pair.MODE), 'Frozen order mismatch')
         paths = [Path(row['slot'][key]) for key in ('live_out', 'score_out')]
         paths.extend([batch / 'live-supervision' / slot, batch / 'pending-score-bindings' / slot,
                       root / 'approvals' / f'{slot}.live.json'])
