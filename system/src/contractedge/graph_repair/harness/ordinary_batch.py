@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 
 from contractedge.dataset.benchmark import confined, file_sha
-from contractedge.graph_repair.harness import bridge_checks
+from contractedge.graph_repair.harness import bridge_checks, public_hint_pair
 from contractedge.graph_repair.harness.common_paid import PUBLISHED_BUILD_M2_PAIR
 from contractedge.graph_repair.harness.live_score_resources import FIELDS, plan
 
@@ -176,6 +176,8 @@ def require_predecessor(case, batch_digest, *, bind_run=False, fusion=False):
             for report in (live / 'public-checks').glob('*/observation.json'):
                 if read(report)['status'] not in {'EXECUTION_PASS', 'EXECUTION_FAILED'}:
                     raise ValueError('explicit public check infrastructure failure')
+        if public_hint_pair.MARKER in case:
+            require_hint_public_closure(live, case)
         if fusion and case['arm'] == 'RESEARCH' and not actions.is_file():
             abstention = read(live / 'fusion_m5_abstention.json')
             if abstention.get('status') != 'ABSTAINED' or abstention.get('execution') != 'NOT_RUN':
@@ -186,6 +188,19 @@ def require_predecessor(case, batch_digest, *, bind_run=False, fusion=False):
             raise ValueError('public infrastructure failure')
     except (OSError,KeyError,ValueError,TypeError) as err:
         raise ValueError(f'Prior ordinary batch case {case["id"]} did not close cleanly: {err}') from err
+
+
+def require_hint_public_closure(live, case):
+    profile = read(live/'identity.json')['profile']
+    public_hint_pair.verify_profile(profile, case['arm'])
+    abstention = read(live/'fusion_m5_abstention.json')
+    if (abstention.get('status') != 'ABSTAINED' or abstention.get('execution') != 'NOT_RUN'
+            or abstention.get('reason') != 'NO_REGISTERED_PUBLIC_SCENARIO'
+            or (live/'candidate-checks/actions.jsonl').exists()):
+        raise ValueError('The verification hint arm did not close its unregistered check')
+    for report in (live/'public-checks').glob('*/observation.json'):
+        if read(report)['status'] not in {'EXECUTION_PASS', 'EXECUTION_FAILED'}:
+            raise ValueError('Explicit public check infrastructure failure')
 
 
 def require_bridge_public_closure(live, case):
@@ -255,17 +270,23 @@ def check(profile, profile_path, out, *, round_digest=None, unit_digest=None, qu
     if manifest.get('scratch_root') != profile.get('scratch_root'):
         raise ValueError('Batch scratch binding differs from its profile')
     schema=manifest['schema']
-    schemas = {FUSION_PAIR_SCHEMA, FUSION_SERIAL_SCHEMA, BRIDGE_PAIR_SCHEMA} if fusion else {SCHEMA, PAIR_SCHEMA}
+    schemas = ({FUSION_PAIR_SCHEMA, FUSION_SERIAL_SCHEMA, BRIDGE_PAIR_SCHEMA, public_hint_pair.SCHEMA}
+               if fusion else {SCHEMA, PAIR_SCHEMA})
     if schema not in schemas or manifest['dataset_main']!=profile['case']['dataset_main']:
         raise ValueError('The batch data identity differs from the paid profile')
     serial_fusion = schema == FUSION_SERIAL_SCHEMA
     bridge_pair = schema == BRIDGE_PAIR_SCHEMA
-    pair=schema in {PAIR_SCHEMA,FUSION_PAIR_SCHEMA,FUSION_SERIAL_SCHEMA,BRIDGE_PAIR_SCHEMA}
+    hint_pair = schema == public_hint_pair.SCHEMA
+    if hint_pair != (public_hint_pair.MARKER in profile):
+        raise ValueError('The verification hint profile and manifest must use the same comparison')
+    pair = fusion or schema == PAIR_SCHEMA
     cases=manifest['cases']
     case_ids={x['id'] for x in cases}
     basis_policy = None
     if bridge_pair:
         basis_policy = validate_bridge_pair(cases, manifest.get('public_bridge'))
+    elif hint_pair:
+        public_hint_pair.verify_slots(cases)
     elif serial_fusion:
         if len(cases) not in (2, 4) or len(case_ids)*2 != len(cases):
             raise ValueError('A fused batch must have one or two complete pairs')
@@ -286,7 +307,7 @@ def check(profile, profile_path, out, *, round_digest=None, unit_digest=None, qu
                    if x['id']==profile['case']['id'] and Path(x['live_out'])==out),None)
     if position is None:
         raise ValueError('The batch authorization applies to a different case or output')
-    if fusion and ({slot.get('arm') for slot in cases} != (bridge_checks.ARMS if bridge_pair else {'BASELINE','RESEARCH'})
+    if fusion and ({slot.get('arm') for slot in cases} != (bridge_checks.ARMS if bridge_pair or hint_pair else {'BASELINE','RESEARCH'})
                    or cases[position].get('arm') != cfg['arm']):
         raise ValueError('Fusion pair profile and slot arm do not match')
     if bridge_pair:
@@ -296,7 +317,12 @@ def check(profile, profile_path, out, *, round_digest=None, unit_digest=None, qu
                 or slot['bridge_pair'] != bridge_checks.arm_identity(cfg['arm'], basis_policy)
                 or profile['research']['m1']['sha256'] != bridge_checks.pair_identity()['packet_sha256']):
             raise ValueError('The public bridge profile does not belong to this frozen slot')
-    if fusion and (bridge_pair or serial_fusion or 'shared_public' in profile):
+    if hint_pair:
+        slot = cases[position]
+        public_hint_pair.verify_profile(profile, slot['arm'])
+        if Path(slot['profile']) != profile_path.resolve() or not profile.get('round_unit'):
+            raise ValueError('The verification hint profile does not belong to the frozen round slot')
+    if fusion and (bridge_pair or hint_pair or serial_fusion or 'shared_public' in profile):
         slot = cases[position]
         if (slot.get('shared_public') != profile.get('shared_public') or not slot.get('case_binding')
                 or any(profile['case'].get(key) != value for key, value in slot['case_binding'].items())):
