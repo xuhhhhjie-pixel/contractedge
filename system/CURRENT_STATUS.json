@@ -198,5 +198,11 @@
     "installed_package_version": "0.6.68",
     "installed_source_sha256": "063d12e251278822dc0f316f42f5d20e9411367f9c00c58eea97306c504df4dd",
     "installed_updated": false
+  },
+  "current_development": {
+    "snapshot": "docs/development/develop-system-recovery-first-score-20261206.snapshot.json",
+    "snapshot_id": "develop-system-recovery-first-score-20261206",
+    "scope": "Exact maintenance snapshot. Check the CI results for the checked-out commit.",
+    "formal_effectiveness": "NOT_EVALUATED"
   }
 }
