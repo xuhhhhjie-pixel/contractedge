@@ -104,7 +104,7 @@ jobs:
       - name: Install portable development environment
         run: |
           env -u PYTHONPATH python -m pip install -r requirements-dev.lock
-          env -u PYTHONPATH python -m pip install --no-deps -e .
+          env -u PYTHONPATH python -m pip install -c requirements-dev.lock -e '.[common-live]'
       - name: Cache trusted public probe image
         run: docker pull "$CONTRACTEDGE_RUNTIME_IMAGE"
       - name: Verify CPU and memory enforcement; negotiate task Docker API
