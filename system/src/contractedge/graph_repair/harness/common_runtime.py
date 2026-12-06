@@ -9,6 +9,7 @@ import uuid
 from minisweagent.agents.default import TerminatingException
 from minisweagent.environments.docker import DockerEnvironment
 
+from contractedge.graph_repair.harness import public_hint_pair
 from contractedge.graph_repair.state import append_jsonl, write_json
 from contractedge.retrieval import live_source
 
@@ -34,6 +35,7 @@ class CommonEnvironment(DockerEnvironment):
         self.runner, self.workspace, self.out = runner, workspace, out
         self.action_deadline, self.final_deadline = action_deadline, final_deadline
         self.public_seconds = profile['tools']['public_seconds']
+        self.public_bridge_receipt = profile.get(public_hint_pair.OPTION) == public_hint_pair.POLICY
         self.accepting = False
         self.public_closure_confirmed = True
         self.tool_count = 0
@@ -177,7 +179,12 @@ class CommonEnvironment(DockerEnvironment):
         if not text:
             text = result['status'] + '\n'
         self.docker('unpause', self.container_id, deadline=deadline)
-        return {'output': text, 'returncode': result['launcher']['returncode']}
+        feedback = {'output': text, 'returncode': result['launcher']['returncode']}
+        if self.public_bridge_receipt:
+            feedback['public_bridge_receipt'] = json.dumps({key: result[key] for key in (
+                'status', 'process_status', 'snapshot_id', 'hidden_semantic_evaluation',
+            )})
+        return feedback
 
     def observe_candidate(self, record, result, *, deadline):
         self.public_closure_confirmed = False
