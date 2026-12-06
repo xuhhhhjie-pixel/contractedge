@@ -20,8 +20,8 @@ import yaml
 
 from contractedge.dataset.benchmark import checked_public_file, confined, editable_policy, file_sha, public_task
 from contractedge.execution.public import BenchmarkPublicRunner
-from contractedge.execution import published_helm, published_native
-from contractedge.graph_repair.harness import bridge_checks
+from contractedge.execution import frozen_scratch, published_helm, published_native
+from contractedge.graph_repair.harness import bridge_checks, post_edit_public_pair
 from contractedge.graph_repair import agent, m2 as m2_prompt
 from contractedge.graph_repair.config import variant
 from contractedge.graph_repair.prompts.build import END, agent_config
@@ -159,7 +159,10 @@ def load_profile(path):
                 or (pair['arm'] == 'BASELINE' and any(key in profile for key in
                      ('research', 'm2', 'm2_prefer', 'initial_retrieval', 'supplied_source', 'm2_usage_task')))):
             raise ValueError('The fusion pair must keep distinct ordinary and full research routes')
-    if 'fusion_pair' in profile and profile['fusion_pair']['arm'] in bridge_checks.ARMS:
+    if post_edit_public_pair.OPTION in profile or post_edit_public_pair.MARKER in profile:
+        direction = profile.get('fusion_pair', {}).get('arm', 'TREATMENT')
+        post_edit_public_pair.verify_profile(profile, direction, qualification=usage_kind == 'SYNTHETIC_LOCAL')
+    elif 'fusion_pair' in profile and profile['fusion_pair']['arm'] in bridge_checks.ARMS:
         bridge_checks.verify_profile(profile, profile['fusion_pair']['arm'], bridge_checks.profile_policy(profile))
     if 'research_fusion' in profile:
         from contractedge.graph_repair.harness import research_fusion
@@ -554,7 +557,6 @@ def run(args):
         raise ValueError('The formal Live entry requires mini-swe-agent 1.17.5')
     profile = load_profile(args.profile)
     if 'scratch_root' in profile:
-        from contractedge.execution import frozen_scratch
         frozen_scratch.bind(profile['scratch_root'])
     out, tools, public = args.out.resolve(), args.tools.resolve(strict=True), args.public.resolve(strict=True)
     if 'scratch_root' in profile and any(Path(profile['scratch_root']).is_relative_to(path) for path in (tools, public)):
@@ -753,7 +755,7 @@ def run(args):
         **({'public_bridge_pair': {'arm': fusion_pair['arm'],
                                   'enabled': bridge_checks.arm_identity(fusion_pair['arm']) is not None,
                                   **bridge_checks.pair_identity(batch_receipt.get('public_bridge_basis_policy'))}}
-           if fusion_pair and fusion_pair['arm'] in bridge_checks.ARMS else {}),
+           if fusion_pair and fusion_pair['arm'] in bridge_checks.ARMS and post_edit_public_pair.MARKER not in profile else {}),
     })
     workspace = out / 'candidate'
     runner = BenchmarkPublicRunner(public, tools, lock_root=out / 'public-lock',
@@ -871,11 +873,26 @@ def run(args):
         platform_info = env.start()
         live = agent.ContractGraphAgent(model, env, ce_variant=active, ce_state=out / 'agent-state',
             ce_initial_retrieval=initial_retrieval, **settings)
+        post_edit_public = None
+        if profile.get(post_edit_public_pair.OPTION) == post_edit_public_pair.POLICY:
+            from contractedge.graph_repair.harness.post_edit_public import PostEditPublic
+
+            def automatic_resources():
+                observed = research_fusion.observed_docker_root(remaining(action_end))
+                receipt = research_fusion.resource_check(out, resource_spec, docker_root=observed)
+                for device, row in receipt['by_device'].items():
+                    row['backing_store'] = frozen_scratch.backing_store(device, row['required']['bytes'])
+                return receipt
+
+            post_edit_public = PostEditPublic(env, model, profile, automatic_resources, live.quote_automatic_public)
+            env.post_edit_public = post_edit_public
         try:
             run_status, detail = live.run(requirement, **platform_info)
             safe_to_deliver = run_status in {'Submitted', 'BudgetStop', 'ProviderStop', 'ToolStop'}
         finally:
             write_json(out / 'trajectory.json', live.messages)
+            if post_edit_public is not None:
+                post_edit_public.delivery()
     except (common_model.BudgetStop, common_model.ProviderStop) as exc:
         run_status, detail = type(exc).__name__, str(exc)
     except Exception as exc:
