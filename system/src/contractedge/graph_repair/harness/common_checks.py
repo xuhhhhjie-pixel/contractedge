@@ -30,11 +30,19 @@ The automatic behavior check abstained. To check this edited candidate in the re
 {% endif %}"""
 
 
+PUBLIC_BRIDGE_RECEIPT = """{% if output.public_bridge_receipt is defined %}
+<public_bridge_execution>
+{{ output.public_bridge_receipt }}
+</public_bridge_execution>
+{% endif %}"""
+
+
 def candidate_observation_template(profile):
     if profile.get('post_edit_public_bridge_hint') == 'public-bridge-post-edit-v1':
         # Jinja suppresses one terminal newline. Preserve the old bytes even
         # when the added conditional is empty.
-        return OBSERVATION_TEMPLATE.removesuffix('\n') + PUBLIC_BRIDGE_GUIDANCE
+        return (OBSERVATION_TEMPLATE.removesuffix('\n')
+                + PUBLIC_BRIDGE_GUIDANCE + PUBLIC_BRIDGE_RECEIPT)
     return OBSERVATION_TEMPLATE
 
 
