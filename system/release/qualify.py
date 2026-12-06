@@ -33,6 +33,7 @@ def main():
     cli=argparse.ArgumentParser(description=__doc__)
     for label in ('root','out'):
         cli.add_argument('--'+label,type=Path,required=True)
+    cli.add_argument('--scratch-root',type=Path)
     cli.add_argument('--case',default='RW-OTEL-COLLECTOR-10795')
     cli.add_argument('--arm',choices=('BASELINE','RESEARCH'),action='append')
     cli.add_argument('--capture-only',action='store_true')
@@ -42,11 +43,11 @@ def main():
         cli.error('The loopback submission fixture is registered for OTEL-10795')
     source_id()
     out.mkdir(mode=0o700)
-    device,_=local_topology(out/'not-claimed')
+    device,_=local_topology(out/'not-claimed', args.scratch_root)
     results={}
     for arm in args.arm or ('BASELINE','RESEARCH'):
         p,argv,inputs,_,phases,packet,task,text,route,config = render_configs(
-            root,out,args.case,arm,arm,device,synthetic=True)
+            root,out,args.case,arm,arm,device,synthetic=True,scratch_root=args.scratch_root)
         profile=out/f'{arm}.profile.json'
         write(profile,p)
         wire,quote = capture(p,first_request(p,task,text,route,packet,config['public_runtime']))

@@ -124,6 +124,53 @@ def test_wrapper_scores_once_and_controls_successor(tmp_path, mode):
     check_successor(freeze, allowed=success)
 
 
+
+def test_disposable_workspace_artifacts_are_sealed_outside_the_scored_source(tmp_path):
+    root, batch, freeze, slot, log = prepare(tmp_path, 'scratch-artifacts')
+    live = Path(slot['live_out'])
+    candidate = Path(load(live/'candidate/workspace.json')['source_root'])
+    artifact = live/'delivery-scratch-artifacts'/'local-build-product'
+    receipt = live/'delivery-scratch-artifacts.json'
+    assert not (candidate/'local-build-product').exists()
+    assert not (candidate/'empty-build-directory').exists()
+    assert digest(artifact) == digest(Path(sys.executable))
+    assert (artifact.parent/'empty-build-directory').is_dir()
+    assert load(receipt)['state'] == 'QUARANTINED'
+    assert load(live/'delivery.json')['quarantined_scratch']['sha256'] == digest(receipt)
+
+    # Changing a tracked physical file still fails even with a valid quarantine receipt.
+    tracked = candidate/'example.txt'
+    contents = tracked.read_bytes()
+    tracked.write_bytes(b'unsealed changes')
+    refused = run(root, 'physical-mismatch', command(SCORE_ADMIN, *slot_args(batch, digest(freeze), LABELS[0]),
+                                                     '--qualification'))
+    assert refused.returncode and 'Physical and Git replay differ' in refused.stderr
+    assert not (batch/'pending-score-bindings').exists()
+    tracked.write_bytes(contents)
+
+    def prepare_score(label):
+        return run(root, label, command(SCORE_ADMIN, *slot_args(batch, digest(freeze), LABELS[0]),
+                                        '--qualification'))
+
+    body = receipt.read_bytes()
+    receipt.write_bytes(body + b' ')
+    refused = prepare_score('quarantine-mismatch')
+    assert refused.returncode and 'Quarantined scratch receipt differs' in refused.stderr
+    assert not (batch/'pending-score-bindings').exists()
+    receipt.write_bytes(body)
+    mode = artifact.stat().st_mode
+    artifact.chmod(0o600)
+    refused = prepare_score('quarantine-mode-mismatch')
+    assert refused.returncode and 'Quarantined scratch evidence differs' in refused.stderr
+    artifact.chmod(mode)
+    assert not first_output(slot).exists()
+    result = score_sealed_slot(batch, log, digest(freeze), LABELS[0], SOURCE_TEXT, qualification=True)
+    assert result['score']['status'] == 'PASS'
+    binding = load(batch/'pending-score-bindings'/LABELS[0]/'FREEZE.json')
+    assert binding['files'][str(receipt)] == digest(receipt)
+    check_successor(freeze, allowed=True)
+
+
 def test_wrong_approvals_fail_before_claim(tmp_path):
     root, _, freeze, output, prepared, approval = bind(tmp_path)
     expected = load(approval)

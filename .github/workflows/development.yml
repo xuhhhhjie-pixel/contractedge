@@ -104,7 +104,7 @@ jobs:
       - name: Install portable development environment
         run: |
           env -u PYTHONPATH python -m pip install -r requirements-dev.lock
-          env -u PYTHONPATH python -m pip install --no-deps -e .
+          env -u PYTHONPATH python -m pip install -c requirements-dev.lock -e '.[common-live]'
       - name: Cache trusted public probe image
         run: docker pull "$CONTRACTEDGE_RUNTIME_IMAGE"
       - name: Verify CPU and memory enforcement; negotiate task Docker API
@@ -131,7 +131,7 @@ jobs:
         run: >-
           env -u DEEPSEEK_API_KEY -u OPENAI_API_KEY PYTHONDONTWRITEBYTECODE=1
           python -B scripts/run_trial_isolation_panel.py --system "$PWD"
-          --binding configs/trial-isolation-acceptance-protocol-20261025-r3.example.json
+          --binding configs/trial-isolation-develop-system-delivery-20261206.example.json
           --output "$RUNNER_TEMP/trial-recovery-tests"
           --image "$CONTRACTEDGE_RUNTIME_IMAGE" --docker-host "$DOCKER_HOST"
           --docker-api-version "${DOCKER_API_VERSION:-}"

@@ -7,6 +7,8 @@ import math
 import os
 from pathlib import Path, PurePosixPath
 import re
+import stat
+import struct
 import subprocess
 import sys
 import time
@@ -25,7 +27,7 @@ from contractedge.graph_repair.config import variant
 from contractedge.graph_repair.prompts.build import END, agent_config
 from contractedge.graph_repair.state import write_json
 from contractedge.retrieval import live_source
-from contractedge.graph_repair.harness import common_model, common_paid, common_runtime
+from contractedge.graph_repair.harness import common_checks, common_model, common_paid, common_runtime
 from contractedge.graph_repair.harness.common_runtime import remaining
 
 
@@ -196,12 +198,13 @@ def docker_local(deadline):
     return selected
 
 
-def git(source, deadline, *args, index=None, data=None):
+def git(source, deadline, *args, index=None, data=None, excludes_file=None):
     env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
     env.update(GIT_CONFIG_GLOBAL='/dev/null', GIT_CONFIG_NOSYSTEM='1', GIT_OPTIONAL_LOCKS='0')
     if index is not None:
         env['GIT_INDEX_FILE'] = str(index)
-    return subprocess.run(['git', '-c', 'core.hooksPath=/dev/null', '-C', str(source), *args],
+    return subprocess.run(['git', '-c', 'core.hooksPath=/dev/null', '-C', str(source),
+                           *(['-c', 'core.excludesFile='+excludes_file] if excludes_file else []), *args],
                           input=data, timeout=remaining(deadline), env=env,
                           capture_output=True, check=True).stdout
 
@@ -225,7 +228,210 @@ def validate_patch(patch, tools, policy):
         sys.path.remove(str(tools))
 
 
-def seal(out, runner, prepared, workspace, tools, policy, deadline, closed):
+def delivery_entries(root, *, exclude_git=False):
+    """List physical entries without following links or hiding an unreadable directory."""
+    def fail(error):
+        raise error
+
+    entries = {}
+    for directory, dirs, files in os.walk(root, onerror=fail):
+        directory = Path(directory)
+        if directory == root and exclude_git:
+            if '.git' in dirs:
+                dirs.remove('.git')
+            if '.git' in files:
+                files.remove('.git')
+        for name in dirs + files:
+            item = directory / name
+            entries[item.relative_to(root)] = item.lstat()
+    return entries
+
+
+def native_executable(path, info):
+    # Recognize a Linux ELF executable/shared-object image with an entry point
+    # and a loadable segment. Source text and arbitrary ignored data stay put.
+    if not info.st_mode & 0o111 or info.st_mode & 0o7000 or info.st_size < 64:
+        return False
+    with path.open('rb') as stream:
+        header = stream.read(64)
+        if (header[:4] != b'\x7fELF' or header[4] not in (1, 2)
+                or header[5] not in (1, 2) or header[6] != 1):
+            return False
+        endian = '<' if header[5] == 1 else '>'
+        is_64 = header[4] == 2
+        kind, machine, version, entry, phoff, _, _, size, phsize, phnum, *_ = struct.unpack_from(
+            endian + ('HHIQQQIHHHHHH' if is_64 else 'HHIIIIIHHHHHH'), header, 16)
+        if (kind not in (2, 3) or not machine or version != 1 or not entry
+                or size != (64 if is_64 else 52) or phsize != (56 if is_64 else 32)
+                or not 0 < phnum <= 1024 or not size <= phoff <= info.st_size - phsize * phnum):
+            return False
+        stream.seek(phoff)
+        table = stream.read(phsize * phnum)
+    return len(table) == phsize * phnum and any(
+        struct.unpack_from(endian + 'I', table, i * phsize)[0] == 1 for i in range(phnum))
+
+
+def frozen_ignore_rules(replay, regular, deadline):
+    try:
+        wire = git(replay, deadline, 'check-ignore', '-v', '-z', '--stdin',
+                   data=b'\0'.join(sorted(regular)) + b'\0', excludes_file='/dev/null')
+    except subprocess.CalledProcessError as exc:
+        if exc.returncode != 1:
+            raise
+        wire = b''
+    fields = wire.rstrip(b'\0').split(b'\0') if wire else []
+    if len(fields) % 4:
+        raise ValueError('Invalid Git ignore evidence')
+    verified = {}
+    rules = {}
+    for source, line, pattern, filename in zip(*(iter(fields),) * 4):
+        rule = Path(os.fsdecode(source))
+        if (rule.is_absolute() or '..' in rule.parts or '.git' in rule.parts
+                or rule.name != '.gitignore' or pattern.startswith(b'!')):
+            continue
+        if rule not in verified:
+            path = replay / rule
+            if path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(replay):
+                raise ValueError('Invalid frozen Git ignore file')
+            content = path.read_bytes()
+            if content != git(replay, deadline, 'cat-file', 'blob', 'HEAD:' + rule.as_posix()):
+                raise ValueError('Git ignore rule changed from Broken')
+            verified[rule] = hashlib.sha256(content).hexdigest()
+        rules[filename] = {'file': rule.as_posix(), 'line': int(line),
+                           'pattern': os.fsdecode(pattern), 'sha256': verified[rule]}
+    if rules.keys() != regular:
+        raise ValueError('Extra executables do not have frozen Git ignore evidence')
+    return rules
+
+
+class UnclassifiedResidue(ValueError):
+    """An extra physical object outside the current delivery allowlist."""
+
+
+class LocalDeliveryFailure(ValueError):
+    def __init__(self, witness):
+        super().__init__('Confirmed CPython import cache prevented delivery')
+        self.witness = witness
+
+
+def quarantine_patch_extras(source, replay, out, index, policy, deadline):
+    """Preserve candidate-only build artifacts that have independent delivery evidence."""
+    from contractedge.graph_repair.submit import matches
+
+    if (source != source.resolve(strict=True) or replay != replay.resolve(strict=True)
+            or source == replay or source.is_relative_to(replay) or replay.is_relative_to(source)
+            or out != out.resolve(strict=True) or out.is_relative_to(source) or out.is_relative_to(replay)):
+        raise ValueError('Invalid delivery tree boundaries')
+    original = delivery_entries(replay, exclude_git=True)
+    candidate = delivery_entries(source, exclude_git=True)
+    missing = original.keys() - candidate.keys()
+    if any(stat.S_ISDIR(original[p].st_mode) for p in missing):
+        # An empty Broken directory has no Git representation.
+        raise ValueError('Candidate removed a physical replay directory')
+    extras = candidate.keys() - original.keys()
+    if not extras:
+        return
+    if any(stat.S_IFMT(candidate[p].st_mode) != stat.S_IFMT(original[p].st_mode)
+           for p in candidate.keys() & original.keys()):
+        raise ValueError('Candidate and replay disagree on physical path type')
+    tracked = set(git(source, deadline, 'ls-files', '-z', index=index).split(b'\0'))
+    entries = {}
+    regular = set()
+    for rel in sorted(extras):
+        remaining(deadline)
+        name = rel.as_posix()
+        name.encode('utf-8')
+        info = candidate[rel]
+        wire_name = os.fsencode(name)
+        if '.git' in rel.parts:
+            raise ValueError('An extra nested Git path cannot be quarantined')
+        if (wire_name in tracked or matches(name, policy['allowed_paths'])
+                or matches(name, policy.get('forbidden_paths', ()))):
+            raise ValueError(f'Extra physical candidate entry conflicts with the declared edit scope or index: {name}')
+        if stat.S_ISDIR(info.st_mode):
+            entry = {'kind': 'directory', 'reason': 'DIRECTORY_WITH_ONLY_ELIGIBLE_RESIDUES'}
+        elif (stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and native_executable(source / rel, info)):
+            regular.add(wire_name)
+            entry = {'kind': 'file', 'bytes': info.st_size, 'sha256': file_sha(source / rel),
+                     'reason': 'NATIVE_EXECUTABLE_OUTSIDE_PATCH_WITH_FROZEN_IGNORE'}
+        else:
+            raise UnclassifiedResidue(f'Unexpected extra physical candidate entry: {name}')
+        entries[name] = {**entry, 'mode': stat.S_IMODE(info.st_mode)}
+    if regular:
+        rules = frozen_ignore_rules(replay, regular, deadline)
+        for name, rule in rules.items():
+            entries[os.fsdecode(name)]['ignore'] = rule
+
+    quarantine = out / 'delivery-scratch-artifacts'
+    quarantine.mkdir(mode=0o700)
+    manifest = out / 'delivery-scratch-artifacts.json'
+    record = {'root': quarantine.name, 'entries': entries}
+    common_paid.durable_json(manifest, {**record, 'state': 'PLANNED'})
+    sync = {quarantine}
+    for rel in sorted(extras):
+        if rel.parent in extras:
+            continue
+        remaining(deadline)
+        target = quarantine / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        (source / rel).rename(target)
+        sync.add((source / rel).parent)
+        sync.update(parent for parent in target.parents if parent.is_relative_to(quarantine))
+        for path in (target.rglob('*') if target.is_dir() else (target,)):
+            remaining(deadline)
+            if path.is_dir():
+                sync.add(path)
+            else:
+                with path.open('rb') as stream:
+                    os.fsync(stream.fileno())
+    for directory in sync:
+        remaining(deadline)
+        fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+    common_paid.durable_json(manifest, {**record, 'state': 'QUARANTINED'})
+    return {'file': manifest.name, 'sha256': file_sha(manifest)}
+
+
+def verify_quarantined_scratch(live, receipt):
+    """Check the retained evidence before creating the scoring binding."""
+    manifest = live / 'delivery-scratch-artifacts.json'
+    if (manifest.is_symlink() or receipt != {'file': manifest.name, 'sha256': file_sha(manifest)}):
+        raise ValueError('Quarantined scratch receipt differs from the sealed delivery')
+    saved = json.loads(manifest.read_bytes())
+    root = live / 'delivery-scratch-artifacts'
+    if (saved['state'] != 'QUARANTINED' or saved['root'] != root.name
+            or root.is_symlink() or not root.is_dir()):
+        raise ValueError('Quarantined scratch evidence is incomplete')
+    entries = delivery_entries(root)
+    expected = set()
+    for name, entry in saved['entries'].items():
+        rel = Path(name)
+        if rel.is_absolute() or '..' in rel.parts or rel == Path('.'):
+            raise ValueError('Invalid quarantined artifact path')
+        expected.add(rel)
+        expected.update(p for p in rel.parents if p != Path('.'))
+        info = entries.get(rel)
+        if info is None or stat.S_IMODE(info.st_mode) != entry['mode']:
+            raise ValueError(f'Quarantined scratch evidence differs: {name}')
+        if entry['kind'] == 'file':
+            if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size != entry['bytes']
+                    or file_sha(root / rel) != entry['sha256']):
+                raise ValueError(f'Quarantined scratch file differs: {name}')
+        elif entry['kind'] != 'directory' or not stat.S_ISDIR(info.st_mode):
+            raise ValueError(f'Quarantined scratch directory differs: {name}')
+    if entries.keys() != expected:
+        raise ValueError('Quarantined scratch tree differs from its inventory')
+    return manifest
+
+
+def seal(out, runner, prepared, workspace, tools, policy, deadline, closed, *, isolate_local=False):
+    if (closed.get('status') != 'CONFIRMED' or closed.get('dispatch_closed') is not True
+            or closed.get('remaining') != [] or type(closed.get('confirmed_at_monotonic')) not in (float, int)
+            or not 0 <= closed['confirmed_at_monotonic'] <= time.monotonic()):
+        raise ValueError('Delivery requires confirmed writer closure')
     source = Path(prepared['source_root'])
     base = prepared['baseline_commit']
     base_tree = git(source, deadline, 'rev-parse', base + '^{tree}').decode().strip()
@@ -269,6 +475,21 @@ def seal(out, runner, prepared, workspace, tools, policy, deadline, closed):
     replayed_tree = git(replay_source, deadline, 'write-tree').decode().strip()
     if replayed_tree != candidate or current_tree(source, index, base, deadline) != candidate:
         raise ValueError('Final candidate or replay tree mismatch')
+    try:
+        scratch = quarantine_patch_extras(source, replay_source, out, index, policy, deadline)
+    except UnclassifiedResidue:
+        if isolate_local:
+            from contractedge.graph_repair.harness import delivery_isolation
+            evidence = delivery_isolation.classify(source,replay_source,index,policy,deadline)
+            if evidence:
+                raise LocalDeliveryFailure({
+                    'type':delivery_isolation.CACHE_ONLY, 'classification':evidence,
+                    'candidate_tree':candidate, 'patch_sha256':validated.sha256,
+                    'baseline_tree':base_tree, 'writer_closure_at_monotonic':closed['confirmed_at_monotonic'],
+                }) from None
+        raise
+    if common_checks.source_tree_sha(source) != common_checks.source_tree_sha(replay_source):
+        raise ValueError('Physical candidate and clean replay differ at seal')
     remaining(deadline)
     pending.rename(out / 'candidate.patch')
     receipt = {'status': 'SEALED' if validated.raw else 'EMPTY_PATCH', 'selection': 'CURRENT_AFTER_WRITER_CLOSURE',
@@ -276,6 +497,8 @@ def seal(out, runner, prepared, workspace, tools, policy, deadline, closed):
                'replay_tree': replayed_tree, 'paths': validated.changed_paths, 'patch_sha256': validated.sha256,
                'patch_bytes': len(validated.raw), 'sealed_at_monotonic': time.monotonic(),
                'writer_closure_at_monotonic': closed['confirmed_at_monotonic'], 'behavior_scoring': 'NOT_RUN'}
+    if scratch is not None:
+        receipt['quarantined_scratch'] = scratch
     write_json(out / 'delivery.json', receipt)
     return receipt
 
@@ -327,11 +550,34 @@ def run(args):
     if str(minisweagent.__version__) != '1.17.5':
         raise ValueError('The formal Live entry requires mini-swe-agent 1.17.5')
     profile = load_profile(args.profile)
+    if 'scratch_root' in profile:
+        from contractedge.execution import frozen_scratch
+        frozen_scratch.bind(profile['scratch_root'])
     out, tools, public = args.out.resolve(), args.tools.resolve(strict=True), args.public.resolve(strict=True)
+    if 'scratch_root' in profile and any(Path(profile['scratch_root']).is_relative_to(path) for path in (tools, public)):
+        raise ValueError('Frozen scratch must be separate from public data and tools')
     if any(out.is_relative_to(root) for root in (tools, public, Path(__file__).resolve().parents[5])):
         raise ValueError('The output must be outside tools, data and the system worktree')
     if file_sha(args.live_yaml) != profile['live_yaml_sha256'] or tool_identity(tools) != profile['tools_sha256']:
         raise ValueError('Live template or public tools differ from the frozen profile')
+    round_digest = getattr(args, 'ordered_round_sha256', None)
+    unit_digest = getattr(args, 'ordered_unit_sha256', None)
+    marker = profile.get('round_unit')
+    if marker is not None:
+        from contractedge.execution.process_receipt import process_identity
+        sys.path.insert(0, str(Path(__file__).resolve().parents[4]/'release'))
+        from round_guard import require_active_claim, verify
+        plan = json.loads((out.parent/'freeze.json').read_bytes())
+        slot = f"{profile['case']['id']}.{profile['fusion_pair']['arm']}"
+        if not round_digest or not unit_digest or plan.get('round_unit') != marker or (
+                Path(plan['slots'][slot]['slot']['profile']) != args.profile.resolve()
+                or Path(plan['slots'][slot]['slot']['live_out']) != out):
+            raise ValueError('Live controller lacks the frozen ordered unit binding')
+        verify(plan, out.parent, unit_digest, round_digest, slot=slot)
+        if not getattr(args, 'batch_preflight_only', False):
+            require_active_claim(out.parent, unit_digest, round_digest, owner_pid=process_identity(os.getppid())['ppid'])
+    elif round_digest is not None or unit_digest is not None:
+        raise ValueError('Standalone Live cannot consume an ordered round binding')
     case = profile['case']
     research = profile.get('research')
     fusion = profile.get('research_fusion')
@@ -406,6 +652,11 @@ def run(args):
     binding = None
     preflight_only = getattr(args, 'batch_preflight_only', False)
     batch_receipt = None
+    from contractedge.graph_repair.harness import delivery_isolation
+    round_scope = profile.get('round_unit') or {}
+    ordered_round = getattr(args,'ordered_round_sha256',None)
+    unit_digest = getattr(args,'ordered_unit_sha256',None)
+    isolate_local = round_scope.get('delivery_policy') == delivery_isolation.POLICY
     fusion_pair = profile.get('fusion_pair')
     if preflight_only and (not ('ordinary_batch' in profile or fusion_pair) or args.authorization or args.provider_config):
         raise ValueError('Read-only batch preflight accepts a batch profile and no authorization or provider file')
@@ -414,7 +665,7 @@ def run(args):
         if args.endpoint != common_paid.OFFICIAL_ENDPOINT:
             raise ValueError('The ordinary batch requires the registered official endpoint')
         verify_paid_build_inputs(profile, public, directory, manifest, inputs)
-        batch_receipt = ordinary_batch.check(profile, args.profile, out)
+        batch_receipt = ordinary_batch.check(profile, args.profile, out, round_digest=ordered_round, unit_digest=unit_digest)
         if preflight_only or batch_receipt['status'] != 'PASS':
             print(json.dumps(batch_receipt, sort_keys=True), flush=True)
             return 0 if batch_receipt['status'] == 'PASS' else 2
@@ -429,7 +680,7 @@ def run(args):
         else:
             for name in manifest['files']:
                 checked_public_file(directory, manifest, name)
-        batch_receipt = ordinary_batch.check(profile, args.profile, out)
+        batch_receipt = ordinary_batch.check(profile, args.profile, out, round_digest=ordered_round, unit_digest=unit_digest)
         if preflight_only or batch_receipt['status'] != 'PASS':
             print(json.dumps(batch_receipt, sort_keys=True), flush=True)
             return 0 if batch_receipt['status'] == 'PASS' else 2
@@ -440,9 +691,12 @@ def run(args):
             raise FileExistsError(out)
         resource_path = confined(args.profile.resolve().parent, fusion['resources']['file'])
         budget_deadline = started + profile['budget']['wall_seconds'] - profile['budget']['finalization_seconds']
+        resource_spec = research_fusion.checked_asset(args.profile.resolve().parent, fusion['resources'])
+        if resource_spec.get('scratch_root') != profile.get('scratch_root'):
+            raise ValueError('The research resource scratch differs from its profile')
         docker_local(budget_deadline)
         resource_receipt = research_fusion.resource_check(
-            out, research_fusion.checked_asset(args.profile.resolve().parent, fusion['resources']),
+            out, resource_spec,
             docker_root=research_fusion.observed_docker_root(remaining(budget_deadline)))
         if (tool_identity(Path(__file__).resolve().parents[2]) != fusion['implementation_sha256']
                 or file_sha(public / 'manifest.jsonl') != profile['case']['public_manifest_sha256']):
@@ -636,7 +890,10 @@ def run(args):
             else:
                 if safe_to_deliver:
                     try:
-                        delivery = seal(out, runner, prepared, workspace, tools, policy, end, closed)
+                        seal_options = {'isolate_local': True} if isolate_local else {}
+                        delivery = seal(out, runner, prepared, workspace, tools, policy, end, closed, **seal_options)
+                    except LocalDeliveryFailure as exc:
+                        delivery.update(error=str(exc), local_failure=exc.witness)
                     except Exception as exc:
                         delivery['error'] = f'{type(exc).__name__}: {exc}'
         write_json(out / 'result.json', {'run_status': run_status, 'detail': detail, 'delivery': delivery,
@@ -659,6 +916,8 @@ def main(argv=None):
     parser.add_argument('--authorization', type=Path)
     parser.add_argument('--provider-config', type=Path)
     parser.add_argument('--batch-preflight-only', action='store_true')
+    parser.add_argument('--ordered-round-sha256')
+    parser.add_argument('--ordered-unit-sha256')
     # The published setup and export commands invoke Git themselves.
     for key in list(os.environ):
         if key.startswith('GIT_'):

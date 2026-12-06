@@ -19,16 +19,16 @@ sys.path.insert(0, str(SYSTEM / 'scripts'))
 from accept_common_live_single_loop import SUBMIT, case, payload  # noqa: E402
 
 
-def qualify(root, out, case_id, target, anchor, comment, arms):
+def qualify(root, out, case_id, target, anchor, comment, arms, scratch_root=None):
     source_id()
     out.mkdir(mode=0o700)
-    device, _ = local_topology(out/'not-claimed')
+    device, _ = local_topology(out/'not-claimed', scratch_root)
     namespace = uuid4().hex
     for arm in arms:
         qualification = arm.lower()
         profile, argv, inputs, _, _, packet, task, text, route, config = render_configs(
             root, out, case_id, arm, qualification, device, synthetic=True,
-            run_label=f'qualification-{namespace}-{case_id}-{arm}')
+            run_label=f'qualification-{namespace}-{case_id}-{arm}', scratch_root=scratch_root)
         if route is None:
             raise ValueError('Use the existing case-specific qualification for registered offline checks')
         if target_permission_error(target, editable_policy(task, config['public_runtime'])):
@@ -110,10 +110,11 @@ def main():
         cli.add_argument('--' + label, type=Path, required=True)
     for label in ('case', 'target', 'anchor', 'comment'):
         cli.add_argument('--' + label, required=True)
+    cli.add_argument('--scratch-root',type=Path)
     cli.add_argument('--arm', choices=('BASELINE', 'RESEARCH'), action='append')
     args = cli.parse_args()
     qualify(private(args.root), private(args.out), args.case, args.target, args.anchor, args.comment,
-            args.arm or ('BASELINE', 'RESEARCH'))
+            args.arm or ('BASELINE', 'RESEARCH'), args.scratch_root)
 
 
 if __name__ == '__main__':

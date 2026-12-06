@@ -120,6 +120,9 @@ def verify_resources(freeze):
         state=os.statvfs(root)
         if state.f_bavail*state.f_frsize<minimum or state.f_favail<100000 or not os.access(root,os.W_OK):
             raise ValueError(f'Insufficient staging resources: {root}')
+        if freeze.get('frozen_scratch') is True:
+            from contractedge.execution import frozen_scratch
+            frozen_scratch.backing_store(Path(root).stat().st_dev, minimum)
 
 
 def execute(freeze_path, approval_path, *, qualification=False):
@@ -135,6 +138,9 @@ def execute(freeze_path, approval_path, *, qualification=False):
     parent = output.parent.resolve(strict=True)
     if parent.stat().st_mode & 0o777 != 0o700 or output.exists() or output.is_symlink():
         raise ValueError('A private parent and a new single-use output directory are required')
+    if freeze.get('frozen_scratch') is True:
+        from contractedge.execution import frozen_scratch
+        frozen_scratch.bind(freeze['scratch_root'])
     verify_resources(freeze)
     # Check the same bytes again after the resource checks, just before the
     # atomic claim. Claim receipts always describe the snapshot we validated.

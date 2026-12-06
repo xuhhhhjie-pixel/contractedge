@@ -209,6 +209,7 @@ def test_interruption_cannot_unlock_scoring_or_the_successor(tmp_path, monkeypat
 
 def test_dead_supervisor_is_reported_without_inventing_exit_or_observation(tmp_path):
     from contractedge.execution.live_supervision import inspect
+    from contractedge.execution.process_receipt import process_state
     go = tmp_path / 'let-launcher-finish'
     raw = tmp_path / 'synthetic-live/candidate-checks/16/raw/public_execution.json'
     launcher_code = ('import time\nfrom pathlib import Path\n'
@@ -234,6 +235,11 @@ def test_dead_supervisor_is_reported_without_inventing_exit_or_observation(tmp_p
         p.wait(timeout=5)
         assert inspect(out, logs)['state'] == 'CONTROLLER_RUNNING_SUPERVISOR_LOST'
         os.kill(started['process']['pid'], signal.SIGKILL)
+        # Signal delivery and an orphan's output do not prove the controller has exited.
+        deadline = time.monotonic() + 5
+        while process_state(started['process']) == 'ALIVE' and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert process_state(started['process']) == 'GONE'
         go.touch()
         wait_file(raw)
         result = inspect(out, logs)
