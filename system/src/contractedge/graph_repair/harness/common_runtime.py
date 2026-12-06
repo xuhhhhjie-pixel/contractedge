@@ -69,6 +69,7 @@ class CommonEnvironment(DockerEnvironment):
         if source_reader is not None and candidate_checks is None:
             raise ValueError('M2 requires the formal research candidate identity boundary')
         self.candidate_paused = False
+        self.post_edit_public = None
         self.mounts = {
             '/testbed': (source, source_writable),
             '/testbed/.git': (source / '.git', False),
@@ -210,10 +211,11 @@ class CommonEnvironment(DockerEnvironment):
             projection['candidate_build_failure_observed'] = True
         return projection
 
-    def public_check(self, output, deadline):
+    def public_check(self, output, deadline, *, already_paused=False):
         # The published runner builds on a disposable copy. Pausing makes the
         # input to that copy consistent even if an earlier shell left a writer.
-        self.docker('pause', self.container_id, deadline=deadline)
+        if not already_paused:
+            self.docker('pause', self.container_id, deadline=deadline)
         self.public_closure_confirmed = False
         self.runner.timeout_seconds = remaining(deadline)
         result = self.runner.observe(self.workspace, output)
@@ -236,7 +238,8 @@ class CommonEnvironment(DockerEnvironment):
         text = ''.join(path.read_text(errors='replace') for path in streams)
         if not text:
             text = result['status'] + '\n'
-        self.docker('unpause', self.container_id, deadline=deadline)
+        if not already_paused:
+            self.docker('unpause', self.container_id, deadline=deadline)
         return {'output': text, **feedback}
 
     def observe_candidate(self, record, result, *, deadline):
@@ -294,6 +297,12 @@ class CommonEnvironment(DockerEnvironment):
                 if verdict['edits_applied']:
                     self.observe_candidate(record, result, deadline=min(
                         self.action_deadline, time.monotonic() + self.public_seconds))
+                    if self.post_edit_public is not None:
+                        automatic = self.post_edit_public.after_edit(verdict, result)
+                        if automatic is not None:
+                            result['automatic_public_feedback'] = automatic
+                            record['automatic_public_observation'] = str(
+                                self.out / 'public-checks' / str(self.tool_count) / 'observation.json')
                 return result
             if self.candidate_paused:
                 self.docker('unpause', self.container_id, deadline=deadline)
@@ -302,6 +311,8 @@ class CommonEnvironment(DockerEnvironment):
                 output = self.out / 'public-checks' / str(self.tool_count)
                 record['public_observation'] = str(output / 'observation.json')
                 result = self.public_check(output, deadline)
+                if self.post_edit_public is not None:
+                    self.post_edit_public.record_explicit(output, result, started=started)
             else:
                 result = super().execute(command, cwd, timeout=remaining(deadline))
             record.update(result)

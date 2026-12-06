@@ -8,7 +8,7 @@ from pathlib import Path
 import stat
 
 from contractedge.dataset.benchmark import file_sha
-from contractedge.graph_repair.harness import bridge_checks
+from contractedge.graph_repair.harness import bridge_checks, post_edit_public_pair
 from contractedge.graph_repair.state import write_json
 from contractedge.graph_repair.harness import rollover
 
@@ -237,7 +237,10 @@ def bind(args, profile, out, assets):
                 or authorization['files'].get(assets['fusion_pair']) != pair['sha256']
                 or authorization['files'].get(str(args.profile.resolve())) != expected['profile_sha256']):
             raise ValueError('Fusion pair authorization lacks the frozen arm and resource manifest')
-        if pair['arm'] in bridge_checks.ARMS:
+        if post_edit_public_pair.MARKER in profile:
+            post_edit_public_pair.verify_paid_freeze(profile, args.profile, out,
+                                               Path(assets['fusion_pair']).with_name('freeze.json'), authorization)
+        elif pair['arm'] in bridge_checks.ARMS:
             bridge_checks.verify_paid_freeze(profile, args.profile, out,
                                             Path(assets['fusion_pair']).with_name('freeze.json'), authorization)
     if fused:

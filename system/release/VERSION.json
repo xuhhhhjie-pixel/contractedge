@@ -1,6 +1,6 @@
 {
   "adopted_system_commit": "d72a0d63465558a94fb9a79a11b0d011e1938e16",
-  "implementation_sha256": "0d57df167e915d5a823b972242dbf133a1822694c84fcf8deaf78bb144f88ee6",
+  "implementation_sha256": "ef032085db99efea3184640aae1874dc627708907d0e748ac034dcf49601825b",
   "dataset_commit": "c23f3baab3e1e59371912b6f783ddbbc37e969e4",
   "m1_projection": "verified-coordinates-v1",
   "m3": "literal-c",
@@ -18,5 +18,6 @@
   "published_helm_route": "r1-v4.2-dual-render-v1",
   "release_scratch": "frozen-private-host-scratch-v1",
   "release_round_guard": "ordered-round-predecessors-v1",
-  "public_execution_feedback": "public-execution-receipt-v1"
+  "public_execution_feedback": "public-execution-receipt-v1",
+  "post_edit_public_validation": "post-edit-public-validation-v1 / opt-in for the two-case development comparison"
 }
