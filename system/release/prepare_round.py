@@ -46,6 +46,8 @@ def assemble(selection, root, assets, admin):
                    '--scratch-root', str(work), '--round-root', str(root),'--round-unit',str(number)]
         if delivery_policy:
             command.extend(['--delivery-policy',delivery_policy])
+        if 'public_dependency_locator' in data:
+            command.extend(['--public-dependency-locator', data['public_dependency_locator']])
         for case in item['case_order']:
             command.extend(['--case',case])
         result = invoke(command, records, f'unit-{number:02d}.prepare',

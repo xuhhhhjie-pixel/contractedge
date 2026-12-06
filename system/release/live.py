@@ -109,12 +109,15 @@ def case_assets(root, cid, arm):
 
 
 def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, single=False, run_label=None,
-                   bridge_basis_policy=None, scratch_root=None):
+                   bridge_basis_policy=None, scratch_root=None, public_dependency_locator=None):
     run_label = run_label or tag
     bridge_pair = arm in bridge_checks.ARMS
     underlying_arm = 'RESEARCH' if bridge_pair else arm
     config,profile,public,task,text,name,files = case_assets(root,cid,underlying_arm)
     profile[common_runtime.PUBLIC_EXECUTION_FEEDBACK_FIELD] = common_runtime.PUBLIC_EXECUTION_FEEDBACK_VERSION
+    if public_dependency_locator is not None:
+        profile['public_dependency_locator'] = public_dependency_locator
+        common_entry.validate_public_dependency_locator(profile)
     if bridge_basis_policy is not None and not bridge_pair:
         raise ValueError('A public basis policy requires a bridge comparison arm')
     if bridge_pair:
@@ -245,6 +248,7 @@ def first_request(profile, task, text, route, packet, runtime):
         label = 'runner' if route['kind']=='published-dedicated' else 'bridge'
         text += (f'\n\nFor the registered public {label}, issue standalone `ce-public`. '
                  'Its observations describe the published scenario only.')
+        text += common_entry.public_dependency_note(profile, runtime)
     renderer.extra_template_vars = {'task':text,**json.loads(local)}
     messages = tuple({'role':role,'content':renderer.render_template(opts[key])}
                      for role,key in (('system','system_template'),('user','instance_template')))
@@ -312,7 +316,7 @@ def verify_selected_score_registrations(snapshot):
 
 
 def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(), bridge_basis_policy=None,
-                  qualification_only=False, scratch_root=None, round_unit=None):
+                  qualification_only=False, scratch_root=None, round_unit=None, public_dependency_locator=None):
     source_id()
     if scratch_root is not None:
         scratch = frozen_scratch.validate(scratch_root)
@@ -380,7 +384,8 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
                          f'main140-{run_namespace}-{tag}' if run_namespace else tag)
             p,command,inputs,files,phases,packet,task,text,route,config = render_configs(
                 root,batch,cid,arm,tag,device,single=mode=='single',run_label=run_label,
-                bridge_basis_policy=bridge_basis_policy, scratch_root=scratch_root)
+                bridge_basis_policy=bridge_basis_policy, scratch_root=scratch_root,
+                public_dependency_locator=public_dependency_locator)
             admin_path,scoring = score_binding(admin,cid,config)
             bound[str(admin_path)] = file_sha(admin_path)
             profile_path = batch/f'{tag}.profile.json'
@@ -534,6 +539,7 @@ def main():
     make.add_argument('--seed',type=int,required=True)
     make.add_argument('--mode',choices=['pairs','single',bridge_checks.MODE],default='pairs')
     make.add_argument('--bridge-basis-policy', choices=[bridge_checks.public_basis_binding.POLICY])
+    make.add_argument('--public-dependency-locator', choices=[common_entry.PUBLIC_DEPENDENCY_LOCATOR])
     make.add_argument('--scratch-root',type=Path)
     make.add_argument('--round-root',type=Path)
     make.add_argument('--round-unit',type=int)
@@ -570,7 +576,9 @@ def main():
             if a.delivery_policy:
                 marker['delivery_policy'] = a.delivery_policy
         prepare_batch(private(a.root),batch,a.case,a.seed,private(a.admin),a.mode,
-                      preregistration=tuple(map(private,a.preregistration)), bridge_basis_policy=a.bridge_basis_policy, scratch_root=a.scratch_root, round_unit=marker)
+                      preregistration=tuple(map(private,a.preregistration)), bridge_basis_policy=a.bridge_basis_policy,
+                      scratch_root=a.scratch_root, round_unit=marker,
+                      public_dependency_locator=a.public_dependency_locator)
         return 0
     plan,row=verified_plan(batch,a.freeze,a.slot)
     if 'scratch_root' in plan:
