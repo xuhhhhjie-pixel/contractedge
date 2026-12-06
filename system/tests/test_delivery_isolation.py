@@ -1,8 +1,6 @@
 """The local exception policy must be an explicit, narrow opt-in."""
-import importlib.util
 import os
 from pathlib import Path
-import py_compile
 import shutil
 import subprocess
 import time
@@ -11,6 +9,21 @@ import pytest
 
 from contractedge.graph_repair.harness.common_entry import current_tree
 from contractedge.graph_repair.harness import delivery_isolation as isolation
+
+
+# CPython 3.10 compiled the fixture module below at /testbed/mod.py with
+# py_compile.PycInvalidationMode.CHECKED_HASH. Use those exact cache bytes
+# on newer test interpreters so the accepted vocabulary stays frozen.
+CPYTHON_310_CACHE = bytes.fromhex(
+    '6f0d0d0a0300000079cf0bff19676abde30000000000000000000000'
+    '00000000000200000040000000730c0000006400640184005a006402'
+    '53002903630000000000000000000000000000000001000000430000'
+    '0073040000006401530029024ee92a000000a9007202000000720200'
+    '00007202000000fa0f2f746573746265642f6d6f642e7079da016601'
+    '0000007302000000040172040000004e290172040000007202000000'
+    '720200000072020000007203000000da083c6d6f64756c653e010000'
+    '0073020000000c00'
+)
 
 
 @pytest.fixture
@@ -29,8 +42,9 @@ def trees(tmp_path):
     deadline=time.monotonic()+60
     index=out/'index'
     current_tree(candidate,index,base,deadline)
-    pyc=Path(importlib.util.cache_from_source(str(candidate/'mod.py')))
-    py_compile.compile(str(candidate/'mod.py'),str(pyc),dfile='/testbed/mod.py',doraise=True)
+    pyc = candidate/'__pycache__/mod.cpython-310.pyc'
+    pyc.parent.mkdir()
+    pyc.write_bytes(CPYTHON_310_CACHE)
     pyc.chmod(0o644)
     return candidate,replay,index,pyc,deadline
 
@@ -42,6 +56,10 @@ def test_type_does_not_depend_on_case_or_git_ignore_alone(trees):
     assert record['type']==isolation.CACHE_ONLY
     assert record['files'][pyc.relative_to(candidate).as_posix()]['source']=='mod.py'
     assert pyc.is_file()
+    unsupported = pyc.with_name('mod.cpython-312.pyc')
+    pyc.rename(unsupported)
+    assert isolation.classify(candidate,replay,index,policy,deadline) is None
+    unsupported.rename(pyc)
     (candidate/'config.yaml').write_text('a: evidence\n')
     assert isolation.classify(candidate,replay,index,policy,deadline) is None
 

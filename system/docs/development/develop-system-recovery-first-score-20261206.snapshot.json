@@ -314,7 +314,7 @@
     "tests/test_decisive_public_failure.py": "7b83c07ede88e48ad527c4eb187370da98bc5511c71dbf9bdb33cd020427454d",
     "tests/test_declared_artifact_evidence.py": "dcda8e84f7779f56367ef9edc7e062e0bed3f2d3b17dae946350099d85fb8e66",
     "tests/test_declared_input_delivery.py": "406701c3d9deac3f1dd7418f4aa6f140121182d33058c00d90f536e202216f6c",
-    "tests/test_delivery_isolation.py": "753d5f46904c94817d0f528319128dd7277462c9f3ff0b50ac2d3fcb8db4122c",
+    "tests/test_delivery_isolation.py": "69b9eaa8403f1bf8080069f2f513f9fbefd9a671fc2c09cf8e6b95a68c8931fa",
     "tests/test_delivery_patch_extras.py": "ac01c69929533349467fa02bca77ce6c8fb0cc1116f47e59817f9a8b52728b91",
     "tests/test_dependency_acquisition_delivery.py": "df0c6a33efc5ba4807922b4a1819a87aea29160a6adb4583485cecd7be55c857",
     "tests/test_dependency_required_source_quota.py": "7963399aff47716ffac2aefaae8b41ff51c0c306abde75db1895875941f3b424",
