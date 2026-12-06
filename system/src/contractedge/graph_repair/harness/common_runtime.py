@@ -9,8 +9,28 @@ import uuid
 from minisweagent.agents.default import TerminatingException
 from minisweagent.environments.docker import DockerEnvironment
 
+from contractedge.execution.public import has_candidate_build_failure
 from contractedge.graph_repair.state import append_jsonl, write_json
 from contractedge.retrieval import live_source
+from contractedge.source.snapshot import compute_snapshot
+
+
+PUBLIC_EXECUTION_FEEDBACK_FIELD = 'public_execution_feedback'
+PUBLIC_EXECUTION_FEEDBACK_VERSION = 'public-execution-receipt-v1'
+PUBLIC_EXECUTION_FEEDBACK_TEMPLATE = """{% if output.public_execution_receipt is defined %}
+
+<public_execution_receipt>
+{{ output.public_execution_receipt | tojson }}
+</public_execution_receipt>
+This receipt applies only to the named candidate snapshot and the published scenario.
+{% endif %}"""
+
+
+def public_execution_template(template, profile):
+    if profile.get(PUBLIC_EXECUTION_FEEDBACK_FIELD) == PUBLIC_EXECUTION_FEEDBACK_VERSION:
+        # Jinja already strips one trailing newline from the legacy template.
+        return template.removesuffix('\n') + PUBLIC_EXECUTION_FEEDBACK_TEMPLATE
+    return template
 
 
 class ToolStop(TerminatingException):
@@ -34,6 +54,10 @@ class CommonEnvironment(DockerEnvironment):
         self.runner, self.workspace, self.out = runner, workspace, out
         self.action_deadline, self.final_deadline = action_deadline, final_deadline
         self.public_seconds = profile['tools']['public_seconds']
+        self.case_id = profile.get('case', {}).get('id')
+        self.show_public_execution_receipt = (
+            profile.get(PUBLIC_EXECUTION_FEEDBACK_FIELD) == PUBLIC_EXECUTION_FEEDBACK_VERSION
+        )
         self.accepting = False
         self.public_closure_confirmed = True
         self.tool_count = 0
@@ -160,6 +184,32 @@ class CommonEnvironment(DockerEnvironment):
         write_json(self.out / 'writer_closure.json', record)
         return record
 
+    def public_execution_receipt(self, output, result):
+        path = output / 'observation.json'
+        if path.is_symlink():
+            raise ValueError('Invalid public execution receipt path')
+        receipt = json.loads(path.read_text())
+        if (not isinstance(receipt, dict) or receipt != result
+                or receipt.get('schema_version') != 'ce.public_observation.v1'
+                or not isinstance(self.case_id, str) or not self.case_id or receipt.get('case_id') != self.case_id
+                or receipt.get('status') not in ('EXECUTION_PASS', 'EXECUTION_FAILED',
+                                                'INVALID_OBSERVATION', 'INFRA_ERROR')
+                or receipt.get('process_status') != receipt['status']
+                or (receipt['status'] == 'EXECUTION_PASS' and receipt['launcher']['returncode'] != 0)
+                or receipt.get('source_unchanged_by_public_build') is not True
+                or receipt.get('hidden_semantic_evaluation') != 'NOT_RUN'):
+            raise ValueError('Invalid public execution receipt')
+        if receipt.get('snapshot_id') != compute_snapshot(self.source).snapshot_id:
+            raise ValueError('Public execution receipt identifies another candidate')
+        projection = {
+            'execution_status': receipt['status'], 'process_status': receipt['process_status'],
+            'snapshot_id': receipt['snapshot_id'],
+            'independent_semantic_evaluation': receipt['hidden_semantic_evaluation'],
+        }
+        if receipt['status'] == 'EXECUTION_FAILED' and has_candidate_build_failure(receipt):
+            projection['candidate_build_failure_observed'] = True
+        return projection
+
     def public_check(self, output, deadline):
         # The published runner builds on a disposable copy. Pausing makes the
         # input to that copy consistent even if an earlier shell left a writer.
@@ -167,17 +217,27 @@ class CommonEnvironment(DockerEnvironment):
         self.public_closure_confirmed = False
         self.runner.timeout_seconds = remaining(deadline)
         result = self.runner.observe(self.workspace, output)
-        self.public_closure_confirmed = result['runtime_cleanup']['status'] == 'OWNED_CONTAINERS_CLOSED'
+        cleanup = result.get('runtime_cleanup') if isinstance(result, dict) else None
+        self.public_closure_confirmed = (
+            isinstance(cleanup, dict) and cleanup.get('status') == 'OWNED_CONTAINERS_CLOSED'
+        )
         if not self.public_closure_confirmed:
             raise ToolStop('Public runtime writer closure is unconfirmed')
-        if result['launcher']['timed_out'] or time.monotonic() >= deadline:
+        launcher = result.get('launcher')
+        if (not isinstance(launcher, dict) or type(launcher.get('returncode')) is not int
+                or type(launcher.get('timed_out')) is not bool):
+            raise ValueError('Public execution launcher has no terminal receipt')
+        if launcher['timed_out'] or time.monotonic() >= deadline:
             raise ToolStop('Public check reached its deadline')
+        feedback = {'returncode': launcher['returncode']}
+        if self.show_public_execution_receipt:
+            feedback['public_execution_receipt'] = self.public_execution_receipt(output, result)
         streams = sorted((output / 'raw').rglob('*.stdout')) + sorted((output / 'raw').rglob('*.stderr'))
         text = ''.join(path.read_text(errors='replace') for path in streams)
         if not text:
             text = result['status'] + '\n'
         self.docker('unpause', self.container_id, deadline=deadline)
-        return {'output': text, 'returncode': result['launcher']['returncode']}
+        return {'output': text, **feedback}
 
     def observe_candidate(self, record, result, *, deadline):
         self.public_closure_confirmed = False

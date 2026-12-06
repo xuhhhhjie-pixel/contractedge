@@ -52,6 +52,9 @@ def load_profile(path):
     profile = json.loads(path.read_text())
     if profile['schema'] != 'contractedge.common_live_local.v1':
         raise ValueError('Unsupported common entry profile')
+    feedback_field = common_runtime.PUBLIC_EXECUTION_FEEDBACK_FIELD
+    if feedback_field in profile and profile[feedback_field] != common_runtime.PUBLIC_EXECUTION_FEEDBACK_VERSION:
+        raise ValueError('Unsupported public execution feedback format')
     for group, names in {
         'model': ('request_seconds', 'max_output_tokens'),
         'budget': ('calls', 'tokens', 'wall_seconds', 'finalization_seconds'),
@@ -845,6 +848,8 @@ def run(args):
                     '{% raw %}' + note + '{% endraw %}'
                 )
             settings['action_observation_template'] += OBSERVATION_TEMPLATE
+        settings['action_observation_template'] = common_runtime.public_execution_template(
+            settings['action_observation_template'], profile)
         source_reader = None
         if active.m2_retrieval:
             initial_tree = git(source, action_end, 'ls-tree', '-r', '-z', prepared['baseline_commit'])

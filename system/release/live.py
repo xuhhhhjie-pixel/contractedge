@@ -16,7 +16,7 @@ from contractedge.dataset.benchmark import checked_public_file, editable_policy,
 from contractedge.experiments import conditional_capacity, m1
 from contractedge.execution import frozen_scratch, live_supervision
 from contractedge.graph_repair.config import variant
-from contractedge.graph_repair.harness import bridge_checks, common_entry, common_model, common_paid, ordinary_batch
+from contractedge.graph_repair.harness import bridge_checks, common_entry, common_model, common_paid, common_runtime, ordinary_batch
 from contractedge.graph_repair.harness.common_checks import PublishedBuildChecks
 from contractedge.graph_repair.prompts.build import agent_config
 from contractedge.model.admission import quote_request
@@ -114,6 +114,7 @@ def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, singl
     bridge_pair = arm in bridge_checks.ARMS
     underlying_arm = 'RESEARCH' if bridge_pair else arm
     config,profile,public,task,text,name,files = case_assets(root,cid,underlying_arm)
+    profile[common_runtime.PUBLIC_EXECUTION_FEEDBACK_FIELD] = common_runtime.PUBLIC_EXECUTION_FEEDBACK_VERSION
     if bridge_basis_policy is not None and not bridge_pair:
         raise ValueError('A public basis policy requires a bridge comparison arm')
     if bridge_pair:
