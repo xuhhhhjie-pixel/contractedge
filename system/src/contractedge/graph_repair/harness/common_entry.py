@@ -873,6 +873,7 @@ def run(args):
         platform_info = env.start()
         live = agent.ContractGraphAgent(model, env, ce_variant=active, ce_state=out / 'agent-state',
             ce_initial_retrieval=initial_retrieval, **settings)
+        post_edit_public = None
         if profile.get(post_edit_public_pair.OPTION) == post_edit_public_pair.POLICY:
             from contractedge.graph_repair.harness.post_edit_public import PostEditPublic
 
@@ -883,14 +884,15 @@ def run(args):
                     row['backing_store'] = frozen_scratch.backing_store(device, row['required']['bytes'])
                 return receipt
 
-            env.post_edit_public = PostEditPublic(env, model, profile, automatic_resources, live.quote_automatic_public)
+            post_edit_public = PostEditPublic(env, model, profile, automatic_resources, live.quote_automatic_public)
+            env.post_edit_public = post_edit_public
         try:
             run_status, detail = live.run(requirement, **platform_info)
             safe_to_deliver = run_status in {'Submitted', 'BudgetStop', 'ProviderStop', 'ToolStop'}
         finally:
             write_json(out / 'trajectory.json', live.messages)
-            if env.post_edit_public is not None:
-                env.post_edit_public.delivery()
+            if post_edit_public is not None:
+                post_edit_public.delivery()
     except (common_model.BudgetStop, common_model.ProviderStop) as exc:
         run_status, detail = type(exc).__name__, str(exc)
     except Exception as exc:
