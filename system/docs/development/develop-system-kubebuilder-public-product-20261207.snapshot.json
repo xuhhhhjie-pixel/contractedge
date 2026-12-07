@@ -23,14 +23,14 @@
       "configs/trial-isolation-acceptance-protocol-20261025.example.json": "8376bbf55f9980b22497a94de9308d8bbd6cad125c41f3d6b5a90cec4570e912",
       "configs/trial-isolation-acceptance-r2.example.json": "a1e5f1836e8da7beb0d45f7ee1a49e7fdd4b9eb0f7065c54fd9dd678d6e161ad",
       "configs/trial-isolation-acceptance.example.json": "7d9b608dd58c547a8acd2fbb7c6e2f6cca62e43b118251d5187648a7e8180b9e",
-      "configs/trial-isolation-develop-system-kubebuilder-public-product-20261207.example.json": "794dca2c00dfc4159264b1ca391614648f25c69a3fae3b209c1a79623f7c2e07",
+      "configs/trial-isolation-develop-system-kubebuilder-public-product-20261207.example.json": "ec233a3a87527d34130ce63cb2c71cfea8455d9602fc978322837f2977ccd7f4",
       "pyproject.toml": "eb21cbdd9e91178699c04ef78e0512c3f46105697396c32447d24d5b28de0ffd",
-      "release/VERSION.json": "7107abba8dfa0c19e01f33a520b9e00bd3b19b2b2caadec719fda2c2f8664e51",
+      "release/VERSION.json": "87fe6e497d3a44ded20e6f954548ef816566af90cf0367dcd17c1a437ab618c5",
       "requirements-dev.lock": "123c8f0052c8028cab74da800512309339282b42a97d240f7cd168f15f82635f"
     },
     "validation_scope": "Release identity and existing offline development gates"
   },
-  "configuration_sha256": "984d4026d7e36ab7b4c1e1ea73a0eb0b8394cbdddcad5d37eef932946fce5c55",
+  "configuration_sha256": "de226c1d34c8235288ff08abd7d79a33156f40dd2381eb6892bde58a9d42b5f4",
   "development_snapshot_id": "develop-system-kubebuilder-public-product-20261207",
   "files": {
     "contractedge/__init__.py": "9f1fc927380d6b1bf6bcbe1d14e3c7ae984c9bbfaa73052b5c62fa1d517639c2",
@@ -167,7 +167,7 @@
     "contractedge/graph_repair/harness/post_edit_public_pair.py": "531a67384a4dfc77c3e862540ee7db8c9cd96c0bd95e0c8bcd5308af751000cb",
     "contractedge/graph_repair/harness/public_basis_binding.py": "ee5e3af7344f5b14329b4cde565217a3089984566eb098de5065c284cfd8d0b8",
     "contractedge/graph_repair/harness/report.py": "5fe2bc8e8b67a0d402169f9207b160cc0a82880787ea60adda97e6cfc5bcdbb0",
-    "contractedge/graph_repair/harness/research_fusion.py": "8c403c09954866c58e5e14fd518099906604971ef0f53fc1b8ced697d507153f",
+    "contractedge/graph_repair/harness/research_fusion.py": "7387af84390e90745cd13f876e32bcab5986f8dd7d285f340908bf2550366a4b",
     "contractedge/graph_repair/harness/restore_package.py": "d2c8646cccfa0fef3622e09d7559db96f95155991ef250049b14e6f3e05fba91",
     "contractedge/graph_repair/harness/rollover.py": "3b22a9210d8625c4d6c597f2df4ce1cea227c3dac78ebc89bb97fd0b9bac883f",
     "contractedge/graph_repair/harness/setup_root.py": "dd9fff32df3491fe780108f82a9e16c7fb4a96f4f3ccde0a12f7f20340975383",
@@ -978,7 +978,7 @@
   },
   "repository_files_sha256": "3711db9d46d5b61b328e2bfdfdfc619141ca0f97898b2b5e6c08c02c681554a3",
   "schema_version": "ce.development_snapshot.v1",
-  "source_sha256": "2f9ef07c1a1aedacea340bb82f02c0991751a44a329a047f2257da84d2686dd4",
+  "source_sha256": "2350d97e45a4c2a33fa99e03aa9e52aaeb082d2cb7b30942ad2c1a7986b7358a",
   "tooling_files": {
     "README.md": "76f9d1236a5753ca0b76efd6063fd7719522820a66a59a47d625c1994ac97a66",
     "docs/development/2026-10-23-architecture-a-delivery-admission.md": "9b3b58a14804b8a715c0123f2628a3ff24fd8f70913777bf7d789a6bb66f01d7",

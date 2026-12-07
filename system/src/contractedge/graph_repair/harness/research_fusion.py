@@ -220,8 +220,10 @@ class FusedChecks:
                 task += '\n\nPublic baseline calibration (valid for this source only):\n'
                 task += json.dumps(self.baseline_feedback, ensure_ascii=False)
             return task
-        selection = (self.abstention() if self.selection['status'] == 'ABSTAINED'
-                     else {**self.selection, 'm5_execution': 'ON_CANDIDATE_CHANGE', 'm6_coverage': 'NOT_RUN'})
+        selection = self.abstention()
+        registered = getattr(self, 'selection', {})
+        if registered.get('status') == 'REGISTERED_PUBLIC_CHECK':
+            selection = {**registered, 'm5_execution': 'ON_CANDIDATE_CHANGE', 'm6_coverage': 'NOT_RUN'}
         return (requirement + '\n\nMechanically verified B-prime (pending means uncertainty):\n'
                 + json.dumps(self.handoff, ensure_ascii=False)
                 + '\n\nPublic check selection and coverage:\n' + json.dumps(selection, ensure_ascii=False))

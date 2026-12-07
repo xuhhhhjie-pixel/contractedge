@@ -220,7 +220,7 @@
     "system/src/contractedge/graph_repair/harness/post_edit_public_pair.py": "531a67384a4dfc77c3e862540ee7db8c9cd96c0bd95e0c8bcd5308af751000cb",
     "system/src/contractedge/graph_repair/harness/public_basis_binding.py": "ee5e3af7344f5b14329b4cde565217a3089984566eb098de5065c284cfd8d0b8",
     "system/src/contractedge/graph_repair/harness/report.py": "5fe2bc8e8b67a0d402169f9207b160cc0a82880787ea60adda97e6cfc5bcdbb0",
-    "system/src/contractedge/graph_repair/harness/research_fusion.py": "8c403c09954866c58e5e14fd518099906604971ef0f53fc1b8ced697d507153f",
+    "system/src/contractedge/graph_repair/harness/research_fusion.py": "7387af84390e90745cd13f876e32bcab5986f8dd7d285f340908bf2550366a4b",
     "system/src/contractedge/graph_repair/harness/restore_package.py": "d2c8646cccfa0fef3622e09d7559db96f95155991ef250049b14e6f3e05fba91",
     "system/src/contractedge/graph_repair/harness/rollover.py": "3b22a9210d8625c4d6c597f2df4ce1cea227c3dac78ebc89bb97fd0b9bac883f",
     "system/src/contractedge/graph_repair/harness/setup_root.py": "dd9fff32df3491fe780108f82a9e16c7fb4a96f4f3ccde0a12f7f20340975383",
@@ -361,6 +361,6 @@
   "schema_version": "ce.c2_real_isolated_harness_binding.v1",
   "scope": "Same-version synthetic developer isolation, terminal recovery and fixed D2 mode panel; no real model or money ledger access",
   "source_root_at_preparation": "Provided explicitly by --system; relative file identities below are authoritative",
-  "source_scripts_aggregate": "1510e952bb623b707e365cca6263367fe54e4775d3db2cd079d6314ce27b69ee",
+  "source_scripts_aggregate": "45f06711203d4d1434fb4ad0782f2b1a21ecedfec25f34c7e020984c4bb71801",
   "upstream_binding": "configs/trial-isolation-acceptance-protocol-20261025-r3.example.json"
 }
