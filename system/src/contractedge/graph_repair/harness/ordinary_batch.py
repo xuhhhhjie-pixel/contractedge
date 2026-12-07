@@ -326,7 +326,10 @@ def check(profile, profile_path, out, *, round_digest=None, unit_digest=None, qu
                    if x['id']==profile['case']['id'] and Path(x['live_out'])==out),None)
     if position is None:
         raise ValueError('The batch authorization applies to a different case or output')
-    if fusion and ({slot.get('arm') for slot in cases} != (bridge_checks.ARMS if bridge_pair or auto_pair else {'BASELINE','RESEARCH'})
+    expected_arms = bridge_checks.ARMS if bridge_pair or auto_pair else {'BASELINE','RESEARCH'}
+    if auto_pair and cases[0].get(post_edit_public_pair.MARKER) == post_edit_public_pair.LOCATOR_SUPPLEMENT:
+        expected_arms = {'TREATMENT'}
+    if fusion and ({slot.get('arm') for slot in cases} != expected_arms
                    or cases[position].get('arm') != cfg['arm']):
         raise ValueError('Fusion pair profile and slot arm do not match')
     if bridge_pair:

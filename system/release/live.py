@@ -109,15 +109,15 @@ def case_assets(root, cid, arm):
 
 
 def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, single=False, run_label=None,
-                   bridge_basis_policy=None, scratch_root=None, post_edit_public_pair_enabled=False,
+                   bridge_basis_policy=None, scratch_root=None, post_edit_public_policy=None,
                    public_dependency_locator=None):
     run_label = run_label or tag
-    bridge_pair = arm in bridge_checks.ARMS and not post_edit_public_pair_enabled
-    underlying_arm = 'RESEARCH' if bridge_pair or post_edit_public_pair_enabled else arm
+    bridge_pair = arm in bridge_checks.ARMS and not post_edit_public_policy
+    underlying_arm = 'RESEARCH' if bridge_pair or post_edit_public_policy else arm
     config,profile,public,task,text,name,files = case_assets(root,cid,underlying_arm)
     profile[common_runtime.PUBLIC_EXECUTION_FEEDBACK_FIELD] = common_runtime.PUBLIC_EXECUTION_FEEDBACK_VERSION
-    if post_edit_public_pair_enabled:
-        policy = post_edit_public_pair.selection_marker(public_dependency_locator)
+    if post_edit_public_policy:
+        policy = post_edit_public_policy
         if (single or synthetic or bridge_basis_policy is not None or arm not in post_edit_public_pair.ARMS
                 or cid not in post_edit_public_pair.registered_case_order(policy)
                 or profile.get('shared_public', {}).get('kind') != 'published-bridge'
@@ -128,7 +128,7 @@ def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, singl
         profile[post_edit_public_pair.MARKER] = policy
         if arm == 'TREATMENT' or policy == post_edit_public_pair.LOCATOR_PAIR:
             profile[post_edit_public_pair.OPTION] = post_edit_public_pair.POLICY
-    if public_dependency_locator is not None and (not post_edit_public_pair_enabled or arm == 'TREATMENT'):
+    if public_dependency_locator is not None and (not post_edit_public_policy or arm == 'TREATMENT'):
         profile[post_edit_public_pair.LOCATOR_FIELD] = public_dependency_locator
         common_entry.validate_public_dependency_locator(profile)
     if bridge_basis_policy is not None and not bridge_pair:
@@ -152,7 +152,7 @@ def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, singl
         for phase, extra_bytes in (('live_required_free', 1024**3),
                                    ('sealed_retained', 512*1024**2), ('post_score_retained', 512*1024**2)):
             floors[phase] = ordinary_batch.add(floors[phase], {'bytes': extra_bytes, 'inodes': 8192})
-    if post_edit_public_pair_enabled:
+    if post_edit_public_policy:
         # Both research arms get the same conservative, separately registered
         # capacity for a disposable bridge copy and the retained execution bundle.
         floors = dict(floors)
@@ -335,14 +335,21 @@ def verify_selected_score_registrations(snapshot):
 
 
 def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(), bridge_basis_policy=None,
-                  qualification_only=False, scratch_root=None, round_unit=None, public_dependency_locator=None):
+                  qualification_only=False, scratch_root=None, round_unit=None, public_dependency_locator=None,
+                  locator_supplement=None):
     source_id()
     if scratch_root is not None:
         scratch = frozen_scratch.validate(scratch_root)
         if any(scratch.is_relative_to(path) for path in (root, admin)):
             raise ValueError('Frozen scratch must be separate from public and administrator asset roots')
     auto_pair = mode == post_edit_public_pair.MODE
-    pair_policy = post_edit_public_pair.selection_marker(public_dependency_locator) if auto_pair else None
+    pair_policy = post_edit_public_pair.selection_marker(public_dependency_locator, locator_supplement) if auto_pair else None
+    if locator_supplement is not None:
+        if not auto_pair or not round_unit or round_unit['number'] != 1:
+            raise ValueError('A locator supplement needs its own first and only unit')
+        from locator_supplement import verify_location
+        verify_location(locator_supplement, Path(round_unit['root']))
+
     if round_unit is not None and (mode not in ('pairs', post_edit_public_pair.MODE) or scratch_root is None):
         raise ValueError("A round unit requires paired mode and frozen scratch")
     if auto_pair and (len(case_ids) != 1 or not preregistration or not round_unit or qualification_only):
@@ -403,6 +410,10 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
             'preregistration': {str(path):file_sha(path) for path in preregistration},
         }
         bound.update(experiment['preregistration'])
+        if locator_supplement is not None:
+            experiment['locator_supplement'] = str(locator_supplement)
+            path = HERE/'locator_supplement.py'
+            bound[str(path)] = file_sha(path)
         for name in ('prepare_round.py', 'score_permission_probe.py', 'score_permission_tools.py',
                      'cases.json', 'VERSION.json', 'SHA256SUMS'):
             bound[str(HERE/name)] = file_sha(HERE/name)
@@ -423,7 +434,7 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
             p,command,inputs,files,phases,packet,task,text,route,config = render_configs(
                 root,batch,cid,arm,tag,device,single=mode=='single',run_label=run_label,
                 bridge_basis_policy=bridge_basis_policy, scratch_root=scratch_root,
-                post_edit_public_pair_enabled=auto_pair, public_dependency_locator=public_dependency_locator)
+                post_edit_public_policy=pair_policy, public_dependency_locator=public_dependency_locator)
             admin_path,scoring = score_binding(admin,cid,config)
             bound[str(admin_path)] = file_sha(admin_path)
             profile_path = batch/f'{tag}.profile.json'
@@ -560,7 +571,10 @@ def verify_auto_pair(plan, label):
                 or profile['case'] != slot['case_binding'] or profile['shared_public'] != slot['shared_public']):
             raise ValueError('The post-edit public validation profile does not belong to this frozen slot')
         profiles.append(post_edit_public_pair.same_method(profile))
-    if profiles[0] != profiles[1]:
+    if plan[post_edit_public_pair.MARKER] == post_edit_public_pair.LOCATOR_SUPPLEMENT:
+        from locator_supplement import verify_method
+        verify_method(plan, label)
+    elif 'locator_supplement' in plan or profiles[0] != profiles[1]:
         raise ValueError('Research profiles differ outside the post-edit public validation and instance identities')
     if len({plan['slots'][name]['quote']['sha256'] for name in plan['order']}) != 1:
         raise ValueError('Research arms must have the same initial M1 wire')
@@ -615,6 +629,7 @@ def main():
     make.add_argument('--mode',choices=['pairs','single',bridge_checks.MODE,post_edit_public_pair.MODE],default='pairs')
     make.add_argument('--bridge-basis-policy', choices=[bridge_checks.public_basis_binding.POLICY])
     make.add_argument('--public-dependency-locator', choices=[common_entry.PUBLIC_DEPENDENCY_LOCATOR])
+    make.add_argument('--locator-supplement', type=Path)
     make.add_argument('--scratch-root',type=Path)
     make.add_argument('--round-root',type=Path)
     make.add_argument('--round-unit',type=int)
@@ -653,7 +668,8 @@ def main():
         prepare_batch(private(a.root),batch,a.case,a.seed,private(a.admin),a.mode,
                       preregistration=tuple(map(private,a.preregistration)), bridge_basis_policy=a.bridge_basis_policy,
                       scratch_root=a.scratch_root, round_unit=marker,
-                      public_dependency_locator=a.public_dependency_locator)
+                      public_dependency_locator=a.public_dependency_locator,
+                      locator_supplement=a.locator_supplement)
         return 0
     plan,row=verified_plan(batch,a.freeze,a.slot)
     if 'scratch_root' in plan:

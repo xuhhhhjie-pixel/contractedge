@@ -150,6 +150,9 @@ def verify(plan, batch, digest, round_digest, *, predecessor=True, slot=None, re
             or index['system_commit'] != subprocess.check_output(
                 ['git','-C',str(SYSTEM),'rev-parse','HEAD'],text=True).strip()):
         raise ValueError('Ordered round or unit identity differs')
+    if plan.get(post_edit_public_pair.MARKER) == post_edit_public_pair.LOCATOR_SUPPLEMENT:
+        from locator_supplement import verify_round
+        verify_round(plan, index, root)
     current = index['units'][number - 1]
     if current['number'] != number or current['freeze_sha256'] != digest or current['slots'] != slot_identities(plan):
         raise ValueError('Round unit does not match its registered freeze and run identities')

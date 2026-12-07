@@ -1,6 +1,6 @@
 {
   "adopted_system_commit": "d72a0d63465558a94fb9a79a11b0d011e1938e16",
-  "implementation_sha256": "225ca2b94a71c9b2f07beabb8b38b2a406a5d5c826ba5378f960636373103f49",
+  "implementation_sha256": "baf61134e78bad2b18c85f001949ba3a1f1d6e95bd53f3df11a48889e4d5c583",
   "dataset_commit": "c23f3baab3e1e59371912b6f783ddbbc37e969e4",
   "m1_projection": "verified-coordinates-v1",
   "m3": "literal-c",
@@ -20,5 +20,6 @@
   "release_round_guard": "ordered-round-predecessors-v1",
   "public_execution_feedback": "public-execution-receipt-v1",
   "post_edit_public_validation": "post-edit-public-validation-v1 / opt-in for the two-case development comparison",
-  "public_dependency_locator": "public-dependency-locator-v1 / opt-in for the locator development comparison"
+  "public_dependency_locator": "public-dependency-locator-v1 / opt-in for the locator development comparison",
+  "locator_supplement": "post-edit-public-locator-supplement-v1 / registered independent External Secrets TREATMENT"
 }

@@ -13,6 +13,8 @@ OPTION = 'post_edit_public_validation'
 LOCATOR_FIELD = 'public_dependency_locator'
 LOCATOR_VERSION = 'public-dependency-locator-v1'
 LOCATOR_PAIR = 'post-edit-public-locator-pair-v1'
+LOCATOR_SUPPLEMENT = 'post-edit-public-locator-supplement-v1'
+SUPPLEMENT_CASE = 'R4-EXTERNAL-SECRETS-6933'
 ARMS = frozenset({'CONTROL', 'TREATMENT'})
 CASE_ORDER = {
     'RW-PROMETHEUS-17807': ('CONTROL', 'TREATMENT'),
@@ -31,10 +33,16 @@ def registered_case_order(marker):
         return CASE_ORDER
     if marker == LOCATOR_PAIR:
         return LOCATOR_CASE_ORDER
+    if marker == LOCATOR_SUPPLEMENT:
+        return {SUPPLEMENT_CASE: ('TREATMENT',)}
     raise ValueError('Unknown post-edit public comparison policy')
 
 
-def selection_marker(locator):
+def selection_marker(locator, supplement=None):
+    if supplement is not None:
+        if locator != LOCATOR_VERSION:
+            raise ValueError('Supplement requires the registered dependency locator')
+        return LOCATOR_SUPPLEMENT
     if locator is None:
         return POLICY
     if locator == LOCATOR_VERSION:
@@ -48,13 +56,13 @@ def verify_profile(profile, arm, *, qualification=False, marker=None):
     expected = {}
     if arm == 'TREATMENT' or policy == LOCATOR_PAIR:
         expected[OPTION] = POLICY
-    if arm == 'TREATMENT' and policy == LOCATOR_PAIR:
+    if arm == 'TREATMENT' and policy in (LOCATOR_PAIR, LOCATOR_SUPPLEMENT):
         expected[LOCATOR_FIELD] = LOCATOR_VERSION
-    if (arm not in ARMS or (marker is not None and policy != marker)
+    case = profile.get('case', {}).get('id')
+    if (arm not in order.get(case, ()) or (marker is not None and policy != marker)
             or (profile.get('fusion_pair', {}).get('arm') != arm
                 and not (qualification and arm == 'TREATMENT' and 'fusion_pair' not in profile
                          and profile['pricing']['usage_kind'] == 'SYNTHETIC_LOCAL'))
-            or profile.get('case', {}).get('id') not in order
             or profile.get('public_execution_feedback') != 'public-execution-receipt-v1'
             or 'post_edit_public_bridge_hint' in profile
             or not isinstance(profile.get('research_fusion'), dict)
@@ -66,13 +74,14 @@ def verify_profile(profile, arm, *, qualification=False, marker=None):
 
 def verify_slots(cases):
     common = ('id', 'case_binding', 'shared_public', 'score_binding', 'score_assets', 'phases')
-    order = registered_case_order(cases[0].get(MARKER)) if len(cases) == 2 else {}
-    if (len(cases) != 2 or tuple(slot['arm'] for slot in cases) != order.get(cases[0]['id'])
-            or any(cases[0][key] != cases[1][key] for key in common)
+    first = cases[0] if cases else {}
+    order = registered_case_order(first.get(MARKER))
+    if (tuple(slot['arm'] for slot in cases) != order.get(first['id'])
+            or any(first[key] != slot[key] for slot in cases[1:] for key in common)
             or cases[0]['shared_public']['kind'] != 'published-bridge'
             or any(slot.get(MARKER) != cases[0][MARKER] or {'bridge_pair', 'bridge_basis_policy'} & slot.keys()
                    for slot in cases)):
-        raise ValueError('The post-edit public validation comparison needs two distinct research arms on one published bridge')
+        raise ValueError('The post-edit public validation members differ from the registered published bridge order')
     paths = [slot[field] for slot in cases for field in ('profile', 'live_out', 'score_out')]
     if len(paths) != len(set(paths)):
         raise ValueError('Post-edit public validation profiles, Live and score destinations must be distinct')
@@ -80,7 +89,7 @@ def verify_slots(cases):
 
 def same_method(profile):
     normalized = deepcopy(profile)
-    varying_field = LOCATOR_FIELD if profile.get(MARKER) == LOCATOR_PAIR else OPTION
+    varying_field = LOCATOR_FIELD if profile.get(MARKER) in (LOCATOR_PAIR, LOCATOR_SUPPLEMENT) else OPTION
     normalized.pop(varying_field, None)
     normalized['fusion_pair'].pop('arm')
     normalized['research']['m1'].pop('file')

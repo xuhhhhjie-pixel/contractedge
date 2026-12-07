@@ -254,11 +254,18 @@ if __name__ == '__main__':
     parser.add_argument('--provider', required=True, type=Path)
     args = parser.parse_args()
     lock = private(args.lock)
-    unit = load(lock.parent/'batch/freeze.json').get('round_unit', {})
+    plan = load(lock.parent/'batch/freeze.json')
+    unit = plan.get('round_unit', {})
     if unit.get('delivery_policy') == delivery_isolation.POLICY:
         from recover_delivery import exclusive_activity
         activity = exclusive_activity(Path(unit['root']))
     else:
         activity = nullcontext()
-    with activity:
+    history = nullcontext()
+    if plan.get(post_edit_public_pair.MARKER) == post_edit_public_pair.LOCATOR_SUPPLEMENT:
+        from locator_supplement import historical_activity, verify_location
+        origin = Path(plan['locator_supplement'])
+        verify_location(origin, Path(unit['root']))
+        history = historical_activity(origin)
+    with activity, history:
         run(lock, args.lock_sha256, private(args.provider))
