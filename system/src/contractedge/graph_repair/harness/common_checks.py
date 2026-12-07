@@ -171,7 +171,7 @@ class PublishedBuildChecks:
     def task(self, requirement, policy):
         allowed = ', '.join(f'`{path}`' for path in policy['allowed_paths'])
         forbidden = ', '.join(f'`{path}`' for path in policy['forbidden_paths']) or '(none listed)'
-        return (f'{requirement}\n\n'
+        text = (f'{requirement}\n\n'
                 f'The automatic check after candidate changes and the standalone `ce-public` command both run '
                 f'only the registered production package build (`{self.scenario}`). '
                 'A successful build confirms compilation only. '
@@ -181,6 +181,14 @@ class PublishedBuildChecks:
                 f'Allowed implementation paths: {allowed}.\n'
                 f'Forbidden paths: {forbidden}.\n'
                 'Do not create or modify files in forbidden paths, including test files.')
+        if getattr(getattr(self, 'runner', None), 'kubebuilder_product', False):
+            text = text.replace(
+                f'only the registered production package build (`{self.scenario}`). '
+                'A successful build confirms compilation only.',
+                f'the registered production package build (`{self.scenario}`), then generate one Helm chart '
+                'and render it with networkPolicy.enable=false and true. The observations cover the '
+                'published chart conditions.')
+        return text
 
     def observe(self, sequence, deadline):
         from contractedge.graph_repair.harness.common_runtime import remaining
@@ -231,6 +239,14 @@ class PublishedBuildChecks:
                     excerpt = stream.read(4001)
                 projected['stderr_excerpt'] = excerpt[:4000].decode(errors='replace')
                 projected['stderr_truncated'] = len(excerpt) > 4000
+        if getattr(self.runner, 'kubebuilder_product', False) and closed:
+            from contractedge.execution import kubebuilder_product
+            if raw.is_file():
+                projected['scope'] = 'PUBLISHED_BUILD_AND_PRODUCT'
+                projected['product_check'] = kubebuilder_product.project(output, result)
+                projected['behavior_assertions'] = 'PUBLIC_PRODUCT_CONDITIONS_ONLY'
+            else:
+                projected['product_check'] = {'status': 'UNOBSERVED', 'snapshot_id': snapshot}
         append_jsonl(events, {**event, 'status': 'EXECUTED', 'receipt': str(sequence),
                               'observation': projected, 'closure_confirmed': closed})
         return json.dumps(projected, ensure_ascii=False), closed

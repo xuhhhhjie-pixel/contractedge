@@ -20,7 +20,7 @@ import yaml
 
 from contractedge.dataset.benchmark import checked_public_file, confined, editable_policy, file_sha, public_task
 from contractedge.execution.public import BenchmarkPublicRunner
-from contractedge.execution import frozen_scratch, published_helm, published_native
+from contractedge.execution import frozen_scratch, kubebuilder_product, published_helm, published_native
 from contractedge.graph_repair.harness import bridge_checks, post_edit_public_pair
 from contractedge.graph_repair import agent, m2 as m2_prompt
 from contractedge.graph_repair.config import variant
@@ -189,6 +189,8 @@ def load_profile(path):
                 or (pair['arm'] == 'BASELINE' and any(key in profile for key in
                      ('research', 'm2', 'm2_prefer', 'initial_retrieval', 'supplied_source', 'm2_usage_task')))):
             raise ValueError('The fusion pair must keep distinct ordinary and full research routes')
+    if kubebuilder_product.OPTION in profile and profile.get(post_edit_public_pair.MARKER) != post_edit_public_pair.PRODUCT_PAIR:
+        raise ValueError('The product validation requires its dedicated research comparison')
     if post_edit_public_pair.OPTION in profile or post_edit_public_pair.MARKER in profile:
         direction = profile.get('fusion_pair', {}).get('arm', 'TREATMENT')
         post_edit_public_pair.verify_profile(profile, direction, qualification=usage_kind == 'SYNTHETIC_LOCAL')
@@ -662,6 +664,9 @@ def run(args):
             raise ValueError('Use the original published bridge dependency and time limits')
         bridge_check = bridge_checks.load_registration(args.profile, research['m4'], case, shared,
                                                         directory, manifest, requirement_bytes, inputs)
+    if kubebuilder_product.OPTION in profile:
+        kubebuilder_product.verify_assets(case['id'], case['source_sha256'], directory,
+                                         manifest=case['task_manifest_sha256'])
     policy = editable_policy(task, inputs)
     if not policy['allowed_paths']:
         raise ValueError('An explicit public edit allowlist is required')
@@ -840,6 +845,16 @@ def run(args):
             model = common_model.LiveModel(profile, args.endpoint, out, action_end, binding=binding)
             handoff, mechanical = research_fusion.m1_handoff(model, args.profile.resolve().parent, research['m1'],
                                                              source, requirement, requirement_file, out)
+            if kubebuilder_product.OPTION in profile:
+                runner.kubebuilder_product = kubebuilder_product.select(handoff, requirement)
+                write_json(out / 'product_check_selection.json', {
+                    'check_id': kubebuilder_product.VERSION,
+                    'status': 'SELECTED' if runner.kubebuilder_product else 'ABSTAINED',
+                    'reason': ('VERIFIED_PUBLIC_M1_CITATIONS' if runner.kubebuilder_product
+                               else 'MISSING_VERIFIED_PUBLIC_M1_CITATIONS'),
+                })
+                if not runner.kubebuilder_product:
+                    requirement_note += '\n\nRegistered chart observation abstained: required public citations were not verified.'
             if checks is not None:
                 requirement_note += checks.task('', policy)
             checks = research_fusion.FusedChecks(args.profile.resolve(), research, handoff, source, modules, helm, out,
@@ -847,7 +862,8 @@ def run(args):
                                                 public_runner=runner, workspace=workspace,
                                                 tools_sha=profile['tools_sha256'],
                                                 observation_limit=inputs.get('max_observation_bytes'),
-                                                mechanical=mechanical)
+                                                mechanical=mechanical,
+                                                product_selected=runner.kubebuilder_product)
             if not checks.calibrate(min(action_end, time.monotonic() + profile['tools']['public_seconds'])):
                 raise common_runtime.ToolStop('Public baseline calibration writer closure is unconfirmed')
             requirement = checks.task(requirement + requirement_note)

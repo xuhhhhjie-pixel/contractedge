@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from contractedge.dataset.benchmark import file_sha
+from contractedge.execution import kubebuilder_product
 
 MODE = 'post-edit-public-pair'
 SCHEMA = 'contractedge.post_edit_public_pair.v1'
@@ -13,6 +14,7 @@ OPTION = 'post_edit_public_validation'
 LOCATOR_FIELD = 'public_dependency_locator'
 LOCATOR_VERSION = 'public-dependency-locator-v1'
 LOCATOR_PAIR = 'post-edit-public-locator-pair-v1'
+PRODUCT_PAIR = 'kubebuilder-public-product-comparison-v1'
 RESEARCH_OPT_IN = 'post-edit-public-research-v1'
 ARMS = frozenset({'CONTROL', 'TREATMENT'})
 CASE_ORDER = {
@@ -30,12 +32,18 @@ EXTRA_FLOORS = {
 def registered_case_order(marker):
     if marker == POLICY:
         return CASE_ORDER
+    if marker == PRODUCT_PAIR:
+        return {kubebuilder_product.CASE: ('CONTROL', 'TREATMENT')}
     if marker == LOCATOR_PAIR:
         return LOCATOR_CASE_ORDER
     raise ValueError('Unknown post-edit public comparison policy')
 
 
-def selection_marker(locator):
+def selection_marker(locator, product=None):
+    if product is not None:
+        if product != kubebuilder_product.VERSION or locator is not None:
+            raise ValueError('The product comparison must be the only research change')
+        return PRODUCT_PAIR
     if locator is None:
         return POLICY
     if locator == LOCATOR_VERSION:
@@ -48,7 +56,10 @@ def verify_profile(profile, arm, *, qualification=False, marker=None):
     research_opt_in = policy == RESEARCH_OPT_IN
     order = CASE_ORDER if research_opt_in else registered_case_order(policy)
     expected = {}
-    if arm == 'TREATMENT' or policy == LOCATOR_PAIR or research_opt_in:
+    if policy == PRODUCT_PAIR:
+        if arm == 'TREATMENT':
+            expected[kubebuilder_product.OPTION] = kubebuilder_product.VERSION
+    elif arm == 'TREATMENT' or policy == LOCATOR_PAIR or research_opt_in:
         expected[OPTION] = POLICY
     if arm == 'TREATMENT' and policy == LOCATOR_PAIR:
         expected[LOCATOR_FIELD] = LOCATOR_VERSION
@@ -63,9 +74,11 @@ def verify_profile(profile, arm, *, qualification=False, marker=None):
             or profile.get('public_execution_feedback') != 'public-execution-receipt-v1'
             or 'post_edit_public_bridge_hint' in profile
             or not isinstance(profile.get('research_fusion'), dict)
-            or profile.get('shared_public', {}).get('kind') != 'published-bridge'
+            or profile.get('shared_public', {}).get('kind') != (
+                'published-build' if policy == PRODUCT_PAIR else 'published-bridge')
+            or (policy == PRODUCT_PAIR and profile['shared_public']['scenario'] != kubebuilder_product.SCENARIO)
             or profile['research']['m4'] != {'kind': 'unregistered'}
-            or {key: profile[key] for key in (OPTION, LOCATOR_FIELD) if key in profile} != expected):
+            or {key: profile[key] for key in (OPTION, LOCATOR_FIELD, kubebuilder_product.OPTION) if key in profile} != expected):
         raise ValueError('Post-edit public validation does not match its frozen research arm')
 
 
@@ -74,7 +87,8 @@ def verify_slots(cases):
     order = registered_case_order(cases[0].get(MARKER)) if len(cases) == 2 else {}
     if (len(cases) != 2 or tuple(slot['arm'] for slot in cases) != order.get(cases[0]['id'])
             or any(cases[0][key] != cases[1][key] for key in common)
-            or cases[0]['shared_public']['kind'] != 'published-bridge'
+            or cases[0]['shared_public']['kind'] != (
+                'published-build' if cases[0].get(MARKER) == PRODUCT_PAIR else 'published-bridge')
             or any(slot.get(MARKER) != cases[0][MARKER] or {'bridge_pair', 'bridge_basis_policy'} & slot.keys()
                    for slot in cases)):
         raise ValueError('The post-edit public validation comparison needs two distinct research arms on one published bridge')
@@ -85,7 +99,8 @@ def verify_slots(cases):
 
 def same_method(profile):
     normalized = deepcopy(profile)
-    varying_field = LOCATOR_FIELD if profile.get(MARKER) == LOCATOR_PAIR else OPTION
+    varying_field = {LOCATOR_PAIR: LOCATOR_FIELD, PRODUCT_PAIR: kubebuilder_product.OPTION}.get(
+        profile.get(MARKER), OPTION)
     normalized.pop(varying_field, None)
     normalized['fusion_pair'].pop('arm')
     normalized['research']['m1'].pop('file')

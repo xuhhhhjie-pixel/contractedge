@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-optional-public-validation-and-dependencies-20261207.snapshot.json",
-    "snapshot_id": "develop-system-optional-public-validation-and-dependencies-20261207",
-    "scope": "Exact maintenance snapshot. Check the CI results for the checked-out commit.",
+    "snapshot": "docs/development/develop-system-kubebuilder-public-product-20261207.snapshot.json",
+    "snapshot_id": "develop-system-kubebuilder-public-product-20261207",
+    "scope": "Opt-in product comparison snapshot. Check the CI results for the checked-out commit.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
