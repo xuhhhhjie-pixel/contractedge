@@ -75,7 +75,10 @@ def frozen_source(origin):
     unit = origin/'unit-02'
     freeze = unit/'batch/freeze.json'
     verified_file(freeze, plan['units'][1]['freeze_sha256'])
-    return read(freeze)['slots'][TARGET]
+    frozen = read(freeze)
+    require(frozen['round_unit']['root'] == str(origin),
+            'Historical freeze does not belong to this origin directory')
+    return frozen['slots'][TARGET]
 
 
 def verify_origin(origin, root):

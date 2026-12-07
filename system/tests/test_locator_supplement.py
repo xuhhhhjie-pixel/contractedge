@@ -82,3 +82,21 @@ def test_resource_identity_excludes_only_bound_instance_paths(tmp_path):
     assert record('old') != record('new', allowance=1)
     with pytest.raises(ValueError, match='outside'):
         record('new', wrong_score_root=True)
+
+
+def test_copied_source_round_cannot_supply_a_second_origin(tmp_path):
+    from contractedge.dataset.benchmark import file_sha
+    from locator_supplement import TARGET, frozen_source
+
+    unit = tmp_path/'unit-02/batch'
+    unit.mkdir(parents=True)
+    freeze = unit/'freeze.json'
+    row = {'slot':TARGET}
+    for root in (tmp_path, tmp_path/'another-origin'):
+        freeze.write_text(json.dumps({'round_unit':{'root':str(root)}, 'slots':{TARGET:row}}))
+        (tmp_path/'ROUND.json').write_text(json.dumps({'units':[{}, {'freeze_sha256':file_sha(freeze)}]}))
+        if root == tmp_path:
+            assert frozen_source(tmp_path) == row
+        else:
+            with pytest.raises(ValueError, match='origin directory'):
+                frozen_source(tmp_path)
