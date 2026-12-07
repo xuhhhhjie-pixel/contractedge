@@ -76,7 +76,7 @@ def main():
         raise ValueError('Generation, writers or accounting not closed')
     if 'bridge_pair' in case:
         ordinary_batch.require_bridge_public_closure(live, case)
-    if frozen['mode'] == post_edit_public_pair.MODE:
+    if post_edit_public_pair.MARKER in case:
         ordinary_batch.require_auto_public_closure(live, case)
     delivery = read(live/'delivery.json')
     patch = live/'candidate.patch'

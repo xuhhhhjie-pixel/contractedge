@@ -37,8 +37,10 @@ def assemble(selection, root, assets, admin):
     if mode not in ('pairs', post_edit_public_pair.MODE):
         raise ValueError('Unknown ordered comparison mode')
     locator = data.get(post_edit_public_pair.LOCATOR_FIELD)
-    if locator is not None and mode != post_edit_public_pair.MODE:
-        raise ValueError('The ordered locator comparison requires the automatic public validation mode')
+    research_options = {key: data[key] for key in
+                        ('research_public_dependency_locator', 'research_post_edit_public_validation') if key in data}
+    if research_options and (mode != 'pairs' or locator is not None or any(v is None for v in research_options.values())):
+        raise ValueError('Research-only options require a fresh ordinary/research selection')
     if mode == post_edit_public_pair.MODE:
         marker = post_edit_public_pair.selection_marker(locator)
         expected = [
@@ -62,8 +64,10 @@ def assemble(selection, root, assets, admin):
                    '--scratch-root', str(work), '--round-root', str(root),'--round-unit',str(number)]
         if mode == post_edit_public_pair.MODE:
             command.extend(['--mode', mode, '--preregistration', str(root/'SELECTION.json')])
-            if locator is not None:
-                command.extend(['--public-dependency-locator', locator])
+        if locator is not None:
+            command.extend(['--public-dependency-locator', locator])
+        for key, value in research_options.items():
+            command.extend(['--' + key.replace('_', '-'), value])
         if delivery_policy:
             command.extend(['--delivery-policy',delivery_policy])
         for case in item['case_order']:

@@ -13,6 +13,7 @@ OPTION = 'post_edit_public_validation'
 LOCATOR_FIELD = 'public_dependency_locator'
 LOCATOR_VERSION = 'public-dependency-locator-v1'
 LOCATOR_PAIR = 'post-edit-public-locator-pair-v1'
+RESEARCH_OPT_IN = 'post-edit-public-research-v1'
 ARMS = frozenset({'CONTROL', 'TREATMENT'})
 CASE_ORDER = {
     'RW-PROMETHEUS-17807': ('CONTROL', 'TREATMENT'),
@@ -44,13 +45,17 @@ def selection_marker(locator):
 
 def verify_profile(profile, arm, *, qualification=False, marker=None):
     policy = profile.get(MARKER)
-    order = registered_case_order(policy)
+    research_opt_in = policy == RESEARCH_OPT_IN
+    order = CASE_ORDER if research_opt_in else registered_case_order(policy)
     expected = {}
-    if arm == 'TREATMENT' or policy == LOCATOR_PAIR:
+    if arm == 'TREATMENT' or policy == LOCATOR_PAIR or research_opt_in:
         expected[OPTION] = POLICY
     if arm == 'TREATMENT' and policy == LOCATOR_PAIR:
         expected[LOCATOR_FIELD] = LOCATOR_VERSION
-    if (arm not in ARMS or (marker is not None and policy != marker)
+    if research_opt_in and LOCATOR_FIELD in profile:
+        expected[LOCATOR_FIELD] = LOCATOR_VERSION
+    if (arm not in ({'RESEARCH'} if research_opt_in else ARMS)
+            or (marker is not None and policy != marker)
             or (profile.get('fusion_pair', {}).get('arm') != arm
                 and not (qualification and arm == 'TREATMENT' and 'fusion_pair' not in profile
                          and profile['pricing']['usage_kind'] == 'SYNTHETIC_LOCAL'))
@@ -95,7 +100,10 @@ def verify_paid_freeze(profile, profile_path, out, freeze_path, authorization):
     frozen = json.loads(freeze_path.read_bytes())
     slot = frozen['slots'].get(f"{profile['case']['id']}.{arm}", {}).get('slot', {})
     digest = authorization['comparison_freeze_sha256']
-    if (frozen['mode'] != MODE or frozen.get(MARKER) != profile[MARKER] or frozen.get('qualification_only', False)
+    research_opt_in = profile[MARKER] == RESEARCH_OPT_IN
+    if (frozen['mode'] != ('pairs' if research_opt_in else MODE)
+            or (not research_opt_in and frozen.get(MARKER) != profile[MARKER])
+            or frozen.get('qualification_only', False)
             or not frozen.get('round_unit') or frozen['round_unit'] != profile.get('round_unit')
             or authorization['files'].get(str(freeze_path)) != digest or file_sha(freeze_path) != digest
             or slot.get('arm') != arm or slot.get(MARKER) != profile[MARKER]

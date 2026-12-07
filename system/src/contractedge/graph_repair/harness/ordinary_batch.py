@@ -296,7 +296,9 @@ def check(profile, profile_path, out, *, round_digest=None, unit_digest=None, qu
     serial_fusion = schema == FUSION_SERIAL_SCHEMA
     bridge_pair = schema == BRIDGE_PAIR_SCHEMA
     auto_pair = schema == post_edit_public_pair.SCHEMA
-    if auto_pair != (post_edit_public_pair.MARKER in profile):
+    auto_policy = profile.get(post_edit_public_pair.MARKER)
+    research_auto = auto_policy == post_edit_public_pair.RESEARCH_OPT_IN
+    if (research_auto and not serial_fusion) or (not research_auto and auto_pair != (auto_policy is not None)):
         raise ValueError('The post-edit public validation profile and manifest must use the same comparison')
     pair = fusion or schema == PAIR_SCHEMA
     cases=manifest['cases']
@@ -336,8 +338,10 @@ def check(profile, profile_path, out, *, round_digest=None, unit_digest=None, qu
                 or slot['bridge_pair'] != bridge_checks.arm_identity(cfg['arm'], basis_policy)
                 or profile['research']['m1']['sha256'] != bridge_checks.pair_identity()['packet_sha256']):
             raise ValueError('The public bridge profile does not belong to this frozen slot')
-    if auto_pair:
-        slot = cases[position]
+    slot = cases[position]
+    if slot.get(post_edit_public_pair.MARKER) != auto_policy:
+        raise ValueError('The slot and profile disagree on automatic public validation')
+    if auto_pair or research_auto:
         post_edit_public_pair.verify_profile(profile, slot['arm'], marker=slot[post_edit_public_pair.MARKER])
         if Path(slot['profile']) != profile_path.resolve() or not profile.get('round_unit'):
             raise ValueError('The post-edit public validation profile does not belong to the frozen round slot')
