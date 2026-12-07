@@ -290,7 +290,7 @@ def resource_check(out, spec, *, docker_root):
         actual[device] = {'available': available, 'required': {k: need[k]+prior[k] for k in need}}
     result = {'devices_by_role': expected, 'by_device': actual, 'plan': required}
     if any(row['available'][k] < row['required'][k] for row in actual.values() for k in row['required']):
-        raise ValueError('Research resource floor refused: ' + json.dumps(result, sort_keys=True))
+        raise frozen_scratch.InsufficientCapacity('Research resource floor refused: ' + json.dumps(result, sort_keys=True))
     return result
 
 

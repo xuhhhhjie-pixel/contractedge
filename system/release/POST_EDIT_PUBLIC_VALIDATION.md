@@ -1,0 +1,34 @@
+# Post-edit public validation development comparison
+
+This opt-in candidate follows the design reviewed in PR #47. The ordinary release profiles leave it off. The comparison uses two full-research arms on each case with the same public inputs, explicit `ce-public` route, model, tools, wall time, budgets, delivery and scores. Both arms use `public-execution-receipt-v1`. TREATMENT alone sets `post_edit_public_validation` to `post-edit-public-validation-v1`. The earlier reminder, automatic production build and registered M4 behavior assertions are separate.
+
+## Execution contract
+
+- Use only the declared published bridge on RW-PROMETHEUS-17807 and R4-EXTERNAL-SECRETS-6933 with unregistered M4. Follow a successful literal edit with a changed, independently verified source snapshot while the writer remains paused. An unchanged or rejected edit leaves this path idle.
+- Count remaining requests after the current reply, including M1 in the total of 24. Require at least three, then check a conservative next-request quote with the actual serializer and admission rules without reserving or sending. The frozen log preview is bounded and the quote allows the maximum JSON escape per character.
+- Use the action deadline, which already leaves 180 seconds for delivery. Require `public_seconds + 60 + 3 × request_seconds + 2 × shell_seconds` remaining, or 2,460 seconds for Prometheus and 1,860 for External Secrets. The existing public tool timeout stays in force.
+- Recheck registered output, scratch, Docker and scoring filesystem resources and any visible loop backing filesystem. A capacity, time or budget shortfall records a skip. Another successful, changed edit can be evaluated. A frozen identity or topology failure follows the existing technical-stop rules.
+- Persist an exclusive intent before dispatching the existing isolated runner. The launcher process-start receipt counts an actual start. An interrupted or incomplete intent also prevents a retry. The original writer stays paused. The public runner writes and closes in the same output hierarchy used by explicit executions.
+- A preceding explicit result on precisely the same candidate and frozen check can make automatic execution redundant. Only a digest-verified, closed public execution result qualifies. An explicit `ce-public` still runs when requested and keeps its own costs. No results are reused across arms.
+- An automated result is rendered as a user observation using the common public receipt and native log preview. It applies to its named snapshot. Later changes make it historical. The immutable evidence identifies the actual next request and distinguishes persistence, transport entry and a recorded response. Public execution carries no independent semantic verdict.
+- Genuine public runtime errors, unclosed intent or invalid observations cannot satisfy the scoring or predecessor gate. Valid failed public observations remain candidate feedback. The existing delivery and scoring stop rules still apply, including for an independent BUILD_FAIL.
+
+## Development evaluation
+
+Run Prometheus CONTROL then TREATMENT, followed by External Secrets TREATMENT then CONTROL. Both projects have been used in design. Preserve all four slots including exclusions, absent trigger, no next delivery, failed build, and technical stops. Record candidate identities, effective terminal validation, observed corrections, independent score category, requests, tokens, fee, execution time and resource usage. Increased check count alone gives no adoption evidence. Review useful feedback, actual correction, independent outcome and cost together before confirming on other cases.
+
+For local verification, use the locked collaborator environment and run `pytest -q tests/test_post_edit_public.py tests/test_public_execution_receipt.py tests/test_release_round_scratch.py`. A formal round requires separately installed, pinned public assets, administrator score registrations, an eligible scratch and loop topology, and fresh approval. `release/prepare_round.py` prepares `post-edit-public-pair` using the registered order. It describes score assets and checks the first slot without calling the model or obtaining a claim. Official ID, round and provider authorization belong to the prepared instance and stay outside Git.
+
+## Public dependency locator development comparison
+
+An ordered selection can explicitly set `public_dependency_locator` to `public-dependency-locator-v1`. This sets the experimental comparison identity to `post-edit-public-locator-pair-v1`. Both roles then use the same one-shot automatic public validation contract and the same structured public execution receipt. Only TREATMENT receives the read-only public archive locator in the Live task text, derived from the registered execution environment. The initial M1 request is identical within each case. No reminder, extra check, or additional budget is enabled.
+
+The locator comparison runs Prometheus TREATMENT then CONTROL, followed by External Secrets CONTROL then TREATMENT. The existing automatic validation comparison and ordinary release configurations retain their original behavior. The selected policy, order and per-arm options are validated by the preparation, resource, scoring and predecessor gates. Unqualified assets cannot be substituted. For a registered archive, method-shell read access uses the exact `/inputs` path. Bridge extraction paths are private to the bridge workspace. Archive members are not in the repository index used by M2.
+
+## Independent External Secrets treatment observation
+
+The registered locator supplement covers exactly the never-started External Secrets TREATMENT from the stopped locator comparison. It uses a new one-arm ordered round and fresh Live and score IDs. Preparation requires `locator_supplement` in its selection pointing to the canonical historical formal-round directory. The ordinary two-arm selection and predecessor contract continue to apply to the original experiment. The historical BUILD_FAIL never counts as a successful predecessor or as authorization.
+
+The release gate binds the registered historical evidence, verifies unchanged public assets and closed writers/accounting, and rejects any claim, dispatch or scorer record for the old target. The wrapper shares the old activity lock read-only and uses its own exclusive activity and unit claim. A second preparation for that origin cannot use an alternative canonical location. The existing approval, funding, delivery, replay, score permission and one-time claim gates remain in force.
+
+The supplement preserves the original TREATMENT profile apart from operational identities, including byte-identical M1 input. Only a new explicit authorization for the new round can fund Live or authorize score preparation for the one sealed final patch. Report this observation separately. It does not close the original comparison.

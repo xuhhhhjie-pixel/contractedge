@@ -8,7 +8,7 @@ from contractedge.dataset.benchmark import file_sha
 from contractedge.execution import frozen_scratch
 from contractedge.execution.live_supervision import require_successful_exit
 from contractedge.execution.process_receipt import process_identity
-from contractedge.graph_repair.harness import delivery_isolation, ordinary_batch
+from contractedge.graph_repair.harness import delivery_isolation, ordinary_batch, post_edit_public_pair
 
 SCHEMA = 'contractedge.release_ordered_round.v1'
 INDEX = 'ROUND.json'
@@ -26,7 +26,7 @@ def slot_identities(plan):
             for name in plan['order'] for row in (plan['slots'][name]['slot'],)]
 
 
-def ordered_round(root, batches, selection_sha256, commit, *, delivery_policy=None):
+def ordered_round(root, batches, selection_sha256, commit, *, delivery_policy=None, mode='pairs'):
     units, phases = [], []
     implementation = dataset = None
     if delivery_policy not in (None, delivery_isolation.POLICY):
@@ -40,7 +40,7 @@ def ordered_round(root, batches, selection_sha256, commit, *, delivery_policy=No
         unit_marker = {'root':str(root), 'number':number}
         if delivery_policy:
             unit_marker['delivery_policy'] = delivery_policy
-        if (plan['order'] != order or plan.get('round_unit') != unit_marker
+        if (plan['mode'] != mode or plan['order'] != order or plan.get('round_unit') != unit_marker
                 or not plan.get('scratch_root')):
             raise ValueError('Round unit freeze differs from the ordered case selection')
         if number == 1:
@@ -55,7 +55,8 @@ def ordered_round(root, batches, selection_sha256, commit, *, delivery_policy=No
                 raise ValueError('Unit budget differs from the round limits')
             phases.append(row['phases'])
         units.append({'number': number, 'freeze_sha256': digest, 'slots': slot_identities(plan)})
-    cases = [row['case'] for unit in units for row in unit['slots'] if row['arm'] == 'BASELINE']
+    reference = 'CONTROL' if mode == post_edit_public_pair.MODE else 'BASELINE'
+    cases = [row['case'] for unit in units for row in unit['slots'] if row['arm'] == reference]
     identities = [row[key] for unit in units for row in unit['slots'] for key in ('live_id', 'score_id')]
     if not units or len(cases) != len(set(cases)) or len(identities) != len(set(identities)):
         raise ValueError('Round cases and one-shot IDs must be unique')
@@ -67,6 +68,7 @@ def ordered_round(root, batches, selection_sha256, commit, *, delivery_policy=No
     return {'schema': SCHEMA, 'system_commit': commit, 'implementation_sha256': implementation,
             'dataset': dataset, 'selection_sha256': selection_sha256, 'units': units,
             'round_peak': ordinary_batch.peak(serial),
+            **({'mode':mode} if mode != 'pairs' else {}),
             **({'delivery_policy':delivery_policy,
                 'recovery_policy':'same-candidate-copy-no-provider-no-score.v1',
                 'max_isolated_cache_failures':1,
@@ -137,7 +139,8 @@ def verify(plan, batch, digest, round_digest, *, predecessor=True, slot=None, re
     if path.is_symlink() or not round_digest or file_sha(path) != round_digest:
         raise ValueError('Ordered round digest differs or is missing')
     index = ordinary_batch.read(path)
-    if (index.get('delivery_policy') != unit.get('delivery_policy')
+    if (index.get('mode', 'pairs') != plan.get('mode', 'pairs')
+            or index.get('delivery_policy') != unit.get('delivery_policy')
             or index.get('delivery_policy') not in (None,delivery_isolation.POLICY)
             or (index.get('delivery_policy') == delivery_isolation.POLICY
                 and index.get('max_isolated_cache_failures')!=1)
@@ -147,6 +150,9 @@ def verify(plan, batch, digest, round_digest, *, predecessor=True, slot=None, re
             or index['system_commit'] != subprocess.check_output(
                 ['git','-C',str(SYSTEM),'rev-parse','HEAD'],text=True).strip()):
         raise ValueError('Ordered round or unit identity differs')
+    if plan.get(post_edit_public_pair.MARKER) == post_edit_public_pair.LOCATOR_SUPPLEMENT:
+        from locator_supplement import verify_round
+        verify_round(plan, index, root)
     current = index['units'][number - 1]
     if current['number'] != number or current['freeze_sha256'] != digest or current['slots'] != slot_identities(plan):
         raise ValueError('Round unit does not match its registered freeze and run identities')

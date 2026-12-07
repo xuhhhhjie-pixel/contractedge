@@ -19,7 +19,7 @@ from contractedge.execution.live_supervision import require_successful_exit
 from contractedge.execution.process_receipt import write_receipt
 from contractedge.execution import frozen_scratch
 import round_guard
-from contractedge.graph_repair.harness import bridge_checks, delivery_isolation, ordinary_batch
+from contractedge.graph_repair.harness import bridge_checks, delivery_isolation, ordinary_batch, post_edit_public_pair
 from live import HERE, SYSTEM, private, source_id, verified_plan
 
 SCRIPTS = SYSTEM / 'scripts'
@@ -190,7 +190,7 @@ def run(lock_path, lock_digest, provider):
     round_digest = lock.get('round_sha256')
     for slot in order:
         plan, row = verified_plan(batch, freeze, slot)
-        require(plan['order'] == order and plan['mode'] in ('pairs', bridge_checks.MODE), 'Frozen order mismatch')
+        require(plan['order'] == order and plan['mode'] in ('pairs', bridge_checks.MODE, post_edit_public_pair.MODE), 'Frozen order mismatch')
         paths = [Path(row['slot'][key]) for key in ('live_out', 'score_out')]
         paths.extend([batch / 'live-supervision' / slot, batch / 'pending-score-bindings' / slot,
                       root / 'approvals' / f'{slot}.live.json'])
@@ -254,11 +254,18 @@ if __name__ == '__main__':
     parser.add_argument('--provider', required=True, type=Path)
     args = parser.parse_args()
     lock = private(args.lock)
-    unit = load(lock.parent/'batch/freeze.json').get('round_unit', {})
+    plan = load(lock.parent/'batch/freeze.json')
+    unit = plan.get('round_unit', {})
     if unit.get('delivery_policy') == delivery_isolation.POLICY:
         from recover_delivery import exclusive_activity
         activity = exclusive_activity(Path(unit['root']))
     else:
         activity = nullcontext()
-    with activity:
+    history = nullcontext()
+    if plan.get(post_edit_public_pair.MARKER) == post_edit_public_pair.LOCATOR_SUPPLEMENT:
+        from locator_supplement import historical_activity, verify_location
+        origin = Path(plan['locator_supplement'])
+        verify_location(origin, Path(unit['root']))
+        history = historical_activity(origin)
+    with activity, history:
         run(lock, args.lock_sha256, private(args.provider))

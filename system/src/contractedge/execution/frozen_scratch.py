@@ -34,6 +34,11 @@ def bind(value):
     tempfile.tempdir = env['TMPDIR']
 
 
+class InsufficientCapacity(ValueError):
+    # A registered topology with insufficient currently available capacity.
+    pass
+
+
 def backing_store(device, required_bytes):
     dev = int(device)
     endpoint = Path(f'/sys/dev/block/{os.major(dev)}:{os.minor(dev)}/loop/backing_file')
@@ -45,6 +50,6 @@ def backing_store(device, required_bytes):
     fs = os.statvfs(backing.parent)
     free = fs.f_bavail * fs.f_frsize
     if free < required_bytes:
-        raise ValueError(f'Loop backing filesystem has {free} available bytes, needs {required_bytes}')
+        raise InsufficientCapacity(f'Loop backing filesystem has {free} available bytes, needs {required_bytes}')
     return {'image': str(backing), 'backing_device': str(backing.parent.stat().st_dev),
             'available_bytes': free, 'required_bytes': required_bytes}
