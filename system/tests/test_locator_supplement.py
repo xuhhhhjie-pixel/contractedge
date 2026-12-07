@@ -61,3 +61,24 @@ def test_origin_target_requires_never_started_and_closed_accounting(tmp_path):
         with pytest.raises(ValueError):
             verify_records(target, result, unit)
         location.unlink()
+
+
+def test_resource_identity_excludes_only_bound_instance_paths(tmp_path):
+    from contractedge.dataset.benchmark import file_sha
+    from locator_supplement import resource_method
+
+    def record(name, *, allowance=123, wrong_score_root=False):
+        root = tmp_path/name
+        root.mkdir(exist_ok=True)
+        path = root/'resources.json'
+        scratch = str(root/'scratch')
+        score_root = str(root if not wrong_score_root else tmp_path)
+        path.write_text(json.dumps(dict(score_root=score_root, scratch_root=scratch, allowance=allowance)))
+        row = {'inputs':{'research_resources':str(path)}, 'slot':{'score_out':str(root/'score')}}
+        profile = {'research_fusion':{'resources':{'sha256':file_sha(path)}}, 'scratch_root':scratch}
+        return resource_method(row, profile)
+
+    assert record('old') == record('new') == {'allowance':123}
+    assert record('old') != record('new', allowance=1)
+    with pytest.raises(ValueError, match='outside'):
+        record('new', wrong_score_root=True)

@@ -139,7 +139,18 @@ def profile_method(profile):
     for field in ('sha256', 'implementation_sha256'):
         del value['fusion_pair'][field]
     del value['research_fusion']['implementation_sha256']
+    del value['research_fusion']['resources']['sha256']
     return value
+
+
+def resource_method(row, profile):
+    path = Path(row['inputs']['research_resources'])
+    verified_file(path, profile['research_fusion']['resources']['sha256'])
+    values = read(path)
+    require(values.pop('score_root') == str(Path(row['slot']['score_out']).parent)
+            and values.pop('scratch_root') == profile['scratch_root'],
+            'Supplement resource record points outside its registered instance')
+    return values
 
 
 def verify_method(plan, label):
@@ -153,7 +164,7 @@ def verify_method(plan, label):
         require(old_slot[field] == new_slot[field], f'Supplement changed registered {field}')
     for field in ('live_out', 'score_out', 'profile'):
         require(old_slot[field] != new_slot[field], 'Supplement must use fresh run identities')
-    for field in ('m1_packet', 'research_resources', 'template'):
+    for field in ('m1_packet', 'template'):
         verified_file(Path(new['inputs'][field]), old['files'][old['inputs'][field]])
     for field in ('public', 'm2_go_parser', 'modules', 'helm'):
         require(old['inputs'][field] == new['inputs'][field], f'Supplement changed its {field} input')
@@ -161,7 +172,9 @@ def verify_method(plan, label):
         if not Path(name).is_relative_to(origin.parent):
             require(new['files'].get(name) == digest, f'Supplement changed a frozen shared asset: {Path(name).name}')
     verified_file(Path(old_slot['profile']), old['files'][old_slot['profile']])
-    require(profile_method(read(Path(old_slot['profile']))) == profile_method(read(Path(new_slot['profile'])))
+    old_profile, new_profile = (read(Path(slot['profile'])) for slot in (old_slot, new_slot))
+    require(resource_method(old, old_profile) == resource_method(new, new_profile)
+            and profile_method(old_profile) == profile_method(new_profile)
             and old['quote'] == new['quote'] and plan['round_unit']['number'] == 1,
             'Supplement changed its model-visible method, resources or M1 request')
     verified_file(Path(new['body']), old['files'][old['body']])
