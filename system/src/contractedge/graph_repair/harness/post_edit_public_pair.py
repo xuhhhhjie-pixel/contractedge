@@ -10,11 +10,15 @@ SCHEMA = 'contractedge.post_edit_public_pair.v1'
 POLICY = 'post-edit-public-validation-v1'
 MARKER = 'post_edit_public_pair'
 OPTION = 'post_edit_public_validation'
+LOCATOR_FIELD = 'public_dependency_locator'
+LOCATOR_VERSION = 'public-dependency-locator-v1'
+LOCATOR_PAIR = 'post-edit-public-locator-pair-v1'
 ARMS = frozenset({'CONTROL', 'TREATMENT'})
 CASE_ORDER = {
     'RW-PROMETHEUS-17807': ('CONTROL', 'TREATMENT'),
     'R4-EXTERNAL-SECRETS-6933': ('TREATMENT', 'CONTROL'),
 }
+LOCATOR_CASE_ORDER = {case: tuple(reversed(arms)) for case, arms in CASE_ORDER.items()}
 EXTRA_FLOORS = {
     'live_required_free': {'bytes': 2 * 1024**3, 'inodes': 60_000},
     'sealed_retained': {'bytes': 512 * 1024**2, 'inodes': 8192},
@@ -22,28 +26,51 @@ EXTRA_FLOORS = {
 }
 
 
-def verify_profile(profile, arm, *, qualification=False):
-    expected_option = {OPTION: POLICY} if arm == 'TREATMENT' else {}
-    if (arm not in ARMS or profile.get(MARKER) != POLICY
+def registered_case_order(marker):
+    if marker == POLICY:
+        return CASE_ORDER
+    if marker == LOCATOR_PAIR:
+        return LOCATOR_CASE_ORDER
+    raise ValueError('Unknown post-edit public comparison policy')
+
+
+def selection_marker(locator):
+    if locator is None:
+        return POLICY
+    if locator == LOCATOR_VERSION:
+        return LOCATOR_PAIR
+    raise ValueError('Unknown public dependency locator version')
+
+
+def verify_profile(profile, arm, *, qualification=False, marker=None):
+    policy = profile.get(MARKER)
+    order = registered_case_order(policy)
+    expected = {}
+    if arm == 'TREATMENT' or policy == LOCATOR_PAIR:
+        expected[OPTION] = POLICY
+    if arm == 'TREATMENT' and policy == LOCATOR_PAIR:
+        expected[LOCATOR_FIELD] = LOCATOR_VERSION
+    if (arm not in ARMS or (marker is not None and policy != marker)
             or (profile.get('fusion_pair', {}).get('arm') != arm
                 and not (qualification and arm == 'TREATMENT' and 'fusion_pair' not in profile
                          and profile['pricing']['usage_kind'] == 'SYNTHETIC_LOCAL'))
-            or profile.get('case', {}).get('id') not in CASE_ORDER
+            or profile.get('case', {}).get('id') not in order
             or profile.get('public_execution_feedback') != 'public-execution-receipt-v1'
             or 'post_edit_public_bridge_hint' in profile
             or not isinstance(profile.get('research_fusion'), dict)
             or profile.get('shared_public', {}).get('kind') != 'published-bridge'
             or profile['research']['m4'] != {'kind': 'unregistered'}
-            or {key: profile[key] for key in (OPTION,) if key in profile} != expected_option):
+            or {key: profile[key] for key in (OPTION, LOCATOR_FIELD) if key in profile} != expected):
         raise ValueError('Post-edit public validation does not match its frozen research arm')
 
 
 def verify_slots(cases):
     common = ('id', 'case_binding', 'shared_public', 'score_binding', 'score_assets', 'phases')
-    if (len(cases) != 2 or tuple(slot['arm'] for slot in cases) != CASE_ORDER.get(cases[0]['id'])
+    order = registered_case_order(cases[0].get(MARKER)) if len(cases) == 2 else {}
+    if (len(cases) != 2 or tuple(slot['arm'] for slot in cases) != order.get(cases[0]['id'])
             or any(cases[0][key] != cases[1][key] for key in common)
             or cases[0]['shared_public']['kind'] != 'published-bridge'
-            or any(slot.get(MARKER) != POLICY or {'bridge_pair', 'bridge_basis_policy'} & slot.keys()
+            or any(slot.get(MARKER) != cases[0][MARKER] or {'bridge_pair', 'bridge_basis_policy'} & slot.keys()
                    for slot in cases)):
         raise ValueError('The post-edit public validation comparison needs two distinct research arms on one published bridge')
     paths = [slot[field] for slot in cases for field in ('profile', 'live_out', 'score_out')]
@@ -53,7 +80,8 @@ def verify_slots(cases):
 
 def same_method(profile):
     normalized = deepcopy(profile)
-    normalized.pop(OPTION, None)
+    varying_field = LOCATOR_FIELD if profile.get(MARKER) == LOCATOR_PAIR else OPTION
+    normalized.pop(varying_field, None)
     normalized['fusion_pair'].pop('arm')
     normalized['research']['m1'].pop('file')
     normalized['research_fusion']['resources'].pop('file')
@@ -67,9 +95,9 @@ def verify_paid_freeze(profile, profile_path, out, freeze_path, authorization):
     frozen = json.loads(freeze_path.read_bytes())
     slot = frozen['slots'].get(f"{profile['case']['id']}.{arm}", {}).get('slot', {})
     digest = authorization['comparison_freeze_sha256']
-    if (frozen['mode'] != MODE or frozen.get(MARKER) != POLICY or frozen.get('qualification_only', False)
+    if (frozen['mode'] != MODE or frozen.get(MARKER) != profile[MARKER] or frozen.get('qualification_only', False)
             or not frozen.get('round_unit') or frozen['round_unit'] != profile.get('round_unit')
             or authorization['files'].get(str(freeze_path)) != digest or file_sha(freeze_path) != digest
-            or slot.get('arm') != arm or slot.get(MARKER) != POLICY
+            or slot.get('arm') != arm or slot.get(MARKER) != profile[MARKER]
             or slot.get('profile') != str(profile_path.resolve()) or slot.get('live_out') != str(out)):
         raise ValueError('Post-edit public validation authorization lacks its frozen research arm or output')

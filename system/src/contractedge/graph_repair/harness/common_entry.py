@@ -48,6 +48,35 @@ def published_build(profile):
     return common_paid.published_build(profile)
 
 
+PUBLIC_DEPENDENCY_LOCATOR = post_edit_public_pair.LOCATOR_VERSION
+
+
+def validate_public_dependency_locator(profile):
+    if 'public_dependency_locator' in profile and (
+            profile['public_dependency_locator'] != PUBLIC_DEPENDENCY_LOCATOR
+            or profile.get('shared_public', {}).get('kind') != 'published-bridge'):
+        raise ValueError('Public dependency locator requires the versioned published bridge profile')
+
+
+def public_dependency_note(profile, environment):
+    if 'public_dependency_locator' not in profile:
+        return ''
+    validate_public_dependency_locator(profile)
+    archives = sorted({mount['archive'] for mount in environment.get('public_mounts', [])
+                       if 'archive' in mount})
+    if not archives:
+        return ''
+    if not all(re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*(/[A-Za-z0-9][A-Za-z0-9_.-]*)*', name)
+               for name in archives):
+        raise ValueError('Invalid public dependency archive name for the method shell')
+    paths = ', '.join(f'`/inputs/{name}`' for name in archives)
+    return ('\n\nRead-only public dependency archives in the method shell: ' + paths
+            + '. Use `tar -tf ARCHIVE` to locate members under the needed dependency and '
+              '`tar -xOf ARCHIVE MEMBER` to read a named member. The paths where the bridge '
+              'unpacks these archives apply only inside the bridge, not in the method shell. '
+              'M2 reads repository files. Use read-only Bash for archived dependency members.')
+
+
 def load_profile(path):
     profile = json.loads(path.read_text())
     if profile['schema'] != 'contractedge.common_live_local.v1':
@@ -103,6 +132,7 @@ def load_profile(path):
                     {'unregistered', bridge_checks.KIND} if shared['kind'] == 'published-bridge'
                     else {'unregistered'})))):
         raise ValueError('Unsupported shared public execution registration')
+    validate_public_dependency_locator(profile)
     if 'm2' in profile:
         m2 = profile['m2']
         if (not isinstance(m2, dict) or set(m2) != {
@@ -798,6 +828,7 @@ def run(args):
             label = 'runner' if shared['kind']=='published-dedicated' else 'bridge'
             requirement_note = (f'\n\nFor the registered public {label}, issue standalone `ce-public`. '
                                 'Its observations describe the published scenario only.')
+            requirement_note += public_dependency_note(profile, inputs)
         else:
             requirement_note = ''
         if fusion:

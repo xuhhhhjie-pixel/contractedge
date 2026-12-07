@@ -192,7 +192,7 @@ def require_predecessor(case, batch_digest, *, bind_run=False, fusion=False):
 
 def require_auto_public_closure(live, case):
     profile = read(live/'identity.json')['profile']
-    post_edit_public_pair.verify_profile(profile, case['arm'])
+    post_edit_public_pair.verify_profile(profile, case['arm'], marker=case[post_edit_public_pair.MARKER])
     abstention = read(live/'fusion_m5_abstention.json')
     if (abstention.get('status') != 'ABSTAINED' or abstention.get('execution') != 'NOT_RUN'
             or abstention.get('reason') != 'NO_REGISTERED_PUBLIC_SCENARIO'
@@ -206,7 +206,7 @@ def require_auto_public_closure(live, case):
     complete = live / 'automatic-public-complete.json'
     if not intent.exists() and not complete.exists():
         return
-    if case['arm'] != 'TREATMENT':
+    if profile.get(post_edit_public_pair.OPTION) != post_edit_public_pair.POLICY:
         raise ValueError('Unexpected automatic public validation on CONTROL')
     root = read(intent)
     terminal = read(complete)
@@ -338,7 +338,7 @@ def check(profile, profile_path, out, *, round_digest=None, unit_digest=None, qu
             raise ValueError('The public bridge profile does not belong to this frozen slot')
     if auto_pair:
         slot = cases[position]
-        post_edit_public_pair.verify_profile(profile, slot['arm'])
+        post_edit_public_pair.verify_profile(profile, slot['arm'], marker=slot[post_edit_public_pair.MARKER])
         if Path(slot['profile']) != profile_path.resolve() or not profile.get('round_unit'):
             raise ValueError('The post-edit public validation profile does not belong to the frozen round slot')
     if fusion and (bridge_pair or auto_pair or serial_fusion or 'shared_public' in profile):

@@ -36,10 +36,14 @@ def assemble(selection, root, assets, admin):
     mode = data.get('mode', 'pairs')
     if mode not in ('pairs', post_edit_public_pair.MODE):
         raise ValueError('Unknown ordered comparison mode')
+    locator = data.get(post_edit_public_pair.LOCATOR_FIELD)
+    if locator is not None and mode != post_edit_public_pair.MODE:
+        raise ValueError('The ordered locator comparison requires the automatic public validation mode')
     if mode == post_edit_public_pair.MODE:
+        marker = post_edit_public_pair.selection_marker(locator)
         expected = [
             ([cid], [{'case': cid, 'arm': arm} for arm in arms])
-            for cid, arms in post_edit_public_pair.CASE_ORDER.items()
+            for cid, arms in post_edit_public_pair.registered_case_order(marker).items()
         ]
         actual = [(item['case_order'], item['arm_order']) for item in data['units']]
         if actual != expected:
@@ -58,6 +62,8 @@ def assemble(selection, root, assets, admin):
                    '--scratch-root', str(work), '--round-root', str(root),'--round-unit',str(number)]
         if mode == post_edit_public_pair.MODE:
             command.extend(['--mode', mode, '--preregistration', str(root/'SELECTION.json')])
+            if locator is not None:
+                command.extend(['--public-dependency-locator', locator])
         if delivery_policy:
             command.extend(['--delivery-policy',delivery_policy])
         for case in item['case_order']:

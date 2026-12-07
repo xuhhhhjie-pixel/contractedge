@@ -200,8 +200,8 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-post-edit-public-validation-20261206.snapshot.json",
-    "snapshot_id": "develop-system-post-edit-public-validation-20261206",
+    "snapshot": "docs/development/develop-system-public-dependency-locator-comparison-20261207.snapshot.json",
+    "snapshot_id": "develop-system-public-dependency-locator-comparison-20261207",
     "scope": "Exact maintenance snapshot. Check the CI results for the checked-out commit.",
     "formal_effectiveness": "NOT_EVALUATED"
   }

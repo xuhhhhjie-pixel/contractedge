@@ -222,19 +222,26 @@ def test_delivery_only_counts_transport_with_matching_body(controller):
     assert json.loads(delivery.read_text())['state'] == 'RESPONSE_RECORDED'
 
 
-def test_incomplete_automatic_run_blocks_score_or_successor(controller):
+@pytest.mark.parametrize('arm, marker', [
+    ('TREATMENT', post_edit_public_pair.POLICY),
+    ('CONTROL', post_edit_public_pair.LOCATOR_PAIR),
+    ('TREATMENT', post_edit_public_pair.LOCATOR_PAIR),
+])
+def test_incomplete_automatic_run_blocks_score_or_successor(controller, arm, marker):
     factory, env, _, edit = controller
     profile = {
-        'case': {'id': env.case_id}, 'fusion_pair': {'arm': 'TREATMENT'}, 'research_fusion': {},
+        'case': {'id': env.case_id}, 'fusion_pair': {'arm': arm}, 'research_fusion': {},
         'research': {'m4': {'kind':'unregistered'}}, 'shared_public': {'kind':'published-bridge'},
         'public_execution_feedback': 'public-execution-receipt-v1',
-        post_edit_public_pair.MARKER: post_edit_public_pair.POLICY,
+        post_edit_public_pair.MARKER: marker,
         post_edit_public_pair.OPTION: post_edit_public_pair.POLICY,
     }
+    if marker == post_edit_public_pair.LOCATOR_PAIR and arm == 'TREATMENT':
+        profile[post_edit_public_pair.LOCATOR_FIELD] = post_edit_public_pair.LOCATOR_VERSION
     put(env.out/'identity.json', {'profile': profile})
     put(env.out/'fusion_m5_abstention.json',
         {'status':'ABSTAINED', 'execution':'NOT_RUN', 'reason':'NO_REGISTERED_PUBLIC_SCENARIO'})
-    case = {'arm': 'TREATMENT', 'id': env.case_id}
+    case = {'arm': arm, 'id': env.case_id, post_edit_public_pair.MARKER: marker}
     policy = factory()
     policy.after_edit(edit(), {})
     ordinary_batch.require_auto_public_closure(env.out, case)
