@@ -241,6 +241,37 @@ class ContractGraphAgent(DefaultAgent):
             self.ce_retrieval_handoff = False
         return super().query()
 
+    def render_automatic_public(self, output):
+        from contractedge.graph_repair.harness.post_edit_public import FEEDBACK_LABEL
+        return FEEDBACK_LABEL + self.render_template(self.config.action_observation_template, output=output)
+
+    def quote_automatic_public(self, edit, snapshot):
+        # The frozen native template shows at most 10,000 log characters. A
+        # NUL occupies six JSON bytes, the largest escape in this UTF-8 wire.
+        # Add room for a 64-bit log length and the longest receipt fields.
+        envelope = {
+            'output': chr(0) * 10001, 'returncode': -2147483648,
+            'public_execution_receipt': {
+                'execution_status': 'INVALID_OBSERVATION', 'process_status': 'INVALID_OBSERVATION',
+                'snapshot_id': snapshot, 'independent_semantic_evaluation': 'NOT_RUN',
+                'candidate_build_failure_observed': True,
+            },
+        }
+        observation = self.render_template(self.config.action_observation_template, output=edit)
+        public = self.render_automatic_public(envelope) + '9' * 20
+        messages = [*self.messages, {'role': 'user', 'content': observation}, {'role': 'user', 'content': public}]
+        if self.ce_retrieval_active or self.ce_retrieval_handoff:
+            messages.append({'role': 'user', 'content': m2.INITIAL_RETRIEVAL_HANDOFF})
+        self.model.admit_preview(messages)
+
+    def get_observation(self, response: dict) -> dict:
+        result = super().get_observation(response)
+        if 'automatic_public_feedback' in result:
+            text = self.render_automatic_public(result['automatic_public_feedback'])
+            self.env.post_edit_public.rendered_feedback(text)
+            self.add_message('user', text)
+        return result
+
     def parse_action(self, response: dict) -> dict:
         try:
             return super().parse_action(response)

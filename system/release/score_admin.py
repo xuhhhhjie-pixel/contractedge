@@ -8,7 +8,7 @@ import sys
 
 from contractedge.dataset.benchmark import file_sha
 from contractedge.execution.live_supervision import require_successful_exit
-from contractedge.graph_repair.harness import ordinary_batch
+from contractedge.graph_repair.harness import ordinary_batch, post_edit_public_pair
 from contractedge.graph_repair.harness.common_checks import source_tree_sha
 from contractedge.graph_repair.harness.common_entry import verify_quarantined_scratch
 from assets import HERE, read
@@ -76,6 +76,8 @@ def main():
         raise ValueError('Generation, writers or accounting not closed')
     if 'bridge_pair' in case:
         ordinary_batch.require_bridge_public_closure(live, case)
+    if post_edit_public_pair.MARKER in case:
+        ordinary_batch.require_auto_public_closure(live, case)
     delivery = read(live/'delivery.json')
     patch = live/'candidate.patch'
     if (delivery['status'] not in ('SEALED','EMPTY_PATCH') or read(live/'result.json')['delivery']!=delivery

@@ -211,7 +211,7 @@ class LiveModel:
     def get_template_vars(self):
         return {'n_model_calls': self.n_calls, 'model_cost': self.cost}
 
-    def check_capacity(self, quote):
+    def check_capacity(self, quote, *, record=True):
         if self.registered_capacity is None:
             return
         monetary = self.money.summary()
@@ -220,20 +220,28 @@ class LiveModel:
         capacity = preflight(quote, **self.registered_capacity, remaining_authorization_micro_cny=available,
                              input_cny_per_million=price['input_cny_per_million'],
                              output_cny_per_million=price['output_cny_per_million'])
-        append_jsonl(self.out / 'capacity.jsonl', {**asdict(capacity),
-                     'action_seconds_left': self.deadline-time.monotonic(),
-                     'delivery_reserve_seconds': self.profile['budget']['finalization_seconds']})
+        if record:
+            append_jsonl(self.out / 'capacity.jsonl', {**asdict(capacity),
+                         'action_seconds_left': self.deadline-time.monotonic(),
+                         'delivery_reserve_seconds': self.profile['budget']['finalization_seconds']})
         if capacity.rejections:
             raise BudgetExceeded('Live request capacity refusal: ' + ', '.join(capacity.rejections))
 
-    def query(self, messages, **kwargs):
+    def request_for(self, messages):
         # Agent messages carry local timestamps. Only the chat wire fields go out.
         wire_messages = tuple({key: message[key] for key in ('role', 'content')} for message in messages)
         model = self.profile['model']
-        request = ModelRequest(model['id'], 'common-live-v1', wire_messages, model['max_output_tokens'],
-                               model['temperature'], thinking=model.get('thinking'),
-                               metadata={'action_deadline_monotonic': self.deadline})
-        response = self._query_request(request)
+        return ModelRequest(model['id'], 'common-live-v1', wire_messages, model['max_output_tokens'],
+                            model['temperature'], thinking=model.get('thinking'),
+                            metadata={'action_deadline_monotonic': self.deadline})
+
+    def admit_preview(self, messages):
+        quote = self.budget.quote_request(self.request_for(messages))
+        self.budget.require_admission(quote, deadline=self.deadline)
+        self.check_capacity(quote, record=False)
+
+    def query(self, messages, **kwargs):
+        response = self._query_request(self.request_for(messages))
         reply = {'content': response.content}
         if 'research_fusion' in self.profile:
             reply['finish_reason'] = response.metadata.get('finish_reason')

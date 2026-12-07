@@ -8,6 +8,7 @@ import sys
 
 from contractedge.dataset.benchmark import file_sha
 from contractedge.execution import frozen_scratch
+from contractedge.graph_repair.harness import post_edit_public_pair
 from live import HERE, SYSTEM, private, verified_plan, write
 from round_guard import INDEX, ordered_round, unit_batch
 
@@ -32,6 +33,23 @@ def assemble(selection, root, assets, admin):
     scratch.mkdir(mode=0o700)
     data = json.loads(selection.read_bytes())
     delivery_policy = data.get('delivery_policy')
+    mode = data.get('mode', 'pairs')
+    if mode not in ('pairs', post_edit_public_pair.MODE):
+        raise ValueError('Unknown ordered comparison mode')
+    locator = data.get(post_edit_public_pair.LOCATOR_FIELD)
+    research_options = {key: data[key] for key in
+                        ('research_public_dependency_locator', 'research_post_edit_public_validation') if key in data}
+    if research_options and (mode != 'pairs' or locator is not None or any(v is None for v in research_options.values())):
+        raise ValueError('Research-only options require a fresh ordinary/research selection')
+    if mode == post_edit_public_pair.MODE:
+        marker = post_edit_public_pair.selection_marker(locator)
+        expected = [
+            ([cid], [{'case': cid, 'arm': arm} for arm in arms])
+            for cid, arms in post_edit_public_pair.registered_case_order(marker).items()
+        ]
+        actual = [(item['case_order'], item['arm_order']) for item in data['units']]
+        if actual != expected:
+            raise ValueError('Post-edit validation must use its registered case and arm order')
     write(root/'SELECTION.json', selection.read_bytes())
     entries = []
     for number, item in enumerate(data['units'],1):
@@ -44,6 +62,12 @@ def assemble(selection, root, assets, admin):
         command = [sys.executable, str(LIVE), 'prepare', '--root', str(assets), '--admin', str(admin),
                    '--batch', str(batch), '--seed', str(item['planning_seed_only']),
                    '--scratch-root', str(work), '--round-root', str(root),'--round-unit',str(number)]
+        if mode == post_edit_public_pair.MODE:
+            command.extend(['--mode', mode, '--preregistration', str(root/'SELECTION.json')])
+        if locator is not None:
+            command.extend(['--public-dependency-locator', locator])
+        for key, value in research_options.items():
+            command.extend(['--' + key.replace('_', '-'), value])
         if delivery_policy:
             command.extend(['--delivery-policy',delivery_policy])
         for case in item['case_order']:
@@ -56,7 +80,7 @@ def assemble(selection, root, assets, admin):
         entries.append((batch,file_sha(batch/'freeze.json'),order))
 
     commit = subprocess.check_output(['git','-C',str(SYSTEM),'rev-parse','HEAD'],text=True).strip()
-    round_manifest = ordered_round(root,entries,file_sha(root/'SELECTION.json'),commit,delivery_policy=delivery_policy)
+    round_manifest = ordered_round(root,entries,file_sha(root/'SELECTION.json'),commit,delivery_policy=delivery_policy,mode=mode)
     write(root/INDEX,round_manifest)
     round_sha = file_sha(root/INDEX)
     index=[]

@@ -24,3 +24,16 @@ Both Common Live roles share this format. An explicit receipt is separate from
 an existing automatic check observation. Each serialized request is quoted with
 the receipt included. Dispatch, limits, isolation and independent scoring
 policies are unchanged. This interface does not choose when to call the tool.
+
+## Opt-in location of public dependency archives
+
+A newly prepared published-bridge profile can opt into
+`--public-dependency-locator public-dependency-locator-v1`. Use the
+`public_dependency_locator` field with this value in an ordered round's
+selection to bind the same option to both arms. The prompt lists the paths
+of its registered public dependency archives in the existing read-only
+`/inputs` mount and explains how to read a named archive member. The
+archive path is in the method shell. The published bridge's extraction
+target is inside the bridge. With no archives or no opt-in, existing prompt
+bytes are unchanged. No archive contents, mounts, execution policy,
+budget limits, validation triggers or closure rules are changed.
