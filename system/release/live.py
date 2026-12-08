@@ -166,7 +166,7 @@ def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, singl
         for phase, extra_bytes in (('live_required_free', 1024**3),
                                    ('sealed_retained', 512*1024**2), ('post_score_retained', 512*1024**2)):
             floors[phase] = ordinary_batch.add(floors[phase], {'bytes': extra_bytes, 'inodes': 8192})
-    if profile.get(post_edit_public_pair.MARKER) is not None:
+    if post_edit_public_pair_enabled or research_post_edit_public:
         # Reserve registered capacity for the disposable public copy and retained evidence.
         floors = dict(floors)
         for phase, increment in post_edit_public_pair.EXTRA_FLOORS.items():
