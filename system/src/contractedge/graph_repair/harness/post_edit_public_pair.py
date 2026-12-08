@@ -84,12 +84,20 @@ def verify_profile(profile, arm, *, qualification=False, marker=None):
 
 def verify_slots(cases):
     common = ('id', 'case_binding', 'shared_public', 'score_binding', 'score_assets', 'phases')
-    order = registered_case_order(cases[0].get(MARKER)) if len(cases) == 2 else {}
+    marker = (cases[0].get(MARKER) or cases[1].get(MARKER)) if len(cases) == 2 else None
+    order = registered_case_order(marker) if len(cases) == 2 else {}
+    product_control = (cases[0].get(MARKER) is None
+                       and cases[1].get(MARKER) == PRODUCT_PAIR
+                       and cases[0]['arm'] == 'CONTROL'
+                       and cases[1]['arm'] == 'TREATMENT')
+    marker_pair = product_control if cases[1].get(MARKER) == PRODUCT_PAIR else \
+        all(slot.get(MARKER) == cases[0].get(MARKER) for slot in cases)
     if (len(cases) != 2 or tuple(slot['arm'] for slot in cases) != order.get(cases[0]['id'])
             or any(cases[0][key] != cases[1][key] for key in common)
             or cases[0]['shared_public']['kind'] != (
-                'published-build' if cases[0].get(MARKER) == PRODUCT_PAIR else 'published-bridge')
-            or any(slot.get(MARKER) != cases[0][MARKER] or {'bridge_pair', 'bridge_basis_policy'} & slot.keys()
+                'published-build' if marker == PRODUCT_PAIR else 'published-bridge')
+            or not marker_pair
+            or any({'bridge_pair', 'bridge_basis_policy'} & slot.keys()
                    for slot in cases)):
         raise ValueError('The post-edit public validation comparison needs two distinct research arms on one published bridge')
     paths = [slot[field] for slot in cases for field in ('profile', 'live_out', 'score_out')]
@@ -99,9 +107,12 @@ def verify_slots(cases):
 
 def same_method(profile):
     normalized = deepcopy(profile)
-    varying_field = {LOCATOR_PAIR: LOCATOR_FIELD, PRODUCT_PAIR: kubebuilder_product.OPTION}.get(
-        profile.get(MARKER), OPTION)
-    normalized.pop(varying_field, None)
+    varying_fields = {
+        LOCATOR_PAIR: (LOCATOR_FIELD,),
+        PRODUCT_PAIR: (MARKER, kubebuilder_product.OPTION),
+    }.get(profile.get(MARKER), (OPTION,))
+    for field in varying_fields:
+        normalized.pop(field, None)
     normalized['fusion_pair'].pop('arm')
     normalized['research']['m1'].pop('file')
     normalized['research_fusion']['resources'].pop('file')

@@ -127,14 +127,17 @@ def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, singl
                 or {post_edit_public_pair.OPTION, post_edit_public_pair.MARKER,
                     post_edit_public_pair.LOCATOR_FIELD} & profile.keys()):
             raise ValueError('Post-edit validation needs a registered research arm with M4 abstention')
-        profile[post_edit_public_pair.MARKER] = policy
         if policy == post_edit_public_pair.PRODUCT_PAIR:
             _, directory, _, manifest = public_task(public, cid)
             kubebuilder_product.verify_assets(cid, profile['case']['source_sha256'], directory,
                                              manifest=profile['case']['task_manifest_sha256'])
             if arm == 'TREATMENT':
+                profile[post_edit_public_pair.MARKER] = policy
                 profile[kubebuilder_product.OPTION] = public_product_check
-        elif arm == 'TREATMENT' or policy == post_edit_public_pair.LOCATOR_PAIR:
+        else:
+            profile[post_edit_public_pair.MARKER] = policy
+        if policy != post_edit_public_pair.PRODUCT_PAIR and (arm == 'TREATMENT' or
+                                                              policy == post_edit_public_pair.LOCATOR_PAIR):
             profile[post_edit_public_pair.OPTION] = post_edit_public_pair.POLICY
     if research_post_edit_public:
         profile[post_edit_public_pair.MARKER] = post_edit_public_pair.RESEARCH_OPT_IN
@@ -163,7 +166,7 @@ def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, singl
         for phase, extra_bytes in (('live_required_free', 1024**3),
                                    ('sealed_retained', 512*1024**2), ('post_score_retained', 512*1024**2)):
             floors[phase] = ordinary_batch.add(floors[phase], {'bytes': extra_bytes, 'inodes': 8192})
-    if post_edit_public_pair_enabled or research_post_edit_public:
+    if profile.get(post_edit_public_pair.MARKER) is not None:
         # Reserve registered capacity for the disposable public copy and retained evidence.
         floors = dict(floors)
         for phase, increment in post_edit_public_pair.EXTRA_FLOORS.items():

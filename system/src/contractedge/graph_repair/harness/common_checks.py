@@ -152,16 +152,19 @@ class CandidateChecks:
 class PublishedBuildChecks:
     """Report an existing build-scenario result on a paused candidate."""
 
-    def __init__(self, *, source, workspace, out, runner, environment, environment_sha256, scenario):
+    def __init__(self, *, source, workspace, out, runner, environment, environment_sha256, scenario,
+                 record_actions=True):
         self.source = source
         self.workspace = workspace
         self.runner = runner
         self.environment = environment
         self.environment_sha256 = environment_sha256
         self.scenario = scenario
+        self.record_actions = record_actions
         self.out = out / 'candidate-checks'
         self.out.mkdir()
-        (self.out / 'actions.jsonl').touch(exist_ok=False)
+        if record_actions:
+            (self.out / 'actions.jsonl').touch(exist_ok=False)
         self.previous_source = source_tree_sha(source)
         write_json(self.out / 'registration.json', {
             'kind': 'published-build', 'initial_source_sha256': self.previous_source,
@@ -192,6 +195,9 @@ class PublishedBuildChecks:
 
     def observe(self, sequence, deadline):
         from contractedge.graph_repair.harness.common_runtime import remaining
+
+        if not self.record_actions:
+            raise ValueError('Published build observations are disabled for this arm')
 
         source_sha = source_tree_sha(self.source)
         event = {'action': sequence, 'source_sha256': source_sha}

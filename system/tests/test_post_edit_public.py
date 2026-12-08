@@ -265,3 +265,77 @@ def test_pair_refuses_wrong_role_flag_and_unregistered_case():
     profile['case']['id'] = 'R3-FLINK-OPERATOR-1152'
     with pytest.raises(ValueError):
         post_edit_public_pair.verify_profile(profile, 'CONTROL')
+
+
+def test_product_pair_keeps_control_unregistered_and_treatment_registered():
+    common = {
+        'id': 'R3-KUBEBUILDER-5708', 'case_binding': {},
+        'shared_public': {'kind': 'published-build', 'scenario': 'kubebuilder-helm-product-v1'},
+        'score_binding': 'score', 'score_assets': {}, 'phases': {},
+        'profile': 'profile', 'live_out': 'live', 'score_out': 'score',
+    }
+    control = {**common, 'arm': 'CONTROL'}
+    treatment = {**common, 'arm': 'TREATMENT', 'profile': 'profile2',
+                 'live_out': 'live2', 'score_out': 'score2',
+                 post_edit_public_pair.MARKER: post_edit_public_pair.PRODUCT_PAIR}
+    post_edit_public_pair.verify_slots([control, treatment])
+
+
+def test_abstained_product_check_accepts_unchanged_action_log(tmp_path):
+    from contractedge.execution import kubebuilder_product
+
+    live = tmp_path / 'live'
+    live.mkdir()
+    profile = {
+        'case': {'id': kubebuilder_product.CASE},
+        'fusion_pair': {'arm': 'TREATMENT'}, 'research_fusion': {},
+        'research': {'m4': {'kind': 'unregistered'}},
+        'shared_public': {'kind': 'published-build', 'scenario': kubebuilder_product.SCENARIO},
+        'public_execution_feedback': 'public-execution-receipt-v1',
+        post_edit_public_pair.MARKER: post_edit_public_pair.PRODUCT_PAIR,
+        kubebuilder_product.OPTION: kubebuilder_product.VERSION,
+    }
+    put(live / 'identity.json', {'profile': profile})
+    put(live / 'fusion_m4_selection.json', {'status': 'ABSTAINED'})
+    put(live / 'fusion_m5_abstention.json', {
+        'status': 'ABSTAINED', 'execution': 'NOT_RUN',
+        'reason': 'NO_REGISTERED_PUBLIC_SCENARIO',
+    })
+    (live / 'candidate-checks').mkdir()
+    (live / 'candidate-checks/actions.jsonl').write_text(
+        '{"action":2,"status":"UNCHANGED"}\n'
+        '{"action":3,"status":"UNCHANGED"}\n')
+    ordinary_batch.require_auto_public_closure(live, {
+        'arm': 'TREATMENT', 'id': kubebuilder_product.CASE,
+        post_edit_public_pair.MARKER: post_edit_public_pair.PRODUCT_PAIR,
+    })
+
+
+def test_unclosed_public_action_still_blocks(tmp_path):
+    from contractedge.execution import kubebuilder_product
+
+    live = tmp_path / 'live'
+    live.mkdir()
+    profile = {
+        'case': {'id': kubebuilder_product.CASE},
+        'fusion_pair': {'arm': 'TREATMENT'}, 'research_fusion': {},
+        'research': {'m4': {'kind': 'unregistered'}},
+        'shared_public': {'kind': 'published-build', 'scenario': kubebuilder_product.SCENARIO},
+        'public_execution_feedback': 'public-execution-receipt-v1',
+        post_edit_public_pair.MARKER: post_edit_public_pair.PRODUCT_PAIR,
+        kubebuilder_product.OPTION: kubebuilder_product.VERSION,
+    }
+    put(live / 'identity.json', {'profile': profile})
+    put(live / 'fusion_m4_selection.json', {'status': 'ABSTAINED'})
+    put(live / 'fusion_m5_abstention.json', {
+        'status': 'ABSTAINED', 'execution': 'NOT_RUN',
+        'reason': 'NO_REGISTERED_PUBLIC_SCENARIO',
+    })
+    (live / 'candidate-checks').mkdir()
+    (live / 'candidate-checks/actions.jsonl').write_text(
+        '{"action":2,"status":"EXECUTED","closure_confirmed":false}\n')
+    with pytest.raises(ValueError, match='did not close'):
+        ordinary_batch.require_auto_public_closure(live, {
+            'arm': 'TREATMENT', 'id': kubebuilder_product.CASE,
+            post_edit_public_pair.MARKER: post_edit_public_pair.PRODUCT_PAIR,
+        })

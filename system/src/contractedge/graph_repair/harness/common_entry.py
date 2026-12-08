@@ -822,13 +822,16 @@ def run(args):
         settings = {k: v for k, v in config['agent'].items() if k in fields}
         settings.update(step_limit=0, cost_limit=0)
         checks = None
+        published_checks = None
         if public_build:
             from contractedge.graph_repair.harness.common_checks import PublishedBuildChecks
             if file_sha(copied_environment) != route['environment_sha256']:
                 raise ValueError('Prepared public environment differs from the frozen contract')
-            checks = PublishedBuildChecks(source=source, workspace=workspace, out=out, runner=runner,
-                                          environment=copied_environment,
-                                          environment_sha256=route['environment_sha256'], scenario=route['scenario'])
+            published_checks = PublishedBuildChecks(
+                source=source, workspace=workspace, out=out, runner=runner,
+                environment=copied_environment,
+                environment_sha256=route['environment_sha256'], scenario=route['scenario'],
+                record_actions=kubebuilder_product.OPTION in profile)
         if shared and not public_build:
             label = 'runner' if shared['kind']=='published-dedicated' else 'bridge'
             requirement_note = (f'\n\nFor the registered public {label}, issue standalone `ce-public`. '
@@ -855,10 +858,11 @@ def run(args):
                 })
                 if not runner.kubebuilder_product:
                     requirement_note += '\n\nRegistered chart observation abstained: required public citations were not verified.'
-            if checks is not None:
-                requirement_note += checks.task('', policy)
+            if published_checks is not None:
+                requirement_note += published_checks.task('', policy)
             checks = research_fusion.FusedChecks(args.profile.resolve(), research, handoff, source, modules, helm, out,
-                                                published_build=checks, bridge_check=bridge_check,
+                                                published_build=published_checks if kubebuilder_product.OPTION in profile else None,
+                                                bridge_check=bridge_check,
                                                 public_runner=runner, workspace=workspace,
                                                 tools_sha=profile['tools_sha256'],
                                                 observation_limit=inputs.get('max_observation_bytes'),
@@ -869,6 +873,7 @@ def run(args):
             requirement = checks.task(requirement + requirement_note)
         elif public_build:
             from contractedge.graph_repair.harness.common_checks import OBSERVATION_TEMPLATE
+            checks = published_checks
             requirement = checks.task(requirement, policy)
             settings['action_observation_template'] += OBSERVATION_TEMPLATE
         elif shared:
