@@ -194,7 +194,8 @@ def load_profile(path):
     if post_edit_public_pair.OPTION in profile or post_edit_public_pair.MARKER in profile:
         direction = profile.get('fusion_pair', {}).get('arm', 'TREATMENT')
         post_edit_public_pair.verify_profile(profile, direction, qualification=usage_kind == 'SYNTHETIC_LOCAL')
-    elif 'fusion_pair' in profile and profile['fusion_pair']['arm'] in bridge_checks.ARMS:
+    elif ('fusion_pair' in profile and profile['fusion_pair']['arm'] in bridge_checks.ARMS
+          and profile.get('shared_public', {}).get('kind') == 'published-bridge'):
         bridge_checks.verify_profile(profile, profile['fusion_pair']['arm'], bridge_checks.profile_policy(profile))
     if 'research_fusion' in profile:
         from contractedge.graph_repair.harness import research_fusion
