@@ -61,6 +61,22 @@ def test_published_build_runs_once_on_changed_source_and_keeps_build_scope(tmp_p
         checker.observe(5, float('inf'))
 
 
+def test_control_published_build_prompt_does_not_create_action_log(tmp_path):
+    source = tmp_path / 'source'
+    source.mkdir()
+    (source / 'example.go').write_text('package example\n')
+    env = tmp_path / 'environment.json'
+    env.write_text('{}')
+    checker = common_checks.PublishedBuildChecks(
+        source=source, workspace=tmp_path/'candidate', out=tmp_path,
+        runner=SimpleNamespace(), environment=env,
+        environment_sha256=file_sha(env), scenario='compile', record_actions=False)
+    assert (tmp_path / 'candidate-checks' / 'registration.json').is_file()
+    assert not (tmp_path / 'candidate-checks' / 'actions.jsonl').exists()
+    with pytest.raises(ValueError, match='disabled'):
+        checker.observe(1, float('inf'))
+
+
 def test_published_build_keeps_local_mode_and_binds_paid_identity(tmp_path):
     prepared = Path(__file__).resolve().parents[1] / 'configs/common-live-m2-off-loopback.json'
     profile = json.loads(prepared.read_bytes())

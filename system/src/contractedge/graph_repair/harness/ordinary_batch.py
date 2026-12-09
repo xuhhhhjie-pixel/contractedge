@@ -194,16 +194,36 @@ def require_auto_public_closure(live, case):
     profile = read(live/'identity.json')['profile']
     post_edit_public_pair.verify_profile(profile, case['arm'], marker=case[post_edit_public_pair.MARKER])
     abstention = read(live/'fusion_m5_abstention.json')
-    if (abstention.get('status') != 'ABSTAINED' or abstention.get('execution') != 'NOT_RUN'
-            or abstention.get('reason') != 'NO_REGISTERED_PUBLIC_SCENARIO'
-            or (live/'candidate-checks/actions.jsonl').exists()):
-        raise ValueError('The post-edit public validation arm did not close its unregistered check')
+    selection_path = live/'fusion_m4_selection.json'
+    selection = read(selection_path) if selection_path.exists() else {
+        'status': ('REGISTERED_PUBLIC_CHECK'
+                   if (live/'automatic-public-intent.json').exists()
+                   or (live/'automatic-public-complete.json').exists()
+                   else abstention.get('status')),
+    }
+    actions = live/'candidate-checks/actions.jsonl'
+    rows = [json.loads(line) for line in actions.read_text().splitlines() if line.strip()] if actions.exists() else []
+    for row in rows:
+        if row.get('status') not in {'UNCHANGED', 'EXECUTED', 'REUSED_IDENTICAL'}:
+            raise ValueError('The post-edit public action log contains an unknown state')
+        if row['status'] != 'UNCHANGED' and (
+                not row.get('closure_confirmed')
+                or row.get('observation', {}).get('status') not in {'EXECUTION_PASS', 'EXECUTION_FAILED'}):
+            raise ValueError('The post-edit public action did not close its public observation')
     for directory in (live/'public-checks').glob('*'):
         report = directory / 'observation.json'
         if read(report)['status'] not in {'EXECUTION_PASS', 'EXECUTION_FAILED'}:
             raise ValueError('Public check did not establish a valid observation')
     intent = live / 'automatic-public-intent.json'
     complete = live / 'automatic-public-complete.json'
+    if selection.get('status') == 'ABSTAINED':
+        if (abstention.get('status') != 'ABSTAINED' or abstention.get('execution') != 'NOT_RUN'
+                or abstention.get('reason') != 'NO_REGISTERED_PUBLIC_SCENARIO'
+                or intent.exists() or complete.exists()):
+            raise ValueError('The post-edit public arm did not close its abstention')
+        return
+    if selection.get('status') != 'REGISTERED_PUBLIC_CHECK':
+        raise ValueError('The post-edit public arm has an unknown selection state')
     if not intent.exists() and not complete.exists():
         return
     if profile.get(post_edit_public_pair.OPTION) != post_edit_public_pair.POLICY:
@@ -298,7 +318,9 @@ def check(profile, profile_path, out, *, round_digest=None, unit_digest=None, qu
     auto_pair = schema == post_edit_public_pair.SCHEMA
     auto_policy = profile.get(post_edit_public_pair.MARKER)
     research_auto = auto_policy == post_edit_public_pair.RESEARCH_OPT_IN
-    if (research_auto and not serial_fusion) or (not research_auto and auto_pair != (auto_policy is not None)):
+    if (research_auto and not serial_fusion) or (
+            not research_auto and not auto_pair and auto_policy is not None) or (
+            not research_auto and auto_pair and auto_policy not in (None, post_edit_public_pair.PRODUCT_PAIR)):
         raise ValueError('The post-edit public validation profile and manifest must use the same comparison')
     pair = fusion or schema == PAIR_SCHEMA
     cases=manifest['cases']
@@ -339,10 +361,14 @@ def check(profile, profile_path, out, *, round_digest=None, unit_digest=None, qu
                 or profile['research']['m1']['sha256'] != bridge_checks.pair_identity()['packet_sha256']):
             raise ValueError('The public bridge profile does not belong to this frozen slot')
     slot = cases[position]
-    if slot.get(post_edit_public_pair.MARKER) != auto_policy:
+    if auto_pair and auto_policy is None:
+        if slot['arm'] != 'CONTROL' or slot.get(post_edit_public_pair.MARKER) is not None:
+            raise ValueError('The product comparison CONTROL profile must not enable post-edit validation')
+    elif slot.get(post_edit_public_pair.MARKER) != auto_policy:
         raise ValueError('The slot and profile disagree on automatic public validation')
     if auto_pair or research_auto:
-        post_edit_public_pair.verify_profile(profile, slot['arm'], marker=slot[post_edit_public_pair.MARKER])
+        if auto_policy is not None:
+            post_edit_public_pair.verify_profile(profile, slot['arm'], marker=slot[post_edit_public_pair.MARKER])
         if Path(slot['profile']) != profile_path.resolve() or not profile.get('round_unit'):
             raise ValueError('The post-edit public validation profile does not belong to the frozen round slot')
     if fusion and (bridge_pair or auto_pair or serial_fusion or 'shared_public' in profile):
