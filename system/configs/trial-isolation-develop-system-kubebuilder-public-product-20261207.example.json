@@ -10,7 +10,7 @@
     "system/release/assets.py": "17857275c3f4e453a167cb607d85446c3329d872d324764fe3e26324d1a8cd07",
     "system/release/benchmark_index.py": "774e41832aa17f5be63fdbcdb816ae215da86cbbdb710f11dbf0c9514c2e566c",
     "system/release/bind_score_assets.py": "549b6591bee5d49c0bf7da10d10bd41f945995a832c558cafe2e37b5f7f5d198",
-    "system/release/live.py": "896b94d022bbd280aa6de6960cde8f8687968d5395d26d2e5e760ff1a6973c40",
+    "system/release/live.py": "473e1e982ca0909cb98c8843907150dcfae407fd7dbf2072cdc2038effb69389",
     "system/release/prepare_round.py": "50862ec80ee2a0911b3d57556196c9bee527c9e3368d128e95b33b5cd1b3bcb6",
     "system/release/qualify.py": "bdd91f318b4ca35a0c3ed210e0606bac795bd7e06b35ad1261d32a1377635fc1",
     "system/release/qualify_benchmark.py": "abc96475293bdfb45cd8b57620523a0778334f0bf5e53be2baedb43708450f69",

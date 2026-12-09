@@ -23,14 +23,14 @@
       "configs/trial-isolation-acceptance-protocol-20261025.example.json": "8376bbf55f9980b22497a94de9308d8bbd6cad125c41f3d6b5a90cec4570e912",
       "configs/trial-isolation-acceptance-r2.example.json": "a1e5f1836e8da7beb0d45f7ee1a49e7fdd4b9eb0f7065c54fd9dd678d6e161ad",
       "configs/trial-isolation-acceptance.example.json": "7d9b608dd58c547a8acd2fbb7c6e2f6cca62e43b118251d5187648a7e8180b9e",
-      "configs/trial-isolation-develop-system-kubebuilder-public-product-20261207.example.json": "ec233a3a87527d34130ce63cb2c71cfea8455d9602fc978322837f2977ccd7f4",
+      "configs/trial-isolation-develop-system-kubebuilder-public-product-20261207.example.json": "aea6199577e07a1f1164bdd6057ee074faf574d9a52c6c06d2bafab2bedeba87",
       "pyproject.toml": "eb21cbdd9e91178699c04ef78e0512c3f46105697396c32447d24d5b28de0ffd",
       "release/VERSION.json": "8269ce2227bf132cadb1c80fdf296dec49bf3c379cbc60e369cac739d1730a1f",
       "requirements-dev.lock": "123c8f0052c8028cab74da800512309339282b42a97d240f7cd168f15f82635f"
     },
     "validation_scope": "Release identity and existing offline development gates"
   },
-  "configuration_sha256": "1c16866cf88874284b5401b7a38263bd52876de65008efed82d56d4ed7783c6b",
+  "configuration_sha256": "0f977f89b461477de985b397337d063bcfb193df148ac881168e2aa66b3e0dd0",
   "development_snapshot_id": "develop-system-kubebuilder-public-product-20261207",
   "files": {
     "contractedge/__init__.py": "9f1fc927380d6b1bf6bcbe1d14e3c7ae984c9bbfaa73052b5c62fa1d517639c2",
