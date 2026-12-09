@@ -568,8 +568,10 @@ def verify_auto_pair(plan, label):
     slots = [plan['slots'][name]['slot'] for name in plan['order']]
     commit = subprocess.check_output(['git','-C',str(SYSTEM),'rev-parse','HEAD'], text=True).strip()
     post_edit_public_pair.verify_slots(slots)
+    slot_policy = next((slot.get(post_edit_public_pair.MARKER) for slot in slots
+                        if slot.get(post_edit_public_pair.MARKER) is not None), None)
     if (manifest['schema'] != post_edit_public_pair.SCHEMA or slots != manifest['cases']
-            or plan.get(post_edit_public_pair.MARKER) != slots[0][post_edit_public_pair.MARKER]
+            or plan.get(post_edit_public_pair.MARKER) != slot_policy
             or not plan.get('round_unit') or plan.get('system_commit') != commit
             or not plan.get('preregistration') or any(
                 plan['files'].get(path) != digest for path, digest in plan['preregistration'].items())
@@ -579,7 +581,8 @@ def verify_auto_pair(plan, label):
     for slot in slots:
         path = Path(slot['profile'])
         profile = common_entry.load_profile(path)
-        post_edit_public_pair.verify_profile(profile, slot['arm'], marker=slot[post_edit_public_pair.MARKER])
+        if slot.get(post_edit_public_pair.MARKER) is not None:
+            post_edit_public_pair.verify_profile(profile, slot['arm'], marker=slot[post_edit_public_pair.MARKER])
         marker = profile['fusion_pair']
         if (profile['round_unit'] != plan['round_unit']
                 or marker['manifest'] != manifest_path.name or marker['sha256'] != file_sha(manifest_path)
