@@ -208,3 +208,12 @@ R2 冻结版升至 `R2-quality30-full-20261019-v2.2-frozen-20261210`（GitHub ma
 - `recovery_score.py` 没有扩展到原生结果合同，对 4604 会因结果不合法而拒绝。
 - 非行为状态（编译失败、补丁无效、预算超限、基础设施失败等）只有表和单元测试，没有真实评分样本；已有真实样本是通过、两个语义失败。
 - 4604 的 `resource_floors` 沿用默认下限，没有逐案核定。
+
+## Broken 归档文件名与 `live.score_binding`（2026-12-11）
+
+正式入口检查（`live.py prepare --mode pairs`）发现 12 个 R1/R2 案例在 `score_binding()` 报 `Missing pinned admin file: broken-source.tar.gz`：R1 的 11 案（`RW-CAND-076-AGGREGATE-VERIFIER-001`、`RW-CAND-077`、`RW-CAND-081`、`RW-CAND-095-AGGREGATE-VERIFIER-001`、`RW-CAND-102`、`RW-CAND-106`、`RW-CAND-127`、`RW-CAND-130`、`RW-CAND-137`、`RW-HELM-KEDA-HTTP-LOGGING-001`、`RW-HELM-KEDA-RBAC-DISABLED-001`）和 `R4-PROVIDER-HELM-408`。
+
+- **原因**：这些冻结包的评估目录把 Broken 归档存成 `source.tar.gz`（R1 的 11 案）或 `broken-source-v3.tar.gz`（408），而锁行 `score_public_identity` 一律写 `broken-source.tar.gz`（值是适配器声明的 Broken 摘要，摘要本身是对的）。`bind_score_assets` 按摘要找 Broken 归档，所以绑定成功；`score_binding` 却要求文件名和摘要同时相符，于是拒绝。
+- **修正**：只改 `live.score_binding` 里 `score_public_identity` 的核对。对键 `broken-source.tar.gz`，除原有的文件名加摘要外，还接受“绑定里声明的 Broken 归档摘要等于该摘要，并且该归档文件在绑定的文件表里摘要也相同”。归档摘要才是身份，后面的评分命令行核对仍要求声明的 Broken 路径与摘要一致。其他键（如 `adapter.json`）仍要求文件名和摘要同时相符，没有变化。
+- **没有改动**：冻结包、受控评分交接包、锁行（`main140_score_locks.json` 原样）。
+- **测试**：`tests/test_score_binding_identity.py` 覆盖文件名为 `source.tar.gz` 或 `broken-source-v3.tar.gz` 且摘要相符时通过，摘要不符时失败，适配器改名或缺失时失败，原有 `broken-source.tar.gz` 命名仍通过，且该豁免不适用于其他键。
