@@ -272,3 +272,59 @@ def test_wrapper_requires_genuine_live_closure(tmp_path, mode):
         score_sealed_slot(batch, log, digest(freeze), LABELS[0], SOURCE_TEXT, qualification=True)
     assert not first_output(slot).exists()
     check_successor(freeze, allowed=False)
+
+
+def test_product_control_empty_patch_reaches_synthetic_scorer(tmp_path, monkeypatch, capsys):
+    import score_admin
+    from contractedge.execution import kubebuilder_product
+    from contractedge.graph_repair.harness.common_checks import source_tree_sha
+
+    root, batch, freeze, slot, log = prepare(tmp_path, 'empty-patch')
+    live = Path(slot['live_out'])
+    source = Path(load(live/'candidate/workspace.json')['source_root'])
+    initial = source_tree_sha(source)
+    assert load(live/'delivery.json')['status'] == 'EMPTY_PATCH'
+
+    # Route only the real score admin's product gate through a synthetic CONTROL
+    # view. The normal qualification freeze, permission checks and test adapter
+    # continue to use the reserved synthetic case and its original score identity.
+    monkeypatch.setattr(kubebuilder_product, 'CASE', slot['id'])
+    route = {'kind': 'published-build', 'scenario': kubebuilder_product.SCENARIO,
+             'environment_sha256': 'a' * 64}
+    profile = {'case': {'id': slot['id']}, 'fusion_pair': {'arm': 'CONTROL'},
+               'public_execution_feedback': 'public-execution-receipt-v1', 'research_fusion': {},
+               'research': {'m4': {'kind': 'unregistered'}}, 'shared_public': route}
+    identity = live/'identity.json'
+    identity.write_text(json.dumps({**load(identity), 'profile': profile}) + '\n')
+    abstention = live/'fusion_m5_abstention.json'
+    abstention.write_text(json.dumps({**load(abstention), 'source_sha256': initial}) + '\n')
+    journal = live/'candidate-checks'
+    journal.mkdir()
+    (journal/'registration.json').write_text(json.dumps({
+        'kind': route['kind'], 'scenario': route['scenario'],
+        'environment_sha256': route['environment_sha256'], 'initial_source_sha256': initial,
+    }) + '\n')
+    (journal/'actions.jsonl').write_text(''.join(json.dumps({
+        'action': seq, 'source_sha256': initial, 'status': 'UNCHANGED',
+    })+'\n' for seq in range(1, 9)))
+    original_gate = ordinary_batch.require_post_edit_closure
+    verified = []
+
+    def verify_product_control(out, case):
+        assert case == slot and out == live
+        original_gate(out, {**case, 'arm': 'CONTROL', 'shared_public': route})
+        verified.append(out)
+
+    monkeypatch.setattr(ordinary_batch, 'require_post_edit_closure', verify_product_control)
+    monkeypatch.setattr(sys, 'argv', ['score_admin', *slot_args(batch, digest(freeze), LABELS[0]), '--qualification'])
+    score_admin.main()
+    assert verified == [live]
+    emitted = json.loads(capsys.readouterr().out.splitlines()[-1])
+    prepared = batch/'pending-score-bindings'/LABELS[0]/'FREEZE.json'
+    assert emitted['freeze_sha256'] == digest(prepared)
+    approval = register_score(prepared, log/'product-control.test-approval.json',
+                              prepared_sha=emitted['freeze_sha256'], batch_freeze=digest(freeze),
+                              slot=LABELS[0], case=slot, source=SOURCE_TEXT)
+    result = run(root, 'product-control-synthetic-score', score_command(prepared, approval))
+    assert result.returncode == 0, result.stderr
+    assert load(first_output(slot)/'RESULT.json')['scorer_invocations'] == 1

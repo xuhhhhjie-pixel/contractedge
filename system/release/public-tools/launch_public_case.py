@@ -21,6 +21,7 @@ def main():
     p.add_argument('--output',type=Path,required=True)
     p.add_argument('--tools-root',type=Path,default=Path(__file__).resolve().parent)
     p.add_argument('--lock-root',type=Path)
+    p.add_argument('--kubebuilder-product', action='store_true')
     p.add_argument('--execute',action='store_true',help='Without this flag validate the route only')
     a=p.parse_args();public=a.public_root.resolve(strict=True);tools=a.tools_root.resolve(strict=True)
     workspace=a.workspace.resolve(strict=True);record=json.loads((workspace/'workspace.json').read_text())
@@ -54,6 +55,10 @@ def main():
     else:
         if not (task/'environment.json').is_file():raise ValueError('No qualified public execution entry')
         command=[sys.executable,str(tools/'run_public_case.py'),'--workspace',str(workspace),'--output',str(a.output.resolve())]
+    if a.kubebuilder_product:
+        if runner:
+            raise ValueError('The product check requires the registered generic build')
+        command.append('--kubebuilder-product')
     if not a.execute:
         print(json.dumps({'case_id':row['case_id'],'status':'PUBLIC_ROUTE_VALIDATED','argv':command,
                           'runtime_executed':False,'hidden_semantic_evaluation':'NOT_RUN'},ensure_ascii=False));return 0

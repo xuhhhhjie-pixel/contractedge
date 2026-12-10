@@ -105,7 +105,9 @@ def validate_profile(profile):
     limits = profile['budget']
     ceiling = Decimal(pricing['limit_cny'])
     diagnostic = profile.get('action_budget_diagnostic')
+    max_calls = post_edit_public_pair.DEFAULT_CALLS
     if 'fusion_pair' in profile:
+        max_calls = post_edit_public_pair.paired_call_limit(profile)
         marker = profile['fusion_pair']
         if (set(marker) != {'arm', 'manifest', 'sha256', 'implementation_sha256'}
                 or marker['arm'] not in ('BASELINE', 'RESEARCH', *bridge_checks.ARMS)
@@ -113,9 +115,9 @@ def validate_profile(profile):
                 or diagnostic is not None or 'ordinary_batch' in profile
                 or pricing['usage_kind'] != 'PROVIDER_REPORTED'
                 or profile.get('request_capacity') != RESEARCH_CAPACITY
-                or limits != {'calls':24, 'tokens':1_600_000, 'wall_seconds':3600, 'finalization_seconds':180}
+                or limits != {'calls':max_calls, 'tokens':1_600_000, 'wall_seconds':3600, 'finalization_seconds':180}
                 or ceiling != Decimal('7.20')):
-            raise ValueError('Fusion pair requires its exact independent 24-call profile')
+            raise ValueError(f'Fusion pair requires its exact independent {max_calls}-call profile')
     elif diagnostic is not None:
         forbidden = {'m1', 'initial_retrieval', 'supplied_source'}
         if diagnostic == ACTION_BUDGET_DIAGNOSTIC:
@@ -129,7 +131,7 @@ def validate_profile(profile):
             raise ValueError('The action budget diagnostic requires its exact ordinary 24-call profile')
     elif not 0 < ceiling <= Decimal('5.00'):
         raise ValueError('The paid run ceiling requires a positive bound at most CNY 5.00')
-    if (limits['calls'] > 24 or limits['tokens'] > 1_600_000 or limits['wall_seconds'] > 3600
+    if (limits['calls'] > max_calls or limits['tokens'] > 1_600_000 or limits['wall_seconds'] > 3600
             or limits['finalization_seconds'] < 120 or (limits['wall_seconds'] > 1800 and limits['finalization_seconds'] < 180)):
         raise ValueError('The paid profile exceeds the admitted calls or task time')
     if 'request_capacity' not in profile:
@@ -237,7 +239,7 @@ def bind(args, profile, out, assets):
                 or authorization['files'].get(assets['fusion_pair']) != pair['sha256']
                 or authorization['files'].get(str(args.profile.resolve())) != expected['profile_sha256']):
             raise ValueError('Fusion pair authorization lacks the frozen arm and resource manifest')
-        if post_edit_public_pair.MARKER in profile:
+        if post_edit_public_pair.policy_for(profile) is not None:
             post_edit_public_pair.verify_paid_freeze(profile, args.profile, out,
                                                Path(assets['fusion_pair']).with_name('freeze.json'), authorization)
         elif pair['arm'] in bridge_checks.ARMS:
