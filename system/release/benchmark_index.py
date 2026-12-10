@@ -15,6 +15,7 @@ INDEX = HERE / 'main140_cases.json'
 SCORE_LOCK = HERE / 'main140_score_locks.json'
 NATIVE_TOOLS = HERE / 'main140_dedicated_tools.json'
 REBUILT = HERE / 'main140_rebuilt_public.json'
+R1_HELM_ROUTES = {'r1-v4.2:helm-template-published-contract', 'r1-v4.3:helm-template-published-contract'}
 PROMETHEUS_ENVIRONMENT_SHA256 = '356ed1e84206c0c29ad7e02f848dcac9721ded8e5dd34ec7e538e4185f7199f1'
 
 
@@ -42,7 +43,7 @@ def supplementary_case(root, case_id):
         route_kind = 'published-build'
     if entry['route'].startswith('dedicated:'):
         route_kind = 'published-dedicated'
-    if entry['route'] == 'r1-v4.2:helm-template-published-contract' and entry['track'] == 'R1':
+    if entry['route'] in R1_HELM_ROUTES and entry['track'] == 'R1':
         route_kind = published_helm.ROUTE
     rebuilt = read(REBUILT).get(case_id)
     if rebuilt is not None:

@@ -6,7 +6,8 @@ prepare_case.py --git (git init / add --all / write-tree) for baseline_tree.
 
 usage: python3 gen_locks.py --spec spec.json --existing main140_score_locks.json --out OUT_DIR
 spec: {"tracks": [{"track": "R1", "package": "...", "release": "r1-v4.2",
-                    "case_version": "...", "cases": [...]}, ...]}
+                    "case_version": "...", "cases": [...],
+                    "runner_cases": [...]}, ...]}   # runner_cases is optional: runner-entry cases to lock
 """
 import argparse
 import collections
@@ -105,15 +106,31 @@ def main():
             if args.only and case not in args.only:
                 continue
             mrow = manifest[case]  # same resolution as the package's score_case.py
+            runner_deps = None
             if 'runner_entry' in mrow:
-                # score_case.py dispatches these to case_runner; the score-lock
-                # format and score_permission_tools only load artifact adapters.
-                report[case] = {'track': track['track'], 'status': 'SKIPPED_RUNNER_ENTRY',
-                                'runner_entry': mrow['runner_entry'],
-                                'runner_entry_sha256': mrow['runner_entry_sha256'],
-                                'adapter': mrow['adapter'], 'adapter_sha256': mrow['adapter_sha256']}
-                print(case, 'SKIPPED_RUNNER_ENTRY', flush=True)
-                continue
+                # score_case.py dispatches these to case_runner. A runner-entry case can only be
+                # locked when its adapter is an artifact adapter that score_permission_tools can
+                # load; the lock then also has to list every file the runner entry pins.
+                try:
+                    if case not in track.get('runner_cases', []):
+                        raise ValueError('runner-entry case not opted in by the spec')
+                    artifact_adapter.load_artifact_adapter(eval_root / mrow['adapter'])
+                except Exception:  # noqa: BLE001  (not opted in, or not an artifact adapter v2/v3)
+                    report[case] = {'track': track['track'], 'status': 'SKIPPED_RUNNER_ENTRY',
+                                    'runner_entry': mrow['runner_entry'],
+                                    'runner_entry_sha256': mrow['runner_entry_sha256'],
+                                    'adapter': mrow['adapter'], 'adapter_sha256': mrow['adapter_sha256']}
+                    print(case, 'SKIPPED_RUNNER_ENTRY', flush=True)
+                    continue
+                entry_path = eval_root / mrow['runner_entry']
+                if sha(entry_path) != mrow['runner_entry_sha256']:
+                    raise ValueError(f'{case}: runner entry differs from evaluation manifest')
+                entry_prefix = Path(mrow['runner_entry']).parent.as_posix()
+                runner_deps = {mrow['runner_entry']: mrow['runner_entry_sha256']}
+                for dep, digest in sorted(json.loads(entry_path.read_text())['immutable_files_sha256'].items()):
+                    if sha(entry_path.parent / dep) != digest:
+                        raise ValueError(f'{case}: runner dependency {dep} differs from its pin')
+                    runner_deps[f'{entry_prefix}/{dep}'] = digest
             adapter_rel = Path(mrow['adapter'])
             base = eval_root / adapter_rel.parent
             adapter_name = adapter_rel.name
@@ -127,6 +144,9 @@ def main():
                    *[m['archive'] for m in adapter.public_mounts]]
             prefix = adapter_rel.parent.as_posix()
             evaluation = {f'{prefix}/{r}': sha(base / r) for r in rel}
+            for name, digest in (runner_deps or {}).items():
+                if evaluation.setdefault(name, digest) != digest:
+                    raise ValueError(f'{case}: {name} has two different pins')
             broken = base / adapter.broken_archive
             if sha(broken) != adapter.broken_sha256:
                 raise ValueError(f'{case}: broken archive digest differs from adapter')
@@ -161,7 +181,9 @@ def main():
                             'tools_differ_from_r3_r5_locks': sorted(k for k in tools if tools[k] != ref_tools.get(k)),
                             'resource_floors': 'DEFAULT_COPIED_UNREVIEWED',
                             'broken_extracted': size, 'public_mount_archive_bytes': mounts,
-                            'images': [adapter.image, adapter.evaluator_image]}
+                            'images': [adapter.image, adapter.evaluator_image],
+                            **({'runner_entry': mrow['runner_entry'],
+                                'runner_pinned_files_in_lock': len(runner_deps)} if runner_deps else {})}
             print(case, baseline_tree[:12], physical[:12], sample, flush=True)
         sys.path.remove(str(tools_root))
         for m in [m for m in sys.modules if m == 'scorer' or m.startswith('scorer.')]:

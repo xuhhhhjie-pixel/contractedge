@@ -1,0 +1,16 @@
+{
+ "tracks": [
+  {
+   "track": "R2",
+   "package": "/home/zyw/r2-acceptance-20261124/pkg-v2.2-frozen",
+   "release": "r2-v2.2",
+   "case_version": "R2-v2.2-frozen-20261210",
+   "cases": [
+    "RW-SOURCE-CONTROLLER-1904"
+   ],
+   "runner_cases": [
+    "RW-SOURCE-CONTROLLER-1904"
+   ]
+  }
+ ]
+}

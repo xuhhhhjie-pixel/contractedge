@@ -4,11 +4,11 @@
   "tested_source_commit": "7861701e80b694bb3e1f47ff6af953765e4310fa",
   "implementation_sha256": "d7a32b759b24bcc8ffbb32b025170320c5511a5542475616f2249e9331c705dc",
   "counts": {
-    "registered": 148,
-    "both_loaded": 148,
+    "registered": 150,
+    "both_loaded": 150,
     "both_public_execution_seal_clean_replay": 92,
     "complete": 50,
-    "partial": 98,
+    "partial": 100,
     "not_connected": 0,
     "external_current_admin_registration": 0
   },
@@ -3093,6 +3093,49 @@
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
       }
+    },
+    "RW-CAND-166": {
+      "track": "R1",
+      "case_version": "r1-v4.3",
+      "release": "r1-v4.3",
+      "route": "published-helm",
+      "current_task_manifest_sha256": "bd9d9c4bacb78ddeddc9aaf56168ad121934144be3a27d84fbf90354d6b43274",
+      "public_broken_sha256": "54f33cef31e0ce654f17d23de970e824351c02bd55043f9c1fb1652b93273f48",
+      "both_loader_profiles_verified": true,
+      "both_public_execution_seal_clean_replay": false,
+      "qualification": "PARTIAL",
+      "open_requirements": [
+        "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
+      ],
+      "score_status": {
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
+        "permission": "NOT_TESTED",
+        "historical_same_identity": "NOT_CONFIRMED",
+        "new_formal_scoring_invocations": 0
+      },
+      "published_public_image": "alpine/helm@sha256:76c375eed56144c68d6197c55bc5a4552fb42002190b796729901cbab3ae6e51"
+    },
+    "RW-SOURCE-CONTROLLER-1904": {
+      "track": "R2",
+      "case_version": "r2-v2.2",
+      "release": "r2-v2.2",
+      "route": "generic:bridge:1",
+      "current_task_manifest_sha256": "888f8678ee17a59db2073ae1f85aa6663d4c4cf61ead17722b2e3045f7554c07",
+      "public_broken_sha256": "5ba712973a002ce9c04089c4235ab968cd487bf30f9be088e8ee162885002922",
+      "both_loader_profiles_verified": true,
+      "both_public_execution_seal_clean_replay": false,
+      "qualification": "PARTIAL",
+      "open_requirements": [
+        "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
+      ],
+      "score_status": {
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
+        "permission": "NOT_TESTED",
+        "historical_same_identity": "NOT_CONFIRMED",
+        "new_formal_scoring_invocations": 0
+      }
     }
   },
   "r1r2_score_registration": {
@@ -3168,6 +3211,29 @@
       "RW-CERTMANAGER-9128",
       "RW-HELM-CONTROLLER-1412",
       "RW-PROMETHEUS-OPERATOR-8739"
+    ],
+    "new_formal_scoring_invocations": 0
+  },
+  "r1_v43_score_registration": {
+    "source": "frozen R1 v4.3 package; see docs/R1R2_SCORE_LOCKS_ZH.md",
+    "score_lock_rows_added": [
+      "RW-CAND-166"
+    ],
+    "cases_added": [
+      "RW-CAND-166"
+    ],
+    "new_formal_scoring_invocations": 0
+  },
+  "r2_v22_score_registration": {
+    "source": "frozen R2 v2.2 package; see docs/R1R2_SCORE_LOCKS_ZH.md",
+    "score_lock_rows_added": [
+      "RW-SOURCE-CONTROLLER-1904"
+    ],
+    "cases_added": [
+      "RW-SOURCE-CONTROLLER-1904"
+    ],
+    "runner_entry_cases_locked": [
+      "RW-SOURCE-CONTROLLER-1904"
     ],
     "new_formal_scoring_invocations": 0
   }

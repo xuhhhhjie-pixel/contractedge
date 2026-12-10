@@ -716,6 +716,13 @@
       "task_manifest_sha256": "758b9336dcfee8edc5c704da39c57f76d237fe42c6d57209a4f600300dcc6da7",
       "track": "R1"
     },
+    "RW-CAND-166": {
+      "release": "r1-v4.3",
+      "route": "r1-v4.3:helm-template-published-contract",
+      "source_sha256": "54f33cef31e0ce654f17d23de970e824351c02bd55043f9c1fb1652b93273f48",
+      "task_manifest_sha256": "bd9d9c4bacb78ddeddc9aaf56168ad121934144be3a27d84fbf90354d6b43274",
+      "track": "R1"
+    },
     "RW-CAND-171": {
       "release": "r1-v4.2",
       "route": "r1-v4.2:helm-template-published-contract",
@@ -1095,6 +1102,13 @@
       "source_sha256": "fdd56a867399eed3cf5a31ade3453b9c9c8690c35f866b5845ec7cf4b329c768",
       "task_manifest_sha256": "e862374f86f270b7cfdbe1bf451c6f55634f647b4c6831bf3477d4601072d932",
       "track": "R4"
+    },
+    "RW-SOURCE-CONTROLLER-1904": {
+      "release": "r2-v2.2",
+      "route": "generic:bridge:1",
+      "source_sha256": "5ba712973a002ce9c04089c4235ab968cd487bf30f9be088e8ee162885002922",
+      "task_manifest_sha256": "888f8678ee17a59db2073ae1f85aa6663d4c4cf61ead17722b2e3045f7554c07",
+      "track": "R2"
     },
     "RW-TEMPO-6435": {
       "release": "r5-v3.4-rebuilt-20261126",

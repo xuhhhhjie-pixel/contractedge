@@ -634,6 +634,25 @@
     ],
     "track": "R1"
   },
+  "RW-CAND-166": {
+    "adapter_native_case_id": "RW-CAND-166",
+    "broken_extracted": {
+      "bytes": 18946,
+      "inodes": 20
+    },
+    "images": [
+      "alpine/helm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 248,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path templates/*",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
   "RW-CAND-171": {
     "adapter_native_case_id": "RW-CAND-171",
     "broken_extracted": {
@@ -1062,6 +1081,27 @@
     "public_mount_archive_bytes": 45899840,
     "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
     "sample_rule": "first file matching patchable path pkg/**/*.go",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R2"
+  },
+  "RW-SOURCE-CONTROLLER-1904": {
+    "adapter_native_case_id": "RW-SOURCE-CONTROLLER-1904",
+    "broken_extracted": {
+      "bytes": 3032622,
+      "inodes": 508
+    },
+    "images": [
+      "golang:1.26.8-bookworm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 252799106,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "runner_entry": "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/runner-entry-v2.json",
+    "runner_pinned_files_in_lock": 44,
+    "sample_rule": "first file matching patchable path internal/helm/**/*.go",
     "status": "GENERATED",
     "tools_differ_from_r3_r5_locks": [
       "scorer/artifact_scoring.py"

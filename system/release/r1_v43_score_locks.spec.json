@@ -1,0 +1,13 @@
+{
+ "tracks": [
+  {
+   "track": "R1",
+   "package": "/home/zyw/r1-acceptance-20261121/revised-pkg-v43-frozen",
+   "release": "r1-v4.3",
+   "case_version": "R1-v4.3-frozen-20261210",
+   "cases": [
+    "RW-CAND-166"
+   ]
+  }
+ ]
+}
