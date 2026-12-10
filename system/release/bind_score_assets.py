@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 
 from contractedge.dataset.benchmark import confined, file_sha
+from contractedge.graph_repair.harness import native_score_result
 from contractedge.graph_repair.harness.ordinary_batch import verify_scoring_assets
 from assets import HERE, read
 from benchmark_index import SCORE_LOCK
@@ -28,6 +29,8 @@ def main():
     args=cli.parse_args()
     cfg=registered[args.case]
     lock=cfg['score_admin_lock']
+    if lock.get('result_contract',native_score_result.CONTRACT) not in native_score_result.SUPPORTED_CONTRACTS:
+        raise ValueError('The lock declares an unsupported score result contract')
     evaluation,tools,admin=(private(getattr(args,key)) for key in ('evaluation','tools','admin'))
     files={}
     paths={}
@@ -49,7 +52,8 @@ def main():
              'adapter_path':adapter,'broken':{'path':broken,'sha256':files[broken]},
              'runtime':{'non_root_uid_gid':[os.getuid(),os.getgid()],
                          **{k:lock[k] for k in ('source_mount_mode','runtime_resources')}},
-             'sample':lock['sample'],'argv_template':argv}
+             'sample':lock['sample'],'argv_template':argv,
+             **({'result_contract':lock['result_contract']} if 'result_contract' in lock else {})}
     if os.getuid()==0:
         raise ValueError('Use the unprivileged local rootless launcher account')
     verify_scoring_assets([{'score_assets':binding}])

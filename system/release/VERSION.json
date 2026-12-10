@@ -1,6 +1,6 @@
 {
   "adopted_system_commit": "d72a0d63465558a94fb9a79a11b0d011e1938e16",
-  "implementation_sha256": "bc726bf2a82b8ff522b491660a83d7ff66e87f458798bf2a9332a77866c9f90c",
+  "implementation_sha256": "6d582a19a84af25809a8c6bd06b06e3d39d7f635f88beaa0b29b22d979576ea3",
   "dataset_commit": "c23f3baab3e1e59371912b6f783ddbbc37e969e4",
   "m1_projection": "verified-coordinates-v1",
   "m3": "literal-c",
@@ -10,6 +10,7 @@
   "live_supervision": "process-receipts-v1",
   "fusion_m2_prompt": "preserved-v1",
   "score_handoff": "canonical-approval-v1",
+  "score_result_contract": "native-case-score-v2-opt-in-by-lock",
   "public_bridge_pair": "registered-public-bridge-v1 / opt-in for R3-KUSTOMIZE-6237",
   "public_bridge_basis_binding": "verified-public-ranges-v1 / explicit frozen 6237 treatment opt-in",
   "supplementary_public_index": "main140-public-release-index-v1",
@@ -21,5 +22,6 @@
   "public_execution_feedback": "public-execution-receipt-v1",
   "post_edit_public_validation": "post-edit-public-validation-v1 / default off; explicit frozen one-shot opt-in",
   "public_dependency_locator": "public-dependency-locator-v1 / default off; explicit frozen published-bridge opt-in",
-  "kubebuilder_public_product": "kubebuilder-helm-product-v1 / default off; explicit Kubebuilder 5708 opt-in; 26-call ordered follow-up available"
+  "kubebuilder_public_product": "kubebuilder-helm-product-v1 / default off; explicit Kubebuilder 5708 opt-in; 26-call ordered follow-up available",
+  "m2_read_presentation": "m2-read-page-4000-v1 / explicit Kubebuilder research comparison; default off"
 }

@@ -122,7 +122,8 @@ def register_score(score_freeze, sidecar, *, prepared_sha, batch_freeze, slot, c
             and plan['reference_live_run'] == live.name and plan['run_id'] == output.name
             and plan['output'] == str(output) and plan['status'] == 'PREPARED_NOT_AUTHORIZED'
             and plan['patch_sha256'] == patch_sha and plan['patch'] == {'path': str(patch), 'sha256': patch_sha}
-            and plan['adapter_sha256'] == case['score_assets']['adapter_sha256'],
+            and plan['adapter_sha256'] == case['score_assets']['adapter_sha256']
+            and plan.get('result_contract') == case['score_assets'].get('result_contract'),
             'Score registration does not bind the sealed slot')
     require(isinstance(source, str) and bool(source.strip()), 'Approval source is required')
     require(not sidecar.exists() and not sidecar.is_symlink(), 'Existing authorization sidecar')

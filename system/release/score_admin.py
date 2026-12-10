@@ -47,7 +47,8 @@ def main():
     manifest=read(manifest_path)
     binding=read(Path(case['score_binding']))
     if (binding['case_id']!=cid or binding['broken']['sha256']!=case['case_binding']['source_sha256']
-            or binding['adapter_sha256']!=case['score_assets']['adapter_sha256']):
+            or binding['adapter_sha256']!=case['score_assets']['adapter_sha256']
+            or binding.get('result_contract')!=case['score_assets'].get('result_contract')):
         raise ValueError('Score binding belongs to a different case, source or release')
     ordinary_batch.verify_scoring_assets([case])
     if args.describe:
@@ -117,7 +118,9 @@ def main():
         files[str(live/name)] = file_sha(live/name)
     for name in ('supervisor-started.json','controller-started.json','controller-exit.json'):
         files[str(supervision/name)] = file_sha(supervision/name)
-    for path in (batch/'freeze.json',manifest_path,Path(case['score_binding']),
+    native_module = (HERE.parents[0]/'src/contractedge/graph_repair/harness/native_score_result.py',) \
+        if 'result_contract' in binding else ()
+    for path in (*native_module,batch/'freeze.json',manifest_path,Path(case['score_binding']),
                  HERE/'score_permission_probe.py',HERE/'score_permission_tools.py',
                  SCRIPTS/'supplemental_score_launch.py',SCRIPTS/'supplemental_score_preflight.py',
                  SCRIPTS/'supplemental_baseline.py'):
@@ -141,7 +144,8 @@ def main():
         'permission_probe':str(HERE/'score_permission_probe.py'),
         'permission_tools':str(HERE/'score_permission_tools.py'),
         'free_space_minimum_by_path':{v['path']:floors[v['device']]['bytes'] for v in topology.values()
-                                     if v['device'] in floors},'single_use':True}
+                                     if v['device'] in floors},'single_use':True,
+        **({'result_contract':binding['result_contract']} if 'result_contract' in binding else {})}
     if args.qualification:
         plan['qualification_only'] = True
     if not delivery['paths']:

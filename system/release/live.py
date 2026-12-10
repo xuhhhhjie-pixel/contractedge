@@ -314,7 +314,8 @@ def score_binding(admin, cid, config):
     binding = read(binding_path)
     if (binding['case_id']!=cid or binding['release']!=config['score_published_release']
             or any(binding[k]!=value for k,value in config['score_identity'].items())
-            or binding['images']!=config['score_images']):
+            or binding['images']!=config['score_images']
+            or binding.get('result_contract')!=config['score_admin_lock'].get('result_contract')):
         raise ValueError('Admin binding does not match the release case')
     files = binding['files']
     for required in config['score_admin_lock']['evaluation'],config['score_admin_lock']['tools']:
@@ -325,7 +326,10 @@ def score_binding(admin, cid, config):
     if any(not Path(p).is_absolute() or file_sha(Path(p)) != digest for p,digest in files.items()):
         raise ValueError('Restricted admin file hash differs')
     for name,digest in config['score_public_identity'].items():
-        if not any(Path(path).name==name and expected==digest for path,expected in files.items()):
+        # The frozen evaluation may store the Broken archive under another file name; its digest is the identity.
+        declared_broken = (name=='broken-source.tar.gz' and binding['broken']['sha256']==digest
+                           and files.get(binding['broken']['path'])==digest)
+        if not declared_broken and not any(Path(path).name==name and expected==digest for path,expected in files.items()):
             raise ValueError(f'Missing pinned admin file: {name}')
     argv = binding['argv_template']
     if (len(argv)!=10 or argv[2:7:2]!=['--evaluation-root','--case-id','--patch']
@@ -479,7 +483,9 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
             write(batch/f'{tag}.quote.json',quote)
             slot = {'id':cid,'live_out':str(batch/f'live-{run_label}'),'score_out':str(batch/f'score-{run_label}'),
                     'arm':arm,'profile':str(profile_path),'score_binding':str(admin_path),
-                    'score_assets':{k:scoring[k] for k in ('files','images','adapter_sha256')},
+                    'score_assets':{**{k:scoring[k] for k in ('files','images','adapter_sha256')},
+                                    **({'result_contract':scoring['result_contract']}
+                                       if 'result_contract' in scoring else {})},
                     'case_binding':p['case'],'shared_public':route,'phases':phases}
             if bridge_pair:
                 slot['bridge_pair'] = bridge_checks.arm_identity(arm, bridge_basis_policy)
