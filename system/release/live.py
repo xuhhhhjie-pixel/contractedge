@@ -309,7 +309,10 @@ def score_binding(admin, cid, config):
     if any(not Path(p).is_absolute() or file_sha(Path(p)) != digest for p,digest in files.items()):
         raise ValueError('Restricted admin file hash differs')
     for name,digest in config['score_public_identity'].items():
-        if not any(Path(path).name==name and expected==digest for path,expected in files.items()):
+        # The frozen evaluation may store the Broken archive under another file name; its digest is the identity.
+        declared_broken = (name=='broken-source.tar.gz' and binding['broken']['sha256']==digest
+                           and files.get(binding['broken']['path'])==digest)
+        if not declared_broken and not any(Path(path).name==name and expected==digest for path,expected in files.items()):
             raise ValueError(f'Missing pinned admin file: {name}')
     argv = binding['argv_template']
     if (len(argv)!=10 or argv[2:7:2]!=['--evaluation-root','--case-id','--patch']
