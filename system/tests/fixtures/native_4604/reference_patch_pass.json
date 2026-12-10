@@ -1,0 +1,22 @@
+{
+  "outcome": "PASS",
+  "passed": true,
+  "submitted_patch_sha256": "47a558c94ba144da8425575fdc5573c09b7732c9b64158c1ccd20b56f7870063",
+  "compiled": true,
+  "observer_executed": true,
+  "binary_sha256": "0c5f4872fb7f0137f0010468e0a0a12ee8b2b87f6d79a2891a368d92761668e1",
+  "semantic_score_sha256": "e2c14f12d45e3d3559fdaf09b512b64b335b891e3cea36bb49551ef8770cbb1d",
+  "job_input_hashes_sha256": "c27b2d1f592f08f51a6cb7f03eb684828089f7c37f1126fdf85600a74999246c",
+  "case_id": "RW-ARGO-ROLLOUTS-4604",
+  "patch_sha256": "47a558c94ba144da8425575fdc5573c09b7732c9b64158c1ccd20b56f7870063",
+  "status": "PASS",
+  "native_outcome": "PASS",
+  "schema_version": "contractedge.case_score.v2",
+  "native_score_sha256": "e9ae07b61e484852a49e8532ee08a7be64f9291545b80f5b9e23f9e97c48fd3d",
+  "protocol_binding": {
+    "wrapper_sha256": "92f7661501f3304462b546cdb1893c0df4367faa2ebb5ee80682a335bcb43491",
+    "adapter_sha256": "2bd7de0b8c4677e1ca82aad24af76d6da2e9752fdeb8ce37dbe52076e598c145",
+    "native_verdict_unchanged": true,
+    "environment_failures_not_semantic_failures": true
+  }
+}

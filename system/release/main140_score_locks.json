@@ -4611,6 +4611,122 @@
     },
     "score_published_release": "r2-v2.1"
   },
+  "RW-ARGO-ROLLOUTS-4604": {
+    "case_version": "R2-v2-frozen-20261126",
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 5368709120,
+          "inodes": 120000
+        },
+        "post_score_retained": {
+          "bytes": 1610612736,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 4294967296,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      },
+      "RESEARCH": {
+        "live_required_free": {
+          "bytes": 6442450944,
+          "inodes": 120000
+        },
+        "post_score_retained": {
+          "bytes": 1610612736,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 4294967296,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "score_case.py",
+      "evaluation": {
+        "candidate_intake/RW-ARGO-ROLLOUTS-4604/scorer-v2/adapter.json": "2bd7de0b8c4677e1ca82aad24af76d6da2e9752fdeb8ce37dbe52076e598c145",
+        "candidate_intake/RW-ARGO-ROLLOUTS-4604/scorer-v2/assets/broken-file-manifest.json": "52a44f0192e377d7da981fde2ceca743cc3d4c37b3d0a01dcdf69cd0ce61a845",
+        "candidate_intake/RW-ARGO-ROLLOUTS-4604/scorer-v2/assets/broken-source.tar.gz": "7a92a4650a7c1dfcbbca51cd0b9c2153757a503b0de141b0c7b6747cbbf552c9",
+        "candidate_intake/RW-ARGO-ROLLOUTS-4604/scorer-v2/assets/gomod-source-only.tar.gz": "90a4ebc101ae4efc1888ef07882bcec748f01889a50fd2e385ea593402968a3e",
+        "candidate_intake/RW-ARGO-ROLLOUTS-4604/scorer-v2/assets/module-audit.json": "6f28319def6ae0dfc348720b9ef29406c4b87c3d24327b5d0ee2f3b71e6ec966",
+        "candidate_intake/RW-ARGO-ROLLOUTS-4604/scorer-v2/assets/module-info.json": "c8259d051b192ed1fdb1b816039c2b44cd6580913338a62c48f16efb58feaad1",
+        "candidate_intake/RW-ARGO-ROLLOUTS-4604/scorer-v2/assets/native-input-manifest.json": "bafa6f2069296f1cf981538593ae2450878e6382b0559ce9137ba18c6ed328f6",
+        "candidate_intake/RW-ARGO-ROLLOUTS-4604/scorer-v2/check_candidate.py": "dee7c57fd51a7b496dc143d913567b19be83d346d24a02cdda6d221dea5811e6",
+        "candidate_intake/RW-ARGO-ROLLOUTS-4604/scorer-v2/native-input/absent-saturated.json": "14f78438e188d03de21a6d5e7af2ad2eeefb65e5cfbc459e71cac1e198d438c5",
+        "candidate_intake/RW-ARGO-ROLLOUTS-4604/scorer-v2/native-input/absent-unsaturated.json": "865c21f5057ca726723c6dba45daf2db11cb6acd00cc6ef052946baf16cbcaa8",
+        "candidate_intake/RW-ARGO-ROLLOUTS-4604/scorer-v2/native-input/running-saturated.json": "6269d54d856dd81eec7c5ffbdc9fde26fe4310ffe1ee1c4089e3e7467cace40f",
+        "candidate_intake/RW-ARGO-ROLLOUTS-4604/scorer-v2/native-input/running-unsaturated-preview-count.json": "146a386796afb681d728451b2a947de2d5f0c33a30ce8bee2a05294ca3a1816b",
+        "candidate_intake/RW-ARGO-ROLLOUTS-4604/scorer-v2/native-input/running-unsaturated.json": "0f13c6002bedbb6bf21503e15cafc98c5d963a2de42bf8012484ad90d533ab4d",
+        "candidate_intake/RW-ARGO-ROLLOUTS-4604/scorer-v2/native-input/successful-saturated.json": "a954758b5aad58eab6bfc58bcf1692fd9045717ebcc9ba355305c088245b6e07",
+        "candidate_intake/RW-ARGO-ROLLOUTS-4604/scorer-v2/private-oracle/score_raw.py": "b38ee5d41883989a161761180b94a1abb11ad3d965f039e52d17cf5edc8dc420",
+        "candidate_intake/RW-ARGO-ROLLOUTS-4604/scorer-v2/public-observer/contractedge_observer_test.go": "f8459065480417426e0a3d7fc950674b7a690d7b8b8b929ef381acd2ec0368ef",
+        "candidate_intake/RW-ARGO-ROLLOUTS-4604/scorer-v2/route_binder_v3.py": "92f7661501f3304462b546cdb1893c0df4367faa2ebb5ee80682a335bcb43491",
+        "candidate_intake/RW-ARGO-ROLLOUTS-4604/scorer-v2/runner-entry-v4.json": "089c26926f6fe9b9eb8792d97a33fec57b5f802978a4a7a07dff4f82c7bb7ce0",
+        "candidate_intake/RW-ARGO-ROLLOUTS-4604/scorer-v2/runner.py": "4f69266bc4c134589702405640573e7f5ba176dd13d5af87e993aa8694a84107",
+        "candidate_intake/RW-ARGO-ROLLOUTS-4604/scorer-v2/vendor/scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "candidate_intake/RW-ARGO-ROLLOUTS-4604/scorer-v2/vendor/scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "candidate_intake/RW-ARGO-ROLLOUTS-4604/scorer-v2/vendor/scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48"
+      },
+      "result_contract": "contractedge.case_score.v2",
+      "runtime_resources": {
+        "cpus": 2,
+        "disk_floor_bytes": 4294967296,
+        "disk_preflight_bytes": 8589934592,
+        "heavy_go_concurrency": 1,
+        "memory_bytes": 6442450944,
+        "memory_floor_bytes": 21474836480,
+        "pids": 512,
+        "private_cache_tmpfs_free_floor_bytes": 3221225472
+      },
+      "sample": "analysis/analysis.go",
+      "source_mount_mode": "readonly",
+      "tools": {
+        "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
+        "score_case.py": "b3eee3feda444fad84a0ac8ccf46bcc0b6c42344c9d242992085523efa807264",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/artifact_adapter.py": "7fc39d98b0e1a6eef8c12bd8f5a93a8a0b05c4984558b64604636b3a7f0334a9",
+        "scorer/artifact_cli.py": "90cd32c695289c3b70f552bc9f408d97279480dd0490fa01719f5ed124515130",
+        "scorer/artifact_scoring.py": "1bf4d0b5c3d20d32f32aca94fbab804aa65e3a779d6a61a602e45da579f8ee34",
+        "scorer/cli.py": "5838f51c43da71f32b9b57636ca850bb02112aa7659f76a814d8c4286c1d0529",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48",
+        "scorer/scoring.py": "78c73083ab54a17fe78334e097cc19b583d5974f2dc7575eee907a3cf9fd60a2"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "2bd7de0b8c4677e1ca82aad24af76d6da2e9752fdeb8ce37dbe52076e598c145",
+      "baseline_tree": "c0acb144ece31c90a9b641efd5fb527ec9d3cfcf",
+      "broken_source_sha256_with_permissions": "a957d5b53112960060c183bfbd94886f9a958b5644389e086d1fc87640f485b5"
+    },
+    "score_images": {
+      "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d"
+    },
+    "score_public_identity": {
+      "adapter.json": "2bd7de0b8c4677e1ca82aad24af76d6da2e9752fdeb8ce37dbe52076e598c145",
+      "broken-source.tar.gz": "7a92a4650a7c1dfcbbca51cd0b9c2153757a503b0de141b0c7b6747cbbf552c9"
+    },
+    "score_published_release": "r2-v2"
+  },
   "RW-CAND-067": {
     "case_version": "R1-v4.2-frozen-20261125",
     "resource_floors": {

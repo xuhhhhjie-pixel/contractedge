@@ -7,7 +7,11 @@ prepare_case.py --git (git init / add --all / write-tree) for baseline_tree.
 usage: python3 gen_locks.py --spec spec.json --existing main140_score_locks.json --out OUT_DIR
 spec: {"tracks": [{"track": "R1", "package": "...", "release": "r1-v4.2",
                     "case_version": "...", "cases": [...],
-                    "runner_cases": [...]}, ...]}   # runner_cases is optional: runner-entry cases to lock
+                    "runner_cases": [...],
+                    "native_result_cases": {"CASE": "contractedge.case_score.v2"}}, ...]}
+# runner_cases is optional: runner-entry cases to lock.
+# native_result_cases is optional and only for runner_cases whose runner writes a native result record
+# instead of the status/reason_code/adapter_sha256 contract; the lock then carries result_contract.
 """
 import argparse
 import collections
@@ -20,6 +24,22 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import importlib.util
+
+SYSTEM = Path(__file__).resolve().parents[1]
+
+
+def _load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+# Same source files the launcher and the permission probe use for the opt-in native result contract.
+score_permission_tools = _load('score_permission_tools', SYSTEM / 'release/score_permission_tools.py')
+native_score_result = _load('native_score_result',
+                            SYSTEM / 'src/contractedge/graph_repair/harness/native_score_result.py')
 
 TOOL_FILES = ['case_runner.py', 'score_case.py'] + ['scorer/' + n for n in (
     '__init__.py', 'artifact_adapter.py', 'artifact_cli.py', 'artifact_scoring.py', 'cli.py',
@@ -114,7 +134,8 @@ def main():
                 try:
                     if case not in track.get('runner_cases', []):
                         raise ValueError('runner-entry case not opted in by the spec')
-                    artifact_adapter.load_artifact_adapter(eval_root / mrow['adapter'])
+                    if case not in track.get('native_result_cases', {}):
+                        artifact_adapter.load_artifact_adapter(eval_root / mrow['adapter'])
                 except Exception:  # noqa: BLE001  (not opted in, or not an artifact adapter v2/v3)
                     report[case] = {'track': track['track'], 'status': 'SKIPPED_RUNNER_ENTRY',
                                     'runner_entry': mrow['runner_entry'],
@@ -136,11 +157,20 @@ def main():
             adapter_name = adapter_rel.name
             if sha(eval_root / adapter_rel) != mrow['adapter_sha256']:
                 raise ValueError(f'{case}: adapter differs from evaluation manifest')
-            adapter = artifact_adapter.load_artifact_adapter(eval_root / adapter_rel)
+            contract = track.get('native_result_cases', {}).get(case)
+            if contract is None:
+                adapter = artifact_adapter.load_artifact_adapter(eval_root / adapter_rel)
+            else:
+                # Opt-in native result contract: the adapter is not an artifact adapter, so read the
+                # same view the permission probe uses, and record the contract in the lock.
+                if contract not in native_score_result.SUPPORTED_CONTRACTS:
+                    raise ValueError(f'{case}: unsupported result contract {contract}')
+                adapter = score_permission_tools.native_adapter(eval_root / adapter_rel)
             native = mrow.get('adapter_runtime_case_id', case)
             if adapter.case_id not in {case, native}:
                 raise ValueError(f'{case}: adapter case_id {adapter.case_id}')
-            rel = [adapter_name, adapter.broken_archive, adapter.evaluator_archive,
+            rel = [adapter_name, adapter.broken_archive,
+                   *([] if contract else [adapter.evaluator_archive]),
                    *[m['archive'] for m in adapter.public_mounts]]
             prefix = adapter_rel.parent.as_posix()
             evaluation = {f'{prefix}/{r}': sha(base / r) for r in rel}
@@ -159,15 +189,17 @@ def main():
                 src2 = executor.safe_extract_archive(broken, tmp / 'b', adapter.broken_sha256)
                 baseline_tree = git_tree(src2)
             mounts = sum((base / m['archive']).stat().st_size for m in adapter.public_mounts)
-            images = {adapter.image_digest: adapter.image_digest,
-                      adapter.evaluator_image_digest: adapter.evaluator_image_digest}
+            images = {adapter.image_digest: adapter.image_digest}
+            if contract is None:
+                images[adapter.evaluator_image_digest] = adapter.evaluator_image_digest
             rows[case] = {
                 'case_version': track['case_version'],
                 'resource_floors': default_floors,
                 'score_admin_lock': {
                     'entry': 'score_case.py', 'evaluation': evaluation,
                     'runtime_resources': dict(adapter.resources), 'sample': sample,
-                    'source_mount_mode': adapter.source_mount_mode, 'tools': tools},
+                    'source_mount_mode': adapter.source_mount_mode, 'tools': tools,
+                    **({'result_contract': contract} if contract else {})},
                 'score_identity': {'adapter_sha256': evaluation[f'{prefix}/{adapter_name}'],
                                    'baseline_tree': baseline_tree,
                                    'broken_source_sha256_with_permissions': physical},
@@ -181,7 +213,8 @@ def main():
                             'tools_differ_from_r3_r5_locks': sorted(k for k in tools if tools[k] != ref_tools.get(k)),
                             'resource_floors': 'DEFAULT_COPIED_UNREVIEWED',
                             'broken_extracted': size, 'public_mount_archive_bytes': mounts,
-                            'images': [adapter.image, adapter.evaluator_image],
+                            'images': [adapter.image] if contract else [adapter.image, adapter.evaluator_image],
+                            **({'result_contract': contract} if contract else {}),
                             **({'runner_entry': mrow['runner_entry'],
                                 'runner_pinned_files_in_lock': len(runner_deps)} if runner_deps else {})}
             print(case, baseline_tree[:12], physical[:12], sample, flush=True)

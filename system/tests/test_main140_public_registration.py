@@ -54,7 +54,7 @@ def test_case_without_score_lock_fails_before_preparation(tmp_path):
 
     batch = tmp_path / 'unbound'
     with pytest.raises(ValueError, match='scoring and phase-resource lock'):
-        live.prepare_batch(tmp_path, batch, ['RW-ARGO-ROLLOUTS-4604'], 1, tmp_path, 'pairs')
+        live.prepare_batch(tmp_path, batch, ['CRI-O-7954'], 1, tmp_path, 'pairs')
     assert not batch.exists()
 
 
