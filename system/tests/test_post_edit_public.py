@@ -2,6 +2,7 @@ import json
 from types import SimpleNamespace
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
+from pathlib import Path
 
 from contractedge.execution.frozen_scratch import InsufficientCapacity
 import pytest
@@ -368,6 +369,8 @@ def test_score_admin_reaches_sealed_delivery_checks_for_abstained_control(
     import sys
 
     from contractedge.dataset.benchmark import file_sha
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "release"))
     import score_admin
 
     factory, env, _, _ = controller
