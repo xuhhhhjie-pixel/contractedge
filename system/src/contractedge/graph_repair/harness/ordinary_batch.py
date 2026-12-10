@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 
 from contractedge.dataset.benchmark import confined, file_sha
-from contractedge.graph_repair.harness import bridge_checks, post_edit_public_pair
+from contractedge.graph_repair.harness import bridge_checks, native_score_result, post_edit_public_pair
 from contractedge.graph_repair.harness.common_paid import PUBLISHED_BUILD_M2_PAIR
 from contractedge.graph_repair.harness.live_score_resources import FIELDS, plan
 
@@ -141,6 +141,15 @@ def require_predecessor(case, batch_digest, *, bind_run=False, fusion=False):
         raw=read(raw_score)
         ledger=read(live/'money.json')['calls']
         expected=delivery['patch_sha256']
+        contract=case['score_assets'].get('result_contract')
+        if contract is not None:
+            # Opt-in native result contract: reason_code and adapter digest come from the fixed table
+            # and the bound adapter, never from the result. Other routes skip this block.
+            view=native_score_result.interpret(raw,contract=contract,case_id=case['id'],patch_sha256=expected,
+                                               adapter_sha256=case['score_assets']['adapter_sha256'])
+            if view['exit_code']!=scored['exit_code']:
+                raise ValueError('native score exit code differs from the recorded result')
+            raw={**raw,'reason_code':view['reason_code'],'adapter_sha256':view['adapter_sha256']}
         if bind_run:
             paid=read(live/'paid_claim.json')
             argv=invocation['argv']

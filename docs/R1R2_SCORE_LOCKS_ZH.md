@@ -72,7 +72,7 @@
 
 - 权限探针（`CURRENT_QUALIFICATION_PATCH_AND_READONLY_CONTAINER_PASSED`）需要在管理员主机上跑，本次没有跑，因此 R1/R2 没有标为 COMPLETE。
 - R2 有 16 案原本就有公开执行和资源关卡排队项，新增 8 案也还没有双组公开执行与重放，这些保持原状。
-- 3 个 runner 型案例的评分登记需要扩展评分交接合同，才能支持 `case_runner`。（后续进展：13937、17395 见下文“R2 runner 型案例增补”，4604 仍未登记。）
+- 3 个 runner 型案例的评分登记需要扩展评分交接合同，才能支持 `case_runner`。（后续进展：13937、17395 见下文“R2 runner 型案例增补”，4604 见“R2 原生结果合同与 4604 增补”。）
 
 ## R1 v4.3 增补（2026-12-10）
 
@@ -173,7 +173,38 @@ R2 冻结版升至 `R2-quality30-full-20261019-v2.2-frozen-20261210`（GitHub ma
 
 ### 未完成与限制
 
-- 4604 未登记（见上），R2 的“可直接评分”为 29/30。
+- 4604 在本节时点未登记（见上），R2 为 29/30；随后已由下一节补上。
 - 管理员权限探针没有跑，13937、17395 未标 COMPLETE；也没有在管理员主机的 rootless 启动器下演练 runner 型评分。
 - 评分启动器给评分进程的上限是 900 秒；17395 参考补丁评分在服务器上耗时 507 秒，管理员主机较慢时余量有限。
 - 两案没有双组真实公开执行及重放，`resource_floors` 沿用默认下限，没有逐案核定。
+
+## R2 原生结果合同与 4604 增补（2026-12-10）
+
+`RW-ARGO-ROLLOUTS-4604` 的冻结 runner 写原生结果记录（`contractedge.case_score.v2`），与评分启动器的 `(status, reason_code, adapter_sha256)` 合同不同，上一节因此没有登记。这次不改冻结包，而是给评分启动器加一条可选的读取路线，然后登记 4604 的锁，R2 的 30 案都有评分锁。
+
+| 项 | 增补前 | 增补后 |
+| --- | --- | --- |
+| 登记案例 | 150 | 150（不变） |
+| 评分锁 | 104 | 105（R1 30、R2 30，其余 45 行不变） |
+| 资格表 `PARTIAL` | 100 | 100（不变） |
+
+- **声明方式**：锁的 `score_admin_lock` 增加 `result_contract: "contractedge.case_score.v2"`，只有 4604 一行带它。选这个位置是因为锁已经承载评分入口、挂载模式、资源这类“怎么评分”的声明，并且会经 `bind_score_assets` 写入私有绑定、经 `score_admin` 写入评分冻结，逐层传到启动器；没有这个字段的锁行完全不受影响。已登记的 104 行与原文件逐字节相同（`git diff` 只有新增行）。
+- **映射表**：固定表见 [评分交接合同](SCORE_HANDOFF_ZH.md)。`PASS` 对 `(PASS, ALL_EXPECTED_CELLS_MATCH)` 退出码 0，`SEMANTIC_FAIL` 对 `(SEMANTIC_FAIL, REQUIRED_BEHAVIOR_FAILED)` 退出码 1，其余状态保留为非行为结果，由配对侧拒绝。适配器摘要取自锁，不取自结果；未知状态、字段缺失、摘要不符、状态与退出码不符都记为 `NOT_SCORED` / `INVALID_SCORE_RESULT`，不会判为通过。
+- **改动的消费方**：评分启动器（`supplemental_score_launch.py`）、`ordinary_batch.require_predecessor`、`run_pair` 与 `round_guard`（核对声明前后一致）、`live.py` 与 `score_admin.py`（传递并核对声明）、`bind_score_assets.py`（写入绑定）、`score_permission_tools.py`（权限探针的原生适配器视图）。共用读取逻辑在新增的 `native_score_result.py`。
+- **生成**：[r2_native_result_score_locks.spec.json](../system/release/r2_native_result_score_locks.spec.json) 经同一生成器的 `native_result_cases` 得到 4604 的锁行，`release` 为 `r2-v2`，`case_version` 为 `R2-v2-frozen-20261126`。用 v2 原包与 v2.2 包分别生成，两行逐字节相同，所以沿用 v2 版本号。锁里 `evaluation` 22 个文件（适配器、Broken 源码、模块包、原生输入、私有判据、runner 入口及其固定文件），`tools` 12 个，同其他 runner 型案例。
+- **评分侧**：受控评分交接包需补入 4604 的 22 个锁内文件和 `manifest.jsonl` 对应行（见新交接包）；工具不变。
+
+### 验证（2026-12-10，无模型请求，无正式评分）
+
+1. **绑定**：R2 的 30 案对 v2.2 冻结包 `bind_score_assets.main()` 全部绑定成功（30/30），R1 仍为 30/30。
+2. **baseline_tree**：用本分支 `public-tools/prepare_case.py --git` 准备 4604，`HEAD^{tree}` 为 `c0acb144ece31c90a9b641efd5fb527ec9d3cfcf`，与锁内值相同。
+3. **经新的启动器校验路径评分**：只用锁内文件加 `manifest.jsonl` 一行组成评估根，用包内原样的 `tools/score_case.py`，由启动器的 `invoke_scorer` 起评分进程并读取结果（docker 垫片去掉 `--cpus` 并映射镜像）。参考修复补丁得 `PASS` / `ALL_EXPECTED_CELLS_MATCH`，退出码 0；只加一行注释的补丁与空补丁都得 `SEMANTIC_FAIL` / `REQUIRED_BEHAVIOR_FAILED`，退出码 1，没有一个误判为通过。每次评分约 195 秒，在 900 秒上限内。这条路径不含权限探针容器、授权与认领文件、rootless 启动器。
+4. **权限探针视图**：用真实适配器经 `score_permission_tools.tools()` 取视图并构造候选容器参数，没有运行容器。
+5. **测试**：新增 `tests/test_native_score_result.py`，覆盖每个原生状态的映射、畸形或被篡改的结果被拒绝、经启动器与批次前序检查的完整路径（结果文件来自上面三次真实评分）、未声明合同的案例与原有路线不受影响。
+
+### 未完成与限制
+
+- 权限探针没有在管理员主机上完整运行，评分也没有走 rootless 启动器，4604 未标 COMPLETE。
+- `recovery_score.py` 没有扩展到原生结果合同，对 4604 会因结果不合法而拒绝。
+- 非行为状态（编译失败、补丁无效、预算超限、基础设施失败等）只有表和单元测试，没有真实评分样本；已有真实样本是通过、两个语义失败。
+- 4604 的 `resource_floors` 沿用默认下限，没有逐案核定。

@@ -297,7 +297,8 @@ def score_binding(admin, cid, config):
     binding = read(binding_path)
     if (binding['case_id']!=cid or binding['release']!=config['score_published_release']
             or any(binding[k]!=value for k,value in config['score_identity'].items())
-            or binding['images']!=config['score_images']):
+            or binding['images']!=config['score_images']
+            or binding.get('result_contract')!=config['score_admin_lock'].get('result_contract')):
         raise ValueError('Admin binding does not match the release case')
     files = binding['files']
     for required in config['score_admin_lock']['evaluation'],config['score_admin_lock']['tools']:
@@ -446,7 +447,9 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
             write(batch/f'{tag}.quote.json',quote)
             slot = {'id':cid,'live_out':str(batch/f'live-{run_label}'),'score_out':str(batch/f'score-{run_label}'),
                     'arm':arm,'profile':str(profile_path),'score_binding':str(admin_path),
-                    'score_assets':{k:scoring[k] for k in ('files','images','adapter_sha256')},
+                    'score_assets':{**{k:scoring[k] for k in ('files','images','adapter_sha256')},
+                                    **({'result_contract':scoring['result_contract']}
+                                       if 'result_contract' in scoring else {})},
                     'case_binding':p['case'],'shared_public':route,'phases':phases}
             if bridge_pair:
                 slot['bridge_pair'] = bridge_checks.arm_identity(arm, bridge_basis_policy)

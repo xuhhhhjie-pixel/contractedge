@@ -247,14 +247,25 @@ def invoke_scorer(freeze, output):
         try:
             raw_bytes = artifact.read_bytes()
             raw = json.loads(raw_bytes)
-            if (raw['patch_sha256'] != freeze['patch_sha256'] or raw['case_id'] != freeze['case_id']
-                    or ('adapter_sha256' in freeze and raw['adapter_sha256'] != freeze['adapter_sha256'])):
-                raise ValueError('Scorer result does not match this submission')
-            status, reason = raw['status'], raw['reason_code']
+            if freeze.get('result_contract') is not None:
+                # Opt-in route: the lock declared a native result contract. The fixed table, not the
+                # result, supplies reason_code and the adapter digest; any mismatch is rejected.
+                from contractedge.graph_repair.harness import native_score_result
+                view = native_score_result.interpret(
+                    raw, contract=freeze['result_contract'], case_id=freeze['case_id'],
+                    patch_sha256=freeze['patch_sha256'], adapter_sha256=freeze['adapter_sha256'])
+                if view['exit_code'] != exit_code:
+                    raise ValueError('Native scorer result does not agree with its exit code')
+                status, reason = view['status'], view['reason_code']
+            else:
+                if (raw['patch_sha256'] != freeze['patch_sha256'] or raw['case_id'] != freeze['case_id']
+                        or ('adapter_sha256' in freeze and raw['adapter_sha256'] != freeze['adapter_sha256'])):
+                    raise ValueError('Scorer result does not match this submission')
+                status, reason = raw['status'], raw['reason_code']
             if status in ('PASS', 'SEMANTIC_FAIL') and PAIR_EXITS.get((status, reason)) != exit_code:
                 raise ValueError('Scorer result does not agree with its exit code')
             record.update(status=status, reason=reason, score_sha256=sha256(raw_bytes).hexdigest())
-        except (OSError, ValueError, KeyError, TypeError):
+        except (OSError, ValueError, KeyError, TypeError, ImportError):
             record.update(reason='INVALID_SCORE_RESULT')
     write_once(output / 'RESULT.json', record)
     if record['status'] == 'NOT_SCORED':

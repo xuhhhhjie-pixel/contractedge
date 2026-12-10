@@ -1,0 +1,19 @@
+{
+ "tracks": [
+  {
+   "track": "R2",
+   "package": "/home/zyw/r2-acceptance-20261124/pkg-v2.2-frozen",
+   "release": "r2-v2",
+   "case_version": "R2-v2-frozen-20261126",
+   "cases": [
+    "RW-ARGO-ROLLOUTS-4604"
+   ],
+   "runner_cases": [
+    "RW-ARGO-ROLLOUTS-4604"
+   ],
+   "native_result_cases": {
+    "RW-ARGO-ROLLOUTS-4604": "contractedge.case_score.v2"
+   }
+  }
+ ]
+}

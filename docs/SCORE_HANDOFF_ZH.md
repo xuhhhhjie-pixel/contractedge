@@ -75,3 +75,25 @@ systemd-run --user --unit="contractedge-next-pair-01" --working-directory="$PWD"
 ```
 
 每组使用真实前序、独立预算和现场预检。运行 stdout/stderr 和阶段退出记录位于 `logs/`。用 `journalctl --user -u contractedge-next-pair-01` 查看服务记录。不能把本机合成验收作为正式批次的前序收据。
+
+## 原生评分结果合同（可选）
+
+评分启动器、`ordinary_batch`、`run_pair` 与 `round_guard` 默认只认 `(status, reason_code)` 对 `(PASS, ALL_EXPECTED_CELLS_MATCH)`（退出码 0）与 `(SEMANTIC_FAIL, REQUIRED_BEHAVIOR_FAILED)`（退出码 1），并要求结果带 `adapter_sha256`。部分案例的冻结 runner 写的是另一种记录（`schema_version` 为 `contractedge.case_score.v2`，字段 `status`、`native_outcome`、`protocol_binding.adapter_sha256`，没有 `reason_code` 与顶层 `adapter_sha256`）。这类案例要在评分锁的 `score_admin_lock` 里显式写 `"result_contract": "contractedge.case_score.v2"`，启动器才按下表读取；锁里没有这个字段的案例走原有路径，行为不变。目前只有 `RW-ARGO-ROLLOUTS-4604` 声明它。
+
+声明沿着锁、`bind_score_assets` 登记的私有绑定、案例的 `score_assets`、评分冻结（`score_admin.py` 的 `result_contract`）一路传下去，`live.py`、`score_admin.py`、`run_pair.py`、`round_guard.py` 各自核对前后两端一致，任何一处不一致都拒绝。
+
+读取只用固定表，不信任结果里自带的 `reason_code` 与 `adapter_sha256`：适配器摘要取自锁与绑定，结果里的 `protocol_binding.adapter_sha256` 必须与之相等。
+
+| 结果 `status` | 允许的 `native_outcome` | 映射后的 `reason_code` | 评分进程退出码 | 说明 |
+| --- | --- | --- | --- | --- |
+| `PASS` | `PASS` | `ALL_EXPECTED_CELLS_MATCH` | 0 | 需 `passed` 为真 |
+| `SEMANTIC_FAIL` | `SEMANTIC_FAIL` | `REQUIRED_BEHAVIOR_FAILED` | 1 | 行为失败，进入配对 |
+| `INVALID_PATCH` | `INVALID_PATCH` | `NATIVE_INVALID_PATCH` | 1 | 非行为结果，配对拒绝 |
+| `BUILD_FAIL` | `BUILD_FAIL` | `NATIVE_BUILD_FAIL` | 1 | 非行为结果，配对拒绝 |
+| `BUDGET_EXCEEDED` | `BUILD_FAIL`、`OBSERVER_FAIL` | `NATIVE_BUDGET_EXCEEDED` | 1 | 非行为结果，配对拒绝 |
+| `INVALID_OBSERVATION` | `OBSERVER_FAIL` | `NATIVE_INVALID_OBSERVATION` | 2 | 非行为结果，配对拒绝 |
+| `INFRA_ERROR` | `EXECUTION_ERROR`、`BUILD_FAIL`、`OBSERVER_FAIL` | `NATIVE_INFRA_ERROR` | 2 | 基础设施失败，配对拒绝 |
+
+只有前两行进入 `PAIR_EXITS`。其余状态与 `case_runner` 的退出码一致，并落为 `RESULT.json` 里的非行为状态，`run_pair`、`round_guard` 与 `ordinary_batch` 照旧拒绝。下列情况一律不得判为通过，启动器记为 `NOT_SCORED` / `INVALID_SCORE_RESULT`，配对侧报错：结果不是对象、`schema_version` 不对、案例或补丁摘要不符（`patch_sha256` 与 `submitted_patch_sha256` 都要等于冻结补丁）、`status` 不在表内、`native_outcome` 与状态不匹配、`protocol_binding.adapter_sha256` 与绑定的适配器不同、`passed` 与状态矛盾、结果自带的 `reason_code` 或 `adapter_sha256` 与表值冲突、结果对应的退出码与评分进程的实际退出码不同。
+
+管理员权限探针对这类案例用原生适配器视图（`score_permission_tools.native_adapter`）：只取候选容器镜像、资源上限、可改与禁改路径、Broken 摘要与挂载模式，不执行适配器内容，无公开依赖挂载。评分冻结另外钉住 `native_score_result.py`。恢复评分（`recovery_score.py`）没有扩展到这条路线，对声明了该合同的案例会因结果不合法而拒绝。

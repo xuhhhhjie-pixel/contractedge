@@ -1369,10 +1369,10 @@
         "LOCAL_QUALIFICATION_ATTEMPT_FAILED_WITH_RECEIPT",
         "SITE_RESOURCE_GATE_IN_PUBLISHED_ROUTE_QUEUE",
         "CURRENT_BOTH_ARM_PUBLIC_EXECUTION_AND_REPLAY_PENDING",
-        "NATIVE_ADMIN_SCORE_ADAPTER_OR_PERMISSION_QUALIFICATION_REQUIRED"
+        "ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING"
       ],
       "score_status": {
-        "asset_registration": "ADMIN_CONTRACT_NEEDS_EXISTING_NATIVE_ADAPTER_BINDING",
+        "asset_registration": "TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED",
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
@@ -3247,9 +3247,16 @@
       "RW-CLUSTER-API-13937",
       "RW-KYVERNO-17395"
     ],
-    "not_locked_runner_entry_cases": [
+    "not_locked_runner_entry_cases": [],
+    "new_formal_scoring_invocations": 0
+  },
+  "r2_native_result_score_registration": {
+    "source": "frozen R2 v2.2 package; see docs/R1R2_SCORE_LOCKS_ZH.md and docs/SCORE_HANDOFF_ZH.md",
+    "score_lock_rows_added": [
       "RW-ARGO-ROLLOUTS-4604"
     ],
+    "result_contract": "contractedge.case_score.v2",
+    "runner_entry_cases_not_locked": [],
     "new_formal_scoring_invocations": 0
   }
 }

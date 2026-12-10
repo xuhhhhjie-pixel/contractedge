@@ -116,6 +116,7 @@ def check_completed(batch, unit, qualification=False, *, round_digest=None):
         if (score_plan['reference_live_run'] != item['live_id'] or
                 score_plan['run_id'] != item['score_id'] or score_plan['slot'] != slot or score_plan['output'] != str(score) or
                 score_plan.get('qualification_only', False) != qualification or
+                score_plan.get('result_contract') != row['score_assets'].get('result_contract') or
                 score_plan['patch_sha256'] != delivery['patch_sha256'] or
                 score_plan['live_freeze_sha256'] != unit['freeze_sha256'] or
                 ordinary_batch.read(score/'CLAIM.json') != score_claim or
