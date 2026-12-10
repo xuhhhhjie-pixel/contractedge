@@ -72,7 +72,7 @@
 
 - 权限探针（`CURRENT_QUALIFICATION_PATCH_AND_READONLY_CONTAINER_PASSED`）需要在管理员主机上跑，本次没有跑，因此 R1/R2 没有标为 COMPLETE。
 - R2 有 16 案原本就有公开执行和资源关卡排队项，新增 8 案也还没有双组公开执行与重放，这些保持原状。
-- 3 个 runner 型案例的评分登记需要扩展评分交接合同，才能支持 `case_runner`。
+- 3 个 runner 型案例的评分登记需要扩展评分交接合同，才能支持 `case_runner`。（后续进展：13937、17395 见下文“R2 runner 型案例增补”，4604 仍未登记。）
 
 ## R1 v4.3 增补（2026-12-10）
 
@@ -124,7 +124,7 @@ R2 冻结版升至 `R2-quality30-full-20261019-v2.2-frozen-20261210`（GitHub ma
 | 评分锁 | 101 | 102（R1 30、R2 27，其余 45 行不变） |
 | 资格表 `PARTIAL` | 99 | 100（1904 待双组公开执行及重放、管理员权限探针） |
 
-- **其余 29 案不改动。** 用 v2.2 冻结包重新生成，已登记的 26 行与已登记内容逐字节相同，`release`（`r2-v2`、`r2-v2.1`）和 `case_version` 保持原样，口径同 R1。另外 3 个 runner 型案例（`RW-ARGO-ROLLOUTS-4604`、`RW-CLUSTER-API-13937`、`RW-KYVERNO-17395`）仍未登记，状态不变。
+- **其余 29 案不改动。** 用 v2.2 冻结包重新生成，已登记的 26 行与已登记内容逐字节相同，`release`（`r2-v2`、`r2-v2.1`）和 `case_version` 保持原样，口径同 R1。另外 3 个 runner 型案例（`RW-ARGO-ROLLOUTS-4604`、`RW-CLUSTER-API-13937`、`RW-KYVERNO-17395`）在本次增补时仍未登记；其中 13937、17395 随后已登记，见“R2 runner 型案例增补”。
 - **1904 登记了锁行**：`release` 为 `r2-v2.2`，`case_version` 为 `R2-v2.2-frozen-20261210`，案例登记路线为 `generic:bridge:1`（公开任务与数据集提交 `c23f3ba` 中的身份相同，不需要 overlay）。公开任务目录（含约 250 MB 的 Go 模块包）来自完整包的 `public/` 树，不进入本仓库，装配方式同其他 R2 案例。
 - **为什么 1904 可以登记。** 1904 的评估清单带 `runner_entry`，评分由 `score_case.py` 转给 `case_runner`，但它与上一轮未登记的 4604 不同：
   1. 它的适配器是 `candidate_artifact_adapter.v3`，`score_permission_tools` 与权限探针用到的适配器加载可以通过，评分入口 `score_case.py` 与 `case_runner.py` 已在锁的 12 个工具文件里；
@@ -148,4 +148,32 @@ R2 冻结版升至 `R2-quality30-full-20261019-v2.2-frozen-20261210`（GitHub ma
 - runner 自己管理评分容器的生命周期，能否在管理员主机的 rootless 启动器下按预期运行，没有验证。
 - 1904 没有双组真实公开执行及重放，资格表保持 `PARTIAL`。
 - `resource_floors` 沿用默认下限，没有逐案核定；评分需要 2 个 CPU 与 6 GiB 内存。
-- 本次没有登记 `RW-CLUSTER-API-13937` 与 `RW-KYVERNO-17395`，虽然它们的适配器同为 v3、可加载；是否按同样方式登记留待另行决定。
+- 本次没有登记 `RW-CLUSTER-API-13937` 与 `RW-KYVERNO-17395`，虽然它们的适配器同为 v3、可加载；二者已在下文“R2 runner 型案例增补”中登记。
+
+## R2 runner 型案例增补（2026-12-10）
+
+在 R2 v2.2 的 1904 之后，把另外两个 runner 型案例 `RW-CLUSTER-API-13937`、`RW-KYVERNO-17395` 也登记了评分锁；`RW-ARGO-ROLLOUTS-4604` 没有登记，原因见下。
+
+| 项 | 增补前 | 增补后 |
+| --- | --- | --- |
+| 登记案例 | 150 | 150（不变） |
+| 评分锁 | 102 | 104（R1 30、R2 29，其余 45 行不变） |
+| 资格表 `PARTIAL` | 100 | 100（不变） |
+
+- **13937、17395 登记了锁行**：由 [r2_runner_score_locks.spec.json](../system/release/r2_runner_score_locks.spec.json) 经同一生成器的 `runner_cases` 生成，锁绑定 R2 v2.2 冻结包。`release` 为 `r2-v2`，`case_version` 为 `R2-v2-frozen-20261126`，与同一冻结包里其余 R2 行一致。这两案在 v2 冻结时评估侧就已定型，v2.1、v2.2 没有改动它们的评估侧：用 v2 原包与 v2.2 包分别生成，两行逐字节相同，所以沿用原版本号而不改成 v2.2。适配器同为 `candidate_artifact_adapter.v3`，可被权限探针加载；运行入口声明的固定文件全部写入锁的 `evaluation`。资格表中二者由“需要原生适配器或权限资格”改为“管理员权限探针与候选交接待办”，与其余已登记案例一致。
+- **4604 没有登记**：它走专用评分路线，原生评分器已用参考补丁实际跑通（PASS，196 秒），但结果文件格式与评分启动器的合同不同：结果为 `contractedge.case_score.v2`，只有 `status`、`native_outcome` 和 `protocol_binding.adapter_sha256`，没有启动器要求的 `reason_code` 与顶层 `adapter_sha256`，状态对也不在 `PAIR_EXITS` 内。要接入需要同时改动：评分启动器的结果校验与退出码映射、`round_guard`、`run_pair`、`ordinary_batch` 对结果字段的读取、交接合同文档与对应测试，以及权限探针对原生适配器的加载；这些文件是发布快照和 CI 绑定的核心代码，改动面超出登记范围，因此没有强行实现。冻结包里的 runner 不能改，在包内加规范化封装会改变评估侧身份。可选方案有两条：一是扩展上述四处消费者以识别 v2 结果合同；二是由数据集维护者在冻结包层面统一 4604 的结果格式。资格表与说明里 4604 标为“等待原生评分交接合同”，`NO_LOCK` 状态保持不变，不会被误认为可评分。
+- **评分侧**：受控评分交接包需补入 13937、17395 的锁内文件和 `manifest.jsonl` 对应行（见新交接包）。
+
+### 验证（2026-12-10，无模型请求，无正式评分）
+
+1. **入口走通**：R2 的 30 案逐案经 `stage_benchmark.stage` 装配，30 案加载；对 v2.2 冻结包 `bind_score_assets.main()` 绑定成功 29 案，4604 无锁（`NO_LOCK`）。绑定时只把 `verify_scoring_assets` 里的 `docker image inspect` 换成文件摘要核对。
+2. **baseline_tree**：用本分支 `public-tools/prepare_case.py --git` 准备 13937、17395，`HEAD^{tree}` 分别为 `952555c4…`、`2c81fc4c…`，与锁内值相同。
+3. **可评分**：只用各自锁内文件加 `manifest.jsonl` 一行组成评估根，用包内原样的 `tools/score_case.py` 对参考修复补丁各评分一次：13937 PASS（`ALL_EXPECTED_CELLS_MATCH`，退出码 0，120 秒），17395 PASS（同上，退出码 0，507 秒）。`adapter_sha256` 与适配器摘要一致。docker 垫片去掉 `--cpus` 并把私有镜像摘要映射到本地标签。
+4. **测试与摘要**：全量测试失败集合与未改动的 develop-system（`ecfe106`）比对；摘要清单已重算，`sha256sum --strict` 通过。测试断言只改了一处：无锁示例由 17395 改为 4604。
+
+### 未完成与限制
+
+- 4604 未登记（见上），R2 的“可直接评分”为 29/30。
+- 管理员权限探针没有跑，13937、17395 未标 COMPLETE；也没有在管理员主机的 rootless 启动器下演练 runner 型评分。
+- 评分启动器给评分进程的上限是 900 秒；17395 参考补丁评分在服务器上耗时 507 秒，管理员主机较慢时余量有限。
+- 两案没有双组真实公开执行及重放，`resource_floors` 沿用默认下限，没有逐案核定。

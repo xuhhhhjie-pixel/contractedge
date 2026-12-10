@@ -749,11 +749,24 @@
     "track": "R2"
   },
   "RW-CLUSTER-API-13937": {
-    "adapter": "R2/RW-CLUSTER-API-13937/artifact-v3-scoring/adapter.json",
-    "adapter_sha256": "7b4af986856e2a8c8e15dc5b294ba8ad37cbdf2d789bbe1b9807661f14d6953f",
+    "adapter_native_case_id": "RW-CLUSTER-API-13937",
+    "broken_extracted": {
+      "bytes": 34709205,
+      "inodes": 2875
+    },
+    "images": [
+      "golang:1.26.8-bookworm",
+      "python:3.11-slim-bookworm"
+    ],
+    "public_mount_archive_bytes": 66273235,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
     "runner_entry": "R2/RW-CLUSTER-API-13937/artifact-v3-scoring/runner-entry.standard-v4.json",
-    "runner_entry_sha256": "6d18cb4497887841cb9c278afd181320f484733aae35ac4605ebe2e617d7ce37",
-    "status": "SKIPPED_RUNNER_ENTRY",
+    "runner_pinned_files_in_lock": 31,
+    "sample_rule": "first file matching patchable path bootstrap/kubeadm/reconcilers/kubeadmconfig/*.go",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
     "track": "R2"
   },
   "RW-CROSSPLANE-7733": {
@@ -1042,11 +1055,24 @@
     "track": "R2"
   },
   "RW-KYVERNO-17395": {
-    "adapter": "R2/RW-KYVERNO-17395/artifact-v3-preparation-v1/adapter-v3-proposed-v2.json",
-    "adapter_sha256": "e923c88101e4457190786af64e87f24f1778ae835698bd32cb47f82a28d43047",
+    "adapter_native_case_id": "RW-KYVERNO-17395",
+    "broken_extracted": {
+      "bytes": 39957617,
+      "inodes": 11900
+    },
+    "images": [
+      "golang:1.26.8-bookworm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 306501229,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
     "runner_entry": "R2/RW-KYVERNO-17395/artifact-v3-preparation-v1/runner-entry-v1.json",
-    "runner_entry_sha256": "7e2baac1290cb70eeaa5dbade4e234a5754054c6b554a22042ce8221d9ebaec5",
-    "status": "SKIPPED_RUNNER_ENTRY",
+    "runner_pinned_files_in_lock": 46,
+    "sample_rule": "first file matching patchable path pkg/controllers/report/resource/*.go",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
     "track": "R2"
   },
   "RW-PROMETHEUS-OPERATOR-8727": {
