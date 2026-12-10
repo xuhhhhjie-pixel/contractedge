@@ -10,7 +10,7 @@ from contractedge.execution.literal import LiteralTarget, PlanRejected, apply_li
 from contractedge.experiments import m1, m3_literal_protocol
 from contractedge.graph_repair import behavior, behavior_feedback
 from contractedge.graph_repair.harness.common_checks import CandidateChecks, checked_asset, source_tree_sha
-from contractedge.graph_repair.harness import bridge_checks, public_basis_binding
+from contractedge.graph_repair.harness import bridge_checks, post_edit_public_pair, public_basis_binding
 from contractedge.graph_repair.harness.live_score_resources import plan
 from contractedge.graph_repair.state import append_jsonl, write_json
 from contractedge.source.snapshot import compute_snapshot
@@ -321,7 +321,8 @@ def validate_profile(profile):
                                   and profile['case']['id'] == bridge_checks.CASE
                                   and profile.get('shared_public', {}).get('kind') == 'published-bridge'
                                   and profile['budget']['calls'] == 24)
-    calls, cap = (24, '7.20') if paired or local_bridge_qualification else (12, '3.60')
+    calls = post_edit_public_pair.paired_call_limit(profile) if paired or local_bridge_qualification else 12
+    cap = '7.20' if paired or local_bridge_qualification else '3.60'
     if (profile['model'] != MODEL or profile['request_capacity'] != RESEARCH_CAPACITY
             or profile['budget'] != {'calls': calls, 'tokens': 1600000, 'wall_seconds': 3600, 'finalization_seconds': 180}
             or profile['pricing']['limit_cny'] != cap or not profile.get('m2', {}).get('m2_retrieval')

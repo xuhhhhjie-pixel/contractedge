@@ -16,6 +16,8 @@ LOCATOR_VERSION = 'public-dependency-locator-v1'
 LOCATOR_PAIR = 'post-edit-public-locator-pair-v1'
 PRODUCT_PAIR = 'kubebuilder-public-product-comparison-v1'
 RESEARCH_OPT_IN = 'post-edit-public-research-v1'
+DEFAULT_CALLS = 24
+PRODUCT_FOLLOWUP_CALLS = 26
 ARMS = frozenset({'CONTROL', 'TREATMENT'})
 CASE_ORDER = {
     'RW-PROMETHEUS-17807': ('CONTROL', 'TREATMENT'),
@@ -62,6 +64,27 @@ def policy_for(record):
             and route.get('kind') == 'published-build' and route.get('scenario') == kubebuilder_product.SCENARIO):
         return PRODUCT_PAIR
     return record.get(MARKER)
+
+
+def selection_call_limit(selection):
+    calls = selection.get('calls_per_arm', DEFAULT_CALLS)
+    if type(calls) is int and calls == DEFAULT_CALLS:
+        return calls
+    if (type(calls) is int and calls == PRODUCT_FOLLOWUP_CALLS
+            and selection.get('mode') == MODE
+            and selection.get(kubebuilder_product.OPTION) == kubebuilder_product.VERSION
+            and selection.get(LOCATOR_FIELD) is None and selection.get('delivery_policy') is None):
+        return calls
+    raise ValueError('The 26-call budget requires the ordered Kubebuilder product comparison')
+
+
+def paired_call_limit(profile):
+    calls = profile['budget']['calls']
+    if (type(calls) is int and calls == PRODUCT_FOLLOWUP_CALLS
+            and policy_for(profile) == PRODUCT_PAIR and profile.get('round_unit')
+            and profile['round_unit'].get('delivery_policy') is None):
+        return calls
+    return DEFAULT_CALLS
 
 
 def verify_profile(profile, arm, *, qualification=False, marker=None):
@@ -143,6 +166,14 @@ def verify_paid_freeze(profile, profile_path, out, freeze_path, authorization):
         ordered = [frozen['slots'][label]['slot'] for label in frozen['order']]
         if verify_slots(ordered) != policy:
             raise ValueError('Product check authorization lacks its frozen pair')
+        if profile.get('budget', {}).get('calls', DEFAULT_CALLS) != DEFAULT_CALLS:
+            selection = Path(frozen['round_unit']['root'])/'SELECTION.json'
+            expected = frozen['preregistration'].get(str(selection))
+            if (not expected or frozen['files'].get(str(selection)) != expected
+                    or file_sha(selection) != expected
+                    or selection_call_limit(json.loads(selection.read_bytes())) != profile['budget']['calls']
+                    or authorization['max_calls'] != profile['budget']['calls']):
+                raise ValueError('Product follow-up authorization differs from the frozen request limit')
     if (frozen['mode'] != ('pairs' if research_opt_in else MODE)
             or (not research_opt_in and frozen.get(MARKER) != policy)
             or frozen.get('qualification_only', False)

@@ -1,5 +1,6 @@
 import base64
 import json
+from itertools import repeat
 import time
 from types import SimpleNamespace
 
@@ -177,7 +178,7 @@ def test_control_and_treatment_bind_the_same_frozen_method(tmp_path):
 
 @pytest.fixture
 def published(tmp_path):
-    def make(arm, *, selected=False, result='EXECUTION_PASS'):
+    def make(arm, *, selected=False, result='EXECUTION_PASS', recheck_result=None):
         source = tmp_path/'source'
         source.mkdir()
         environment = tmp_path/'environment.json'
@@ -193,22 +194,24 @@ def published(tmp_path):
             })
         write(tmp_path/'identity.json', {'profile': profile})
 
+        outcomes = iter((result, recheck_result)) if recheck_result is not None else repeat(result)
+
         def observe(_, output):
+            status = next(outcomes)
             launcher_dir, raw_dir = output/'launcher', output/'raw'
             launcher_dir.mkdir(parents=True)
             raw_dir.mkdir()
             for name in ('stdout', 'stderr'):
                 (launcher_dir/f'tool.{name}').write_text('synthetic public process\n')
-            launcher = {'argv': ['fixture-public-launch'], 'returncode': int(result != 'EXECUTION_PASS'),
+            launcher = {'argv': ['fixture-public-launch'], 'returncode': int(status != 'EXECUTION_PASS'),
                         'timed_out': False, **{f'{name}_sha256': product.file_sha(launcher_dir/f'tool.{name}')
                                               for name in ('stdout', 'stderr')}}
             write(launcher_dir/'process-started.json', {'argv': launcher['argv'], 'process': {'pid': 42}})
             write(launcher_dir/'process-collected.json', {**launcher, 'signal': None, 'utc': '2026-12-10T00:00:00+00:00'})
-            status = result
             if selected:
                 stages = [frame('compile'), frame('driver'), frame('scaffold'), frame('false', out=DEPLOYMENT)]
                 stages.append(frame('true', out=DEPLOYMENT + '---\n' + POLICY)
-                              if result == 'EXECUTION_PASS' else frame('true', 1, err='render diagnostic'))
+                              if status == 'EXECUTION_PASS' else frame('true', 1, err='render diagnostic'))
                 artifact = product.evaluate('\n'.join(stages), raw_dir)
                 assert artifact['status'] == status
             raw = {'case_id': product.CASE, 'status': status, 'hidden_semantic_evaluation': 'NOT_RUN',
@@ -293,3 +296,108 @@ def test_product_score_gate_rejects_incomplete_or_wrong_observations(published, 
         write(actions, row)
     with pytest.raises((OSError, ValueError)):
         ordinary_batch.require_post_edit_closure(tmp_path, case)
+
+
+def test_followup_limit_is_exclusive_to_the_ordered_product_pair():
+    choice = {'mode': pair.MODE, product.OPTION: product.VERSION, 'calls_per_arm': 26}
+    assert pair.selection_call_limit({}) == 24
+    assert pair.selection_call_limit(choice) == 26
+    for invalid in ({**choice, 'mode': 'pairs'}, {**choice, product.OPTION: None},
+                    {**choice, 'calls_per_arm': 27}, {**choice, 'calls_per_arm': '26'},
+                    {**choice, 'delivery_policy': 'verified-local-delivery-isolation.v1'}):
+        with pytest.raises(ValueError, match='ordered Kubebuilder'):
+            pair.selection_call_limit(invalid)
+
+    from contractedge.graph_repair.harness import common_paid
+
+    for arm in ('CONTROL', 'TREATMENT'):
+        profile = make_profile(arm, 'a' * 64)
+        profile['fusion_pair'].update(manifest='resources.json', sha256='b' * 64,
+                                      implementation_sha256='c' * 64)
+        profile.update(model=common_paid.MODEL, request_capacity=common_paid.RESEARCH_CAPACITY,
+                       pricing={**common_paid.RATES, 'usage_kind': 'PROVIDER_REPORTED', 'limit_cny': '7.20'},
+                       budget={'calls': 26, 'tokens': 1_600_000, 'wall_seconds': 3600,
+                               'finalization_seconds': 180},
+                       round_unit={'root': '/frozen/round', 'number': 1})
+        common_paid.validate_profile(profile)
+        profile.pop('round_unit')
+        with pytest.raises(ValueError, match='exact independent budget'):
+            common_paid.validate_profile(profile)
+        profile['budget']['calls'] = 24
+        common_paid.validate_profile(profile)
+
+
+def test_followup_rechecks_changed_candidate_before_last_fixed_reply(published, tmp_path, monkeypatch):
+    from contractedge.graph_repair.harness.common_model import BudgetStop, LiveModel
+    from contractedge.graph_repair.harness import common_paid
+    from contractedge.model.provider import ModelResponse
+
+    case, fused, source = published('TREATMENT', selected=True, result='EXECUTION_FAILED',
+                                    recheck_result='EXECUTION_PASS')
+    core = {'model': common_paid.MODEL, 'pricing': {
+        **common_paid.RATES, 'limit_cny': '7.20', 'usage_kind': 'SYNTHETIC_LOCAL'},
+        'budget': {'calls': pair.PRODUCT_FOLLOWUP_CALLS, 'tokens': 1_600_000,
+                   'wall_seconds': 3600, 'finalization_seconds': 180},
+        'request_capacity': common_paid.RESEARCH_CAPACITY}
+    model = LiveModel(core, 'http://127.0.0.1:1/v1', tmp_path, time.monotonic() + 3420)
+    captured = []
+
+    def fixed(_request, prepared):
+        captured.append(json.loads(prepared.body))
+        return ModelResponse('fixed reply', {'usage': {'prompt_tokens': 8, 'completion_tokens': 2}})
+
+    monkeypatch.setattr(model.provider, 'complete_prepared_json', fixed)
+    messages = [{'role': 'user', 'content': 'Read the public case.'}]
+    model.query_stage(model.request_for(messages), 102400)  # M1 spends request 1.
+    for _ in range(21):
+        model.query(messages)
+    changed = source/'fixture.go'
+    changed.write_text('package fixture\n')
+    old, closed = fused.observe(21, time.monotonic()+90)
+    assert closed and json.loads(old)['public_build']['status'] == 'EXECUTION_FAILED'
+    messages.append({'role': 'user', 'content': old})
+    model.query(messages)  # 23
+    model.query(messages)  # 24
+    model.query(messages)  # 25, fixed follow-up reply
+    changed.write_text('package fixture\n// bounded fixture modification\n')
+    new, closed = fused.observe(24, time.monotonic()+90)
+    assert closed
+    before, after = (json.loads(payload)['public_build']['public_snapshot_id'] for payload in (old, new))
+    assert after != before
+    assert json.loads(new)['public_build']['status'] == 'EXECUTION_PASS'
+    assert after == compute_snapshot(source).snapshot_id
+    messages.append({'role': 'user', 'content': new})
+    model.query(messages)  # 26 includes the changed candidate's public observation.
+    assert len(captured) == model.n_calls == 26
+    assert before in captured[22]['messages'][-1]['content']
+    assert after in captured[25]['messages'][-1]['content']
+    assert before not in captured[25]['messages'][-1]['content']
+    with pytest.raises(BudgetStop, match='required=27, allowed=26'):
+        model.query(messages)
+    assert len(captured) == 26
+    ordinary_batch.require_post_edit_closure(tmp_path, case)
+
+
+@pytest.mark.parametrize(('boundary', 'error'), [
+    ('context', 'CONTEXT_LIMIT'),
+    ('fee', 'RUN_FEE_LIMIT'),
+    ('time', 'Global model time budget exhausted'),
+])
+def test_followup_does_not_override_other_admission_limits(tmp_path, boundary, error):
+    from contractedge.graph_repair.harness import common_paid
+    from contractedge.graph_repair.harness.common_model import BudgetStop, LiveModel
+
+    limits = common_paid.RESEARCH_CAPACITY.copy()
+    if boundary == 'fee':
+        limits['fee_limit_micro_cny'] = 1
+    if boundary == 'context':
+        limits['context_limit'] = 8192
+    profile = {'model': common_paid.MODEL, 'pricing': {
+        **common_paid.RATES, 'limit_cny': '7.20', 'usage_kind': 'SYNTHETIC_LOCAL'},
+        'budget': {'calls': 26, 'tokens': 1_600_000, 'finalization_seconds': 180},
+        'request_capacity': limits}
+    model = LiveModel(profile, 'http://127.0.0.1:1/v1', tmp_path,
+                      time.monotonic() + (-1 if boundary == 'time' else 90))
+    with pytest.raises(BudgetStop, match=error):
+        model.query([{'role': 'user', 'content': 'Do not dispatch this fixture.'}])
+    assert model.n_calls == 0

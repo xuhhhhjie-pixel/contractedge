@@ -32,6 +32,7 @@ def ordered_round(root, batches, selection_sha256, commit, *, delivery_policy=No
     if delivery_policy not in (None, delivery_isolation.POLICY):
         raise ValueError('Unknown local-delivery policy')
     from live import verified_plan
+    calls = post_edit_public_pair.selection_call_limit(ordinary_batch.read(root/'SELECTION.json'))
 
     for number, (batch, digest, order) in enumerate(batches, 1):
         if batch != unit_batch(root, number):
@@ -50,7 +51,7 @@ def ordered_round(root, batches, selection_sha256, commit, *, delivery_policy=No
         for name in order:
             row = plan['slots'][name]['slot']
             profile = ordinary_batch.read(Path(row['profile']))
-            if (profile['budget']['calls'] != 24 or profile['pricing']['limit_cny'] != '7.20'
+            if (profile['budget']['calls'] != calls or profile['pricing']['limit_cny'] != '7.20'
                     or profile['request_capacity']['fee_limit_micro_cny'] != 300_000):
                 raise ValueError('Unit budget differs from the round limits')
             phases.append(row['phases'])
@@ -74,8 +75,8 @@ def ordered_round(root, batches, selection_sha256, commit, *, delivery_policy=No
                 'max_isolated_cache_failures':1,
                 'retained_resource_policy':'statvfs-live-all-retention-and-frozen-suffix.v1'} if delivery_policy else {}),
             'limits': {
-                'calls_per_arm': 24, 'reservation_micro_cny': 300_000, 'arm_micro_cny': 7_200_000,
-                'total_calls': len(phases)*24, 'total_micro_cny': len(phases)*7_200_000,
+                'calls_per_arm': calls, 'reservation_micro_cny': 300_000, 'arm_micro_cny': 7_200_000,
+                'total_calls': len(phases)*calls, 'total_micro_cny': len(phases)*7_200_000,
                 'scores': len(phases)}}
 
 
@@ -150,6 +151,15 @@ def verify(plan, batch, digest, round_digest, *, predecessor=True, slot=None, re
             or index['system_commit'] != subprocess.check_output(
                 ['git','-C',str(SYSTEM),'rev-parse','HEAD'],text=True).strip()):
         raise ValueError('Ordered round or unit identity differs')
+    selection = ordinary_batch.read(root/'SELECTION.json')
+    calls = post_edit_public_pair.selection_call_limit(selection)
+    if calls != post_edit_public_pair.DEFAULT_CALLS:
+        slots = sum(len(entry['slots']) for entry in index['units'])
+        if (slots != 2 or index['limits'] != {
+                'calls_per_arm': calls, 'reservation_micro_cny': 300_000,
+                'arm_micro_cny': 7_200_000, 'total_calls': slots*calls,
+                'total_micro_cny': slots*7_200_000, 'scores': slots}):
+            raise ValueError('Ordered product follow-up differs from its selected budget')
     current = index['units'][number - 1]
     if current['number'] != number or current['freeze_sha256'] != digest or current['slots'] != slot_identities(plan):
         raise ValueError('Round unit does not match its registered freeze and run identities')

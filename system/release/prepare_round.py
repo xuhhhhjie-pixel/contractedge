@@ -38,6 +38,7 @@ def assemble(selection, root, assets, admin):
         raise ValueError('Unknown ordered comparison mode')
     locator = data.get(post_edit_public_pair.LOCATOR_FIELD)
     product = data.get('public_product_check')
+    post_edit_public_pair.selection_call_limit(data)
     if product is not None and mode != post_edit_public_pair.MODE:
         raise ValueError('The product check requires its ordered research comparison')
     research_options = {key: data[key] for key in

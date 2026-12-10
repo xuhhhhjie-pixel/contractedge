@@ -111,7 +111,8 @@ def case_assets(root, cid, arm):
 
 def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, single=False, run_label=None,
                    bridge_basis_policy=None, scratch_root=None, post_edit_public_pair_enabled=False,
-                   public_dependency_locator=None, research_post_edit_public=False, public_product_check=None):
+                   public_dependency_locator=None, research_post_edit_public=False, public_product_check=None,
+                   pair_calls=post_edit_public_pair.DEFAULT_CALLS):
     run_label = run_label or tag
     bridge_pair = arm in bridge_checks.ARMS and not post_edit_public_pair_enabled
     underlying_arm = 'RESEARCH' if bridge_pair or post_edit_public_pair_enabled else arm
@@ -150,6 +151,8 @@ def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, singl
     if bridge_pair:
         bridge_checks.pair_identity(bridge_basis_policy)
     ceiling, calls = ('3.60',12) if single or (synthetic and not bridge_pair) else ('7.20',24)
+    if post_edit_public_pair_enabled:
+        calls = pair_calls
     profile.update(tools_sha256=common_entry.tool_identity(PUBLISHED_TOOLS),
                    live_yaml_sha256=file_sha(TEMPLATE), model=common_paid.MODEL.copy(),
                    request_capacity=common_paid.RESEARCH_CAPACITY.copy(),
@@ -371,6 +374,11 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
         raise ValueError("A round unit requires paired mode and frozen scratch")
     if auto_pair and (len(case_ids) != 1 or not preregistration or not round_unit or qualification_only):
         raise ValueError('The post-edit public validation pair needs one case and an ordered preregistered round')
+    pair_calls = post_edit_public_pair.DEFAULT_CALLS
+    if pair_policy == post_edit_public_pair.PRODUCT_PAIR:
+        selection = Path(round_unit['root'])/'SELECTION.json'
+        if selection in preregistration:
+            pair_calls = post_edit_public_pair.selection_call_limit(read(selection))
     bridge_pair = mode == bridge_checks.MODE
     if bridge_basis_policy is not None and not bridge_pair:
         raise ValueError('A public basis policy requires the public bridge pair')
@@ -447,7 +455,7 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
             p,command,inputs,files,phases,packet,task,text,route,config = render_configs(
                 root,batch,cid,arm,tag,device,single=mode=='single',run_label=run_label,
                 bridge_basis_policy=bridge_basis_policy, scratch_root=scratch_root,
-                post_edit_public_pair_enabled=auto_pair, public_product_check=public_product_check,
+                post_edit_public_pair_enabled=auto_pair, public_product_check=public_product_check, pair_calls=pair_calls,
                 public_dependency_locator=(research_public_dependency_locator if arm == 'RESEARCH' and research_options
                                            else public_dependency_locator),
                 research_post_edit_public=(arm == 'RESEARCH' and research_post_edit_public_validation is not None))
@@ -575,11 +583,21 @@ def verify_auto_pair(plan, label):
                 plan['files'].get(path) != digest for path, digest in plan['preregistration'].items())
             or plan['order'] != [f"{item['id']}.{item['arm']}" for item in slots] or label not in plan['order']):
         raise ValueError('The post-edit public validation freeze does not match its registered round and slots')
+    calls = post_edit_public_pair.DEFAULT_CALLS
+    if slot_policy == post_edit_public_pair.PRODUCT_PAIR:
+        selection = Path(plan['round_unit']['root'])/'SELECTION.json'
+        expected = plan['preregistration'].get(str(selection))
+        if expected is not None:
+            if file_sha(selection) != expected:
+                raise ValueError('Product comparison selection differs from the freeze')
+            calls = post_edit_public_pair.selection_call_limit(read(selection))
     profiles = []
     for slot in slots:
         path = Path(slot['profile'])
         profile = common_entry.load_profile(path)
         post_edit_public_pair.verify_profile(profile, slot['arm'], marker=slot_policy)
+        if profile['budget']['calls'] != calls:
+            raise ValueError('Post-edit comparison profile differs from the selected request limit')
         marker = profile['fusion_pair']
         if (profile['round_unit'] != plan['round_unit']
                 or marker['manifest'] != manifest_path.name or marker['sha256'] != file_sha(manifest_path)
