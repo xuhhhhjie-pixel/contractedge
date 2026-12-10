@@ -12,6 +12,6 @@ python3 tools/download_benchmark.py --class R1 --dest ./datasets --extract
 
 模型仅可见公开白名单任务与Broken工作区，不能读取完整包中的evaluation/、GT和历史修复。支持Linux/amd64；各案例实际观察边界和资源要求见包内README、task.yaml及运行契约。
 
-## 冻结版本 v4.2（2026-11-25）
+## 冻结版本 v4.3（2026-12-10）
 
-本目录的 `manifest.jsonl` 已更新为 R1 冻结版 `R1-quality30-full-20261019-v4.2-frozen-20261125` 的公开清单（任务清单摘要与 106 的公开需求文本有变化）；`frozen_case_ids.txt` 是 29 条冻结名单（`RW-CAND-134` 来源不可核，不在名单内）。公开输入的变更见 `RELEASE-NOTES-v4.2.md` 与 `public-changes/`，摘要见 `RELEASE-DIGESTS.json`。**冻结不等于授予资格**；完整实验包尚未上传，`../RELEASE_INDEX.json` 仍描述 v1 资产。
+本目录的 `manifest.jsonl` 已更新为 R1 冻结版 `R1-quality30-full-20261019-v4.3-frozen-20261210` 的公开清单：新增 `RW-CAND-166`，顶替来源不可核的 `RW-CAND-134`；其余 29 条的公开输入与 v4.2 逐字节相同。`frozen_case_ids.txt` 与 `case_ids.txt` 现为同一份 30 条名单（GT 文件数分层 16/13/1）。166 是新案例，没有 v1 公开输入，其完整公开任务文件见 `public-changes/RW-CAND-166/`。变更说明见 `RELEASE-NOTES-v4.3.md`，摘要见 `RELEASE-DIGESTS.json`；v4.2 的说明 `RELEASE-NOTES-v4.2.md` 与 `public-changes/` 的历史记录保留（其中 134 已不在名单内）。**冻结不等于授予资格**；完整实验包尚未上传，`../RELEASE_INDEX.json` 仍描述 v1 资产。

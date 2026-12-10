@@ -1,15 +1,37 @@
 {
   "schema_version": "contractedge.r1_release_digests.v1",
-  "version": "R1-quality30-full-20261019-v4.2-frozen-20261125",
+  "version": "R1-quality30-full-20261019-v4.3-frozen-20261210",
   "status": "FROZEN_NO_QUALIFICATION_GRANTED",
-  "frozen_date": "2026-11-25",
-  "frozen_case_count": 29,
+  "frozen_date": "2026-12-10",
+  "frozen_case_count": 30,
   "excluded_cases": [
     "RW-CAND-134"
   ],
-  "public_manifest_sha256": "d75eb412d20ec93087f34c1feb0cca02ac2ae72d69bd5950a3bd13030c1cf879",
-  "original_public_manifest_note": "v1 task manifests differ for all 30 cases (editable scope widened)",
-  "package_SHA256SUMS_sha256": "fe61bd6befa7e9f948e3562b7622fbb75ea327f2332a6ee5601bcc67106ff3ea",
-  "package_RELEASE_ENTRY_sha256": "cc1670c7354c1c338c86c84b393d1cf9171241dc20060455d1a8682b3cc3a543",
-  "package_distribution": "not uploaded to GitHub Releases yet; benchmark/RELEASE_INDEX.json still describes the v1 assets"
+  "excluded_note": "RW-CAND-134: source not verifiable; replaced by RW-CAND-166 in v4.3",
+  "added_cases": [
+    "RW-CAND-166"
+  ],
+  "public_manifest_sha256": "c6e9f25d203efbc6264fa000ddf18e8928485b5fb0f96386ea5f5b290b911116",
+  "original_public_manifest_note": "v1 task manifests differ for the 29 carried-over cases (editable scope widened; unchanged since v4.2); RW-CAND-166 is new in v4.3 and has no v1 counterpart",
+  "RW-CAND-166_task_manifest_sha256": "bd9d9c4bacb78ddeddc9aaf56168ad121934144be3a27d84fbf90354d6b43274",
+  "RW-CAND-166_broken_source_sha256": "54f33cef31e0ce654f17d23de970e824351c02bd55043f9c1fb1652b93273f48",
+  "package_SHA256SUMS_sha256": "81dd373ccbfb38004421409d762770b13e627473e7993955ebf58c6b1752c5ad",
+  "package_RELEASE_ENTRY_sha256": "5df051c5a887399dd97b2f470f2542759e9a41074b0590f31dc9c6a5a59ba4b8",
+  "package_FREEZE_LIST_sha256": "f2dd8c7eef523b42397c1e1e8df0b25a736e90d48ecf4fa2686d1445499aadeb",
+  "package_distribution": "not uploaded to GitHub Releases yet; benchmark/RELEASE_INDEX.json still describes the v1 assets",
+  "supersedes": {
+    "schema_version": "contractedge.r1_release_digests.v1",
+    "version": "R1-quality30-full-20261019-v4.2-frozen-20261125",
+    "status": "FROZEN_NO_QUALIFICATION_GRANTED",
+    "frozen_date": "2026-11-25",
+    "frozen_case_count": 29,
+    "excluded_cases": [
+      "RW-CAND-134"
+    ],
+    "public_manifest_sha256": "d75eb412d20ec93087f34c1feb0cca02ac2ae72d69bd5950a3bd13030c1cf879",
+    "original_public_manifest_note": "v1 task manifests differ for all 30 cases (editable scope widened)",
+    "package_SHA256SUMS_sha256": "fe61bd6befa7e9f948e3562b7622fbb75ea327f2332a6ee5601bcc67106ff3ea",
+    "package_RELEASE_ENTRY_sha256": "cc1670c7354c1c338c86c84b393d1cf9171241dc20060455d1a8682b3cc3a543",
+    "package_distribution": "not uploaded to GitHub Releases yet; benchmark/RELEASE_INDEX.json still describes the v1 assets"
+  }
 }
