@@ -8,10 +8,9 @@ import subprocess
 import tempfile
 
 from contractedge.dataset.benchmark import confined, file_sha
-from contractedge.graph_repair.harness import bridge_checks, post_edit_public_pair
+from contractedge.graph_repair.harness import bridge_checks, post_edit_public, post_edit_public_pair
 from contractedge.graph_repair.harness.common_paid import PUBLISHED_BUILD_M2_PAIR
 from contractedge.graph_repair.harness.live_score_resources import FIELDS, plan
-from contractedge.source.snapshot import compute_snapshot
 
 SCHEMA = 'contractedge.ordinary_live_score_batch.v1'
 PAIR_SCHEMA = 'contractedge.ordinary_same_case_live_score_pair.v1'
@@ -249,23 +248,18 @@ def require_auto_public_closure(live, case):
             or root['case_id'] != case['id'] or observation['case_id'] != case['id']
             or root['check_identity'] != identity
             or observation['schema_version'] != 'ce.public_observation.v1'
-            or observation['status'] != 'EXECUTION_PASS' or observation['process_status'] != 'EXECUTION_PASS'
+            or observation['status'] not in post_edit_public.COMPLETE
+            or observation['process_status'] != observation['status']
             or observation['source_unchanged_by_public_build'] is not True
             or observation['hidden_semantic_evaluation'] != 'NOT_RUN'
             or observation['snapshot_id'] != root['snapshot_id']
             or observation['runtime_cleanup']['status'] != 'OWNED_CONTAINERS_CLOSED'
             or observation['launcher']['timed_out'] is not False
-            or observation['launcher']['returncode'] != 0
+            or type(observation['launcher']['returncode']) is not int
+            or (observation['status'] == 'EXECUTION_PASS' and observation['launcher']['returncode'] != 0)
             or terminal['observation_sha256'] != file_sha(expected)
             or terminal['start_sha256'] != file_sha(started)):
-        raise ValueError('Automatic public validation did not close successfully with its frozen candidate')
-
-    workspace = confined(live, 'candidate/workspace.json')
-    source = Path(read(workspace)['source_root'])
-    candidate = confined(live, source.relative_to(live).as_posix(), directory=True)
-    if (not candidate.is_relative_to(workspace.parent)
-            or compute_snapshot(candidate).snapshot_id != root['snapshot_id']):
-        raise ValueError('Automatic public validation is stale for the sealed candidate')
+        raise ValueError('Automatic public validation lacks a closed, bound observation')
 
 
 def require_bridge_public_closure(live, case):

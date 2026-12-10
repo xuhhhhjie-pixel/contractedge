@@ -74,7 +74,7 @@ def controller(tmp_path, monkeypatch):
             'case_id': env.case_id, 'status': env.runner.status, 'process_status': env.runner.status,
             'snapshot_id': compute_snapshot(source).snapshot_id,
             'source_unchanged_by_public_build': True, 'hidden_semantic_evaluation': 'NOT_RUN',
-            'launcher': {'returncode': 0, 'timed_out': env.runner.timeout},
+            'launcher': {'returncode': getattr(env.runner, 'returncode', 0), 'timed_out': env.runner.timeout},
             'runtime_cleanup': {'status': 'OWNED_CONTAINERS_CLOSED' if env.runner.closed else 'UNCERTAIN'},
         }
         put(output / 'observation.json', receipt)
@@ -311,8 +311,27 @@ def test_enabled_treatment_with_no_start_can_close(controller):
     assert env.runner.starts == 0
 
 
-@pytest.mark.parametrize('failure', ['failed', 'timeout', 'wrong_case', 'wrong_snapshot',
-                                     'wrong_check', 'stale', 'unclosed', 'missing_start'])
+@pytest.mark.parametrize('status', ['EXECUTION_PASS', 'EXECUTION_FAILED'])
+def test_closed_diagnostics_remain_valid_evidence_after_correction(controller, status):
+    factory, env, _, edit = controller
+    case, policy = write_score_closure_input(env, factory, 'TREATMENT')
+    env.runner.status = status
+    env.runner.returncode = 1 if status == 'EXECUTION_FAILED' else 0
+    checked = edit()
+    output = policy.after_edit(checked, {})
+    assert output['public_execution_receipt']['execution_status'] == status
+    ordinary_batch.require_auto_public_closure(env.out, case)
+
+    correction = edit('// later candidate after receiving feedback\n')
+    assert correction['candidate_snapshot'] != checked['candidate_snapshot']
+    assert policy.after_edit(correction, {}) is None
+    events = [json.loads(line) for line in (env.out/'automatic-public-events.jsonl').read_text().splitlines()]
+    assert events[-1]['prior_feedback_stale']
+    ordinary_batch.require_auto_public_closure(env.out, case)
+
+
+@pytest.mark.parametrize('failure', ['infrastructure', 'invalid_observation', 'timeout', 'wrong_case',
+                                     'wrong_snapshot', 'wrong_check', 'unclosed', 'missing_start'])
 def test_score_and_successor_refuse_invalid_automatic_execution(controller, failure):
     factory, env, _, edit = controller
     case, policy = write_score_closure_input(env, factory, 'TREATMENT')
@@ -323,15 +342,14 @@ def test_score_and_successor_refuse_invalid_automatic_execution(controller, fail
     intent = json.loads(policy.intent.read_text())
     complete = json.loads(complete_path.read_text())
     receipt = json.loads(receipt_path.read_text())
-    if failure == 'stale':
-        edit('// later candidate\n')
-    elif failure == 'missing_start':
+    if failure == 'missing_start':
         (receipt_path.parent / pilot.START).unlink()
     elif failure == 'wrong_check':
         intent['check_identity'] = complete['check_identity'] = 'b' * 64
         put(policy.intent, intent)
-    elif failure == 'failed':
-        receipt.update(status='EXECUTION_FAILED', process_status='EXECUTION_FAILED')
+    elif failure in {'infrastructure', 'invalid_observation'}:
+        status = 'INFRA_ERROR' if failure == 'infrastructure' else 'INVALID_OBSERVATION'
+        receipt.update(status=status, process_status=status)
         receipt['launcher']['returncode'] = 1
     elif failure == 'timeout':
         receipt['launcher']['timed_out'] = True
