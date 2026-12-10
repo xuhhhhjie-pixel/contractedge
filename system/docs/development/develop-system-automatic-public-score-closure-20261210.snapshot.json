@@ -23,7 +23,7 @@
       "configs/trial-isolation-acceptance-protocol-20261025.example.json": "8376bbf55f9980b22497a94de9308d8bbd6cad125c41f3d6b5a90cec4570e912",
       "configs/trial-isolation-acceptance-r2.example.json": "a1e5f1836e8da7beb0d45f7ee1a49e7fdd4b9eb0f7065c54fd9dd678d6e161ad",
       "configs/trial-isolation-acceptance.example.json": "7d9b608dd58c547a8acd2fbb7c6e2f6cca62e43b118251d5187648a7e8180b9e",
-      "configs/trial-isolation-develop-system-automatic-public-score-closure-20261210.example.json": "df5d7f5f62b60ebc4cf4402cb28af29e3f3bb4b04e646589908756d7c223b7f7",
+      "configs/trial-isolation-develop-system-automatic-public-score-closure-20261210.example.json": "7e08b9d7c343c6cf9ea957eefd9f840c6e3b07b11729ef63c5542d01767ee489",
       "configs/trial-isolation-develop-system-optional-public-validation-and-dependencies-20261207.example.json": "f8f13c32fb5618bda7d7670061c71bddce503c8219fe8a1f9aec5956969241c6",
       "pyproject.toml": "eb21cbdd9e91178699c04ef78e0512c3f46105697396c32447d24d5b28de0ffd",
       "release/VERSION.json": "5f0abfe09e863cb5ff04fa616228a060409cecbe939a77e653caa09e8ac4fc14",
@@ -31,7 +31,7 @@
     },
     "validation_scope": "Release identity and existing offline development gates"
   },
-  "configuration_sha256": "5be206736f7197c834c7ac146020ee87259fc7a64b9ff0bcee971d58c22d9c09",
+  "configuration_sha256": "63e6f81f665c9b2eeeef502ae105ec816f811e850ffea4fa89d91b13a14c51df",
   "development_snapshot_id": "develop-system-automatic-public-score-closure-20261210",
   "files": {
     "contractedge/__init__.py": "9f1fc927380d6b1bf6bcbe1d14e3c7ae984c9bbfaa73052b5c62fa1d517639c2",
@@ -411,7 +411,7 @@
     "tests/test_lossless_stage_context.py": "a1dd47027c08e441d16822d93104bde022e0cf80035b4a8685b73a46306245fd",
     "tests/test_m1_experiment_entry.py": "5c31f77e4f493f72c4fc02cd246de6d11580bf1e482b9f057b4b63d1f2441268",
     "tests/test_m1_live_projection.py": "afa170eb3ad7a26edf2b771769bfeb203070458a88060c31072cf0a6b25a2c4c",
-    "tests/test_main140_public_registration.py": "c6d2354b976ab8ef27edbfa6f52a41e907fd247a7a8af98f6c546c506b193fc0",
+    "tests/test_main140_public_registration.py": "f3827228731fa02ad10deea48fd81bdefc7f08448637c07fa5b8e265c63d729d",
     "tests/test_main140_published_native.py": "6f8c1e19039031beb88a23982278a4b5b6da38ede7e5dc0c48c36b925d5c03d4",
     "tests/test_main140_rebuilt_projection.py": "af5ab0a90154c5c7b240d7ce515c274d8a09c9620d75b97ca4b79fc91b70c0a7",
     "tests/test_main140_score_assets.py": "f6cd68b47b4eb97c5bd814d011d4303c737c1a4f2b1698e3363f3636c83e762e",
@@ -1091,5 +1091,5 @@
     "scripts/verify_empty_reasoning_recovery.py": "61c44199fe21f34c0e573ed165be976140d6c32d69544ef1de14d71c101e303a"
   },
   "tooling_files_sha256": "ffc77c980d63ad1487ccdda24348f7e52a5c36c7bf81b3d694f9cab0c828db52",
-  "upstream_snapshot": "docs/development/develop-system-optional-public-validation-and-dependencies-20261207.snapshot.json"
+  "upstream_snapshot": "docs/development/develop-system-r1v43-r2v22-score-locks-20261210.snapshot.json"
 }

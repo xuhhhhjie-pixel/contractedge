@@ -1,5 +1,5 @@
 {
-  "base_commit": "2bb059bcae111bd4098d9562b7b11dfb889190bf",
+  "base_commit": "ecfe10685b28dca764eac66066726ddb4d70a303",
   "development_revision": "develop-system-automatic-public-score-closure-20261210",
   "files": {
     "system/examples/public-repair/config-binding/requirement.md": "b1e79b7dc49503046f8e8332b05bb97d8b2c16cdd2fa2e0797de64625c52de15",
@@ -361,5 +361,5 @@
   "scope": "Same-version synthetic developer isolation, terminal recovery and fixed D2 mode panel; no real model or money ledger access",
   "source_root_at_preparation": "Provided explicitly by --system; relative file identities below are authoritative",
   "source_scripts_aggregate": "aa9baf05ed4777cf562fe0f043a80f58e8b98573bdf9bdd4424dae374161cc4b",
-  "upstream_binding": "configs/trial-isolation-develop-system-r1v43-r2v22-score-locks-20261210.example.json"
+  "upstream_binding": "configs/trial-isolation-develop-system-r2-runner-locks-20261210.example.json"
 }
