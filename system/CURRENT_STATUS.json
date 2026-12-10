@@ -200,8 +200,8 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-r2-runner-locks-20261210.snapshot.json",
-    "snapshot_id": "develop-system-r2-runner-locks-20261210",
+    "snapshot": "docs/development/develop-system-automatic-public-score-closure-20261210.snapshot.json",
+    "snapshot_id": "develop-system-automatic-public-score-closure-20261210",
     "scope": "Exact maintenance snapshot. Check the CI results for the checked-out commit.",
     "formal_effectiveness": "NOT_EVALUATED"
   }

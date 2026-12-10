@@ -125,6 +125,24 @@ def test_wrapper_scores_once_and_controls_successor(tmp_path, mode):
 
 
 
+def test_abstained_empty_patch_completes_seal_and_synthetic_scoring(tmp_path):
+    _, batch, freeze, slot, log = prepare(tmp_path, 'empty-patch')
+    live = Path(slot['live_out'])
+    assert load(live/'fusion_m5_abstention.json') == {
+        'status': 'ABSTAINED', 'execution': 'NOT_RUN', 'reason': 'NO_REGISTERED_PUBLIC_SCENARIO',
+    }
+    assert not (live/'candidate-checks/actions.jsonl').exists()
+    assert load(live/'delivery.json')['status'] == 'EMPTY_PATCH'
+    assert not first_output(slot).exists()
+    check_successor(freeze, allowed=False)
+
+    result = score_sealed_slot(batch, log, digest(freeze), LABELS[0], SOURCE_TEXT, qualification=True)
+    assert result['qualification_only'] is True
+    assert result['score']['status'] == 'PASS'
+    assert load(first_output(slot)/'RESULT.json')['scorer_invocations'] == 1
+    check_successor(freeze, allowed=True)
+
+
 def test_disposable_workspace_artifacts_are_sealed_outside_the_scored_source(tmp_path):
     root, batch, freeze, slot, log = prepare(tmp_path, 'scratch-artifacts')
     live = Path(slot['live_out'])

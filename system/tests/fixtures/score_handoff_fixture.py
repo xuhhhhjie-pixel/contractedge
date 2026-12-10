@@ -108,7 +108,7 @@ def start(root, mode):
         'runtime': {'non_root_uid_gid': [os.getuid(), os.getgid()], 'source_mount_mode': 'readonly',
                     'runtime_resources': RESOURCES},
         'argv_template': [sys.executable, str(endpoint), '--fixture-mode',
-                          'pass' if mode in ('scratch-artifacts','python-residue') else mode, '--case', QUALIFICATION_CASE,
+                          'pass' if mode in ('scratch-artifacts', 'python-residue', 'empty-patch') else mode, '--case', QUALIFICATION_CASE,
                           '--adapter', str(adapter), '--patch', '', '--output', '']}
     binding['files'] = {str(p): digest(p) for p in endpoint_root.rglob('*') if p.is_file()}
     binding['files'][str(broken)] = broken_sha
@@ -164,7 +164,10 @@ def sealed_controller(batch, mode, label=LABELS[0]):
     common_paid.durable_json(live / 'paid_claim.json', {'run_id': live.name, 'qualification_only': True})
     common_paid.durable_json(live / 'identity.json', {'profile_sha256': digest(profile)})
     common_paid.durable_json(live / 'money.json', {'calls': [], 'qualification_only': True})
-    common_paid.durable_json(live / 'fusion_m5_abstention.json', {'status': 'ABSTAINED', 'execution': 'NOT_RUN'})
+    abstention = {'status': 'ABSTAINED', 'execution': 'NOT_RUN'}
+    if mode == 'empty-patch':
+        abstention['reason'] = 'NO_REGISTERED_PUBLIC_SCENARIO'
+    common_paid.durable_json(live / 'fusion_m5_abstention.json', abstention)
     end = time.monotonic() + 40
     workspace = live / 'candidate'
     runner = BenchmarkPublicRunner(batch.parent / 'public', TOOLS, lock_root=live / 'lock', timeout_seconds=40)
@@ -175,7 +178,7 @@ def sealed_controller(batch, mode, label=LABELS[0]):
         'resources': RESOURCES}, action_deadline=end, final_deadline=end)
     try:
         environment.start()
-        if mode != 'permission-failure':
+        if mode not in ('permission-failure', 'empty-patch'):
             (source / 'example.txt').write_text('changed synthetic candidate\n')
         if mode == 'scratch-artifacts':
             shutil.copy2(sys.executable, source / 'local-build-product')
