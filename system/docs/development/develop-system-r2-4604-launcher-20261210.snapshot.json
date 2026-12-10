@@ -23,14 +23,15 @@
       "configs/trial-isolation-acceptance-protocol-20261025.example.json": "8376bbf55f9980b22497a94de9308d8bbd6cad125c41f3d6b5a90cec4570e912",
       "configs/trial-isolation-acceptance-r2.example.json": "a1e5f1836e8da7beb0d45f7ee1a49e7fdd4b9eb0f7065c54fd9dd678d6e161ad",
       "configs/trial-isolation-acceptance.example.json": "7d9b608dd58c547a8acd2fbb7c6e2f6cca62e43b118251d5187648a7e8180b9e",
+      "configs/trial-isolation-develop-system-automatic-public-score-closure-20261210.example.json": "dffe546a5bb83d1c8edf065d7f0efc69beebb9f4196abe4c71cc82ee4ec62963",
       "configs/trial-isolation-develop-system-optional-public-validation-and-dependencies-20261207.example.json": "f8f13c32fb5618bda7d7670061c71bddce503c8219fe8a1f9aec5956969241c6",
       "pyproject.toml": "eb21cbdd9e91178699c04ef78e0512c3f46105697396c32447d24d5b28de0ffd",
-      "release/VERSION.json": "af820ed58478140eae04c3d7b7718f50d460db32853532a2249800c91984fb25",
+      "release/VERSION.json": "83bbd24703e4cdfd947dbdf04cf7fbbd42c1968474489f73290b2281891b29da",
       "requirements-dev.lock": "123c8f0052c8028cab74da800512309339282b42a97d240f7cd168f15f82635f"
     },
     "validation_scope": "Release identity and existing offline development gates"
   },
-  "configuration_sha256": "bcf259ac51ca439f2afe6c6dcbed079bf9309ee3425e6ce4eb0b4bb8cd7e16ab",
+  "configuration_sha256": "4e9b41bdca8b56751cf3ed7fc98dd3145b0f48f1f1379d236718d54f891fd071",
   "development_snapshot_id": "develop-system-r2-4604-launcher-20261210",
   "files": {
     "contractedge/__init__.py": "9f1fc927380d6b1bf6bcbe1d14e3c7ae984c9bbfaa73052b5c62fa1d517639c2",
@@ -161,7 +162,7 @@
     "contractedge/graph_repair/harness/graph_eval.py": "924161ff72d56fcbea8b8975cdf863b34ae5f0748ee0a77d8e1ed837e54c1948",
     "contractedge/graph_repair/harness/live_score_resources.py": "2901c1ee02fb7195d7aca84d07893be7178b8ceb660659f67a307f378b585e97",
     "contractedge/graph_repair/harness/native_score_result.py": "31b52c0d7b318689e169cb264be0beba0b61a2f9663d1e5f721bdcaf23e4aee5",
-    "contractedge/graph_repair/harness/ordinary_batch.py": "22ed028bb007d624243d37117f6cf99d38a91fea85e26109c2c368564f7c7733",
+    "contractedge/graph_repair/harness/ordinary_batch.py": "c4a7490b2031f455d8186b6fb5f936dfcb249a63ace6fcd416ce82ca43797649",
     "contractedge/graph_repair/harness/package_tools.py": "4914dcb1a8b4f66b63a83b5ef80b9641f628369252e45419c81f8c62e982620f",
     "contractedge/graph_repair/harness/post_edit_public.py": "4f56d98bf8f245390b2a50e8f08025352b39d5494fcd44ae7be5d8c5cfe9266f",
     "contractedge/graph_repair/harness/post_edit_public_pair.py": "4b0cfbfe2c149334e50967eb9a9f210f472a077529484047fca1672eec010c31",
@@ -248,7 +249,7 @@
     "tests/fixtures/legacy-ready-7911/ready.trace.json": "be4a74252f0e71eecb7130e36aca1daba8ebffdec74b076911d41da7c2e79c89",
     "tests/fixtures/legacy-ready-7911/run.config.json": "359b2a292f553622d817e56aec5af8ccdd1bc1a648241b578c8e3687f995269b",
     "tests/fixtures/score_handoff_endpoint.py": "e88b1fe9b84f69abd748431f03d8d786ce277ef55347ea9fc8b2f726b170e908",
-    "tests/fixtures/score_handoff_fixture.py": "fada2d56a65b63c3c78530ecdfb9dc4ff2cb740449db323024448e50872e3c08",
+    "tests/fixtures/score_handoff_fixture.py": "85a40df65a786c830d713c91f04c6cb9aa4503331e43feac86a195a32e0f2103",
     "tests/graph_repair/conftest.py": "c1870805f1ad67bcf6c531e387305c088bd80f409cbdf450cbff48f0a2e5bf7b",
     "tests/graph_repair/livesweagent.fixture.yaml": "fb7d55796071a7652b7a4bb796e218e1074df3e02788aef576573c46d7846b0e",
     "tests/graph_repair/test_agent_integration.py": "00dacee5bff369f24671577456807fe07eb11e47e90253f8b8ddf8ee39da43c8",
@@ -468,7 +469,7 @@
     "tests/test_planning_helper_contracts.py": "015b1af3a234381d4a20cc2a14c15e6d38d7ceba52e82ee8081b5d83ffd6ba61",
     "tests/test_planning_recovery_allowances.py": "6dc2d9612f6829b23aad02a574e318960ccdfc45ab96c1333c6d6f4bc59958ff",
     "tests/test_planning_truncation_recovery.py": "3bd78c4739914a499985e30912b4cc8e0e29a88ed8e989496de32edb382a6bc0",
-    "tests/test_post_edit_public.py": "a974ac9b3104ad7654c93cf6b3dcc5cad27263fa672e2b2d332ec016b25eee56",
+    "tests/test_post_edit_public.py": "760b3d9ccb887e9b979e45321cd41155e132ed6d1c0539b41fe3e66c5fdb1c7d",
     "tests/test_pr38_public_compat.py": "8d0bde83463b7023677c796355fb7565ab3703e64e20cab365486cf137e467bc",
     "tests/test_precise_gap_boundary_accounting.py": "50dd56491997581427d7836a361b8c7eb73684123af3394af0c52295c47957a0",
     "tests/test_precise_gap_identifiers.py": "3ce47022007f8ea4280ddb7e7c5f26157cbb4dc22463165523774f55d96c75a8",
@@ -523,7 +524,7 @@
     "tests/test_registered_bridge_checks.py": "9788a1192b0495298b015b452c01aa9e96f119b07ae2dc8dec15b95832984fa4",
     "tests/test_registered_check_protocol.py": "87232ee5d6383788b72605c676abc19c343e9cb052e6789ce1128904a85b3799",
     "tests/test_release_round_scratch.py": "875b59432759ba562739ad8c0e4ca3732febcc9f0720daed9d79c7d235a99ef0",
-    "tests/test_release_score_handoff.py": "aa01ee5f2fcb6a56a2bd2c48a2ba2b4bc3c6bb71c0e9ed17543abd16d423d8f4",
+    "tests/test_release_score_handoff.py": "7d672599664fc75a4a91b5b7d1b6e167a4405d2b881d234ecb6816d391d8e5e0",
     "tests/test_reliability_delivery_gate.py": "e2ba14b74a666f0a6256cae1975b1f9a85e293e5e89888c4d98566edbeab66e7",
     "tests/test_repair_batch.py": "a46eb63fe39d962647e2b7defa0b091c69181f524923164dac8dfb7e7c1ea59b",
     "tests/test_repair_cohort_eligibility.py": "0be20feae95c61d5a0a1bad1da8a8d40ee7cdf5b768a705055b97538abf2d265",
@@ -976,7 +977,7 @@
   },
   "repository_files_sha256": "a829f4b9f173cd278590a70d6b8d8356d319e6e6e14620bbad51b3f08332d748",
   "schema_version": "ce.development_snapshot.v1",
-  "source_sha256": "57e18906d6512f4ffc1fa478342581980ba06619a8b3d32171cc7814642673aa",
+  "source_sha256": "acbb4a8379e7bd3fefc1bdd6f11deae78a20a4c649350ed05c2c36b21198a204",
   "tooling_files": {
     "README.md": "76f9d1236a5753ca0b76efd6063fd7719522820a66a59a47d625c1994ac97a66",
     "docs/development/2026-10-23-architecture-a-delivery-admission.md": "9b3b58a14804b8a715c0123f2628a3ff24fd8f70913777bf7d789a6bb66f01d7",
@@ -1091,5 +1092,5 @@
     "scripts/verify_empty_reasoning_recovery.py": "61c44199fe21f34c0e573ed165be976140d6c32d69544ef1de14d71c101e303a"
   },
   "tooling_files_sha256": "971cdaf621553683ea1acdd9c3d21290e0cf456e43277e39d87aad14504a2801",
-  "upstream_snapshot": "docs/development/develop-system-r2-runner-locks-20261210.snapshot.json"
+  "upstream_snapshot": "docs/development/develop-system-automatic-public-score-closure-20261210.snapshot.json"
 }

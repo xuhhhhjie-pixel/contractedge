@@ -1,4 +1,5 @@
 """Capacity and serial completion gates for bound ordinary Live batches."""
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -7,7 +8,8 @@ import subprocess
 import tempfile
 
 from contractedge.dataset.benchmark import confined, file_sha
-from contractedge.graph_repair.harness import bridge_checks, native_score_result, post_edit_public_pair
+from contractedge.graph_repair.harness import (bridge_checks, native_score_result, post_edit_public,
+                                                   post_edit_public_pair)
 from contractedge.graph_repair.harness.common_paid import PUBLISHED_BUILD_M2_PAIR
 from contractedge.graph_repair.harness.live_score_resources import FIELDS, plan
 
@@ -202,33 +204,72 @@ def require_predecessor(case, batch_digest, *, bind_run=False, fusion=False):
 def require_auto_public_closure(live, case):
     profile = read(live/'identity.json')['profile']
     post_edit_public_pair.verify_profile(profile, case['arm'], marker=case[post_edit_public_pair.MARKER])
+    if profile['case']['id'] != case['id']:
+        raise ValueError('Public validation profile belongs to a different case')
     abstention = read(live/'fusion_m5_abstention.json')
+    selection = live/'fusion_m4_selection.json'
     if (abstention.get('status') != 'ABSTAINED' or abstention.get('execution') != 'NOT_RUN'
             or abstention.get('reason') != 'NO_REGISTERED_PUBLIC_SCENARIO'
-            or (live/'candidate-checks/actions.jsonl').exists()):
+            or ((selection.exists() or selection.is_symlink())
+                and read(confined(live, selection.name)) != {
+                    key: value for key, value in abstention.items() if key != 'execution'})):
         raise ValueError('The post-edit public validation arm did not close its unregistered check')
+
+    # The one-shot observer uses public-checks, separate from registered M4
+    # checks. Historical no-op rows cannot stand in for an execution receipt.
+    journal = live/'candidate-checks'
+    if journal.exists() or journal.is_symlink():
+        journal = confined(live, 'candidate-checks', directory=True)
+        if {path.name for path in journal.iterdir()} - {'registration.json', 'actions.jsonl'}:
+            raise ValueError('Unexpected execution artifacts for an unregistered check')
+        actions = journal/'actions.jsonl'
+        if actions.exists() or actions.is_symlink():
+            last = 0
+            for line in confined(journal, actions.name).read_text().splitlines():
+                row = json.loads(line)
+                if (set(row) != {'action', 'source_sha256', 'status'} or row['status'] != 'UNCHANGED'
+                        or type(row['action']) is not int or row['action'] <= last
+                        or not re.fullmatch('[0-9a-f]{64}', row['source_sha256'])
+                        or row['source_sha256'] != abstention.get('source_sha256')):
+                    raise ValueError('Unexpected action evidence for an unregistered check')
+                last = row['action']
+
     for directory in (live/'public-checks').glob('*'):
         report = directory / 'observation.json'
         if read(report)['status'] not in {'EXECUTION_PASS', 'EXECUTION_FAILED'}:
             raise ValueError('Public check did not establish a valid observation')
     intent = live / 'automatic-public-intent.json'
     complete = live / 'automatic-public-complete.json'
-    if not intent.exists() and not complete.exists():
+    if not any(path.exists() or path.is_symlink() for path in (intent, complete)):
         return
     if profile.get(post_edit_public_pair.OPTION) != post_edit_public_pair.POLICY:
-        raise ValueError('Unexpected automatic public validation on CONTROL')
-    root = read(intent)
-    terminal = read(complete)
-    expected = live/'public-checks'/str(root['tool_sequence'])/'observation.json'
+        raise ValueError('Unexpected automatic public validation on this arm')
+    root = read(confined(live, intent.name))
+    terminal = read(confined(live, complete.name))
+    sequence = root['tool_sequence']
+    if type(sequence) is not int or sequence < 1:
+        raise ValueError('Invalid automatic public tool sequence')
+    prefix = f'public-checks/{sequence}'
+    expected = confined(live, f'{prefix}/observation.json')
+    started = confined(live, f'{prefix}/launcher/process-started.json')
     observation = read(expected)
+    identity = sha256(json.dumps(profile, sort_keys=True).encode()).hexdigest()
     if (any(terminal.get(k) != v for k, v in root.items()) or root['observation'] != str(expected)
             or root['case_id'] != case['id'] or observation['case_id'] != case['id']
+            or root['check_identity'] != identity
+            or observation['schema_version'] != 'ce.public_observation.v1'
+            or observation['status'] not in post_edit_public.COMPLETE
+            or observation['process_status'] != observation['status']
+            or observation['source_unchanged_by_public_build'] is not True
+            or observation['hidden_semantic_evaluation'] != 'NOT_RUN'
             or observation['snapshot_id'] != root['snapshot_id']
             or observation['runtime_cleanup']['status'] != 'OWNED_CONTAINERS_CLOSED'
-            or observation['launcher']['timed_out']
+            or observation['launcher']['timed_out'] is not False
+            or type(observation['launcher']['returncode']) is not int
+            or (observation['status'] == 'EXECUTION_PASS' and observation['launcher']['returncode'] != 0)
             or terminal['observation_sha256'] != file_sha(expected)
-            or terminal['start_sha256'] != file_sha(expected.parent/'launcher/process-started.json')):
-        raise ValueError('Automatic public validation did not close with its frozen candidate')
+            or terminal['start_sha256'] != file_sha(started)):
+        raise ValueError('Automatic public validation lacks a closed, bound observation')
 
 
 def require_bridge_public_closure(live, case):

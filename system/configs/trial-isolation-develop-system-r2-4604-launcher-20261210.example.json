@@ -1,5 +1,5 @@
 {
-  "base_commit": "2c2907328250de1d9219b43f47b01d431fd9b641",
+  "base_commit": "8429cf68f4fd99f505a7c8032103da1e7eaa3cf0",
   "development_revision": "develop-system-r2-4604-launcher-20261210",
   "files": {
     "system/examples/public-repair/config-binding/requirement.md": "b1e79b7dc49503046f8e8332b05bb97d8b2c16cdd2fa2e0797de64625c52de15",
@@ -213,7 +213,7 @@
     "system/src/contractedge/graph_repair/harness/eval_linkers.py": "e809adcecc0c402abdb0d15def9612213a27aba20d3428f4239ccc167e9e2dee",
     "system/src/contractedge/graph_repair/harness/graph_eval.py": "924161ff72d56fcbea8b8975cdf863b34ae5f0748ee0a77d8e1ed837e54c1948",
     "system/src/contractedge/graph_repair/harness/live_score_resources.py": "2901c1ee02fb7195d7aca84d07893be7178b8ceb660659f67a307f378b585e97",
-    "system/src/contractedge/graph_repair/harness/ordinary_batch.py": "22ed028bb007d624243d37117f6cf99d38a91fea85e26109c2c368564f7c7733",
+    "system/src/contractedge/graph_repair/harness/ordinary_batch.py": "c4a7490b2031f455d8186b6fb5f936dfcb249a63ace6fcd416ce82ca43797649",
     "system/src/contractedge/graph_repair/harness/package_tools.py": "4914dcb1a8b4f66b63a83b5ef80b9641f628369252e45419c81f8c62e982620f",
     "system/src/contractedge/graph_repair/harness/post_edit_public.py": "4f56d98bf8f245390b2a50e8f08025352b39d5494fcd44ae7be5d8c5cfe9266f",
     "system/src/contractedge/graph_repair/harness/post_edit_public_pair.py": "4b0cfbfe2c149334e50967eb9a9f210f472a077529484047fca1672eec010c31",
@@ -360,6 +360,6 @@
   "schema_version": "ce.c2_real_isolated_harness_binding.v1",
   "scope": "Same-version synthetic developer isolation, terminal recovery and fixed D2 mode panel; no real model or money ledger access",
   "source_root_at_preparation": "Provided explicitly by --system; relative file identities below are authoritative",
-  "source_scripts_aggregate": "0d339cd6d5de4f86b61e30ae69d99391a16100602f98490d494087cc4681c481",
-  "upstream_binding": "configs/trial-isolation-develop-system-r2-runner-locks-20261210.example.json"
+  "source_scripts_aggregate": "600f47a8cabf422830cfa8ca866d531f177ca3971bf3f7cc9de62dfe633b3797",
+  "upstream_binding": "configs/trial-isolation-develop-system-automatic-public-score-closure-20261210.example.json"
 }
