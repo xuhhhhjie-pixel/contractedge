@@ -14,7 +14,7 @@
 | R2 v2.2 公开输入 | [R2 v2.2 发布说明](../benchmark/R2/RELEASE-NOTES-v2.2.md)：追加 `RW-SOURCE-CONTROLLER-1904`，30 个任务的公开文件与 v2.1 逐字节相同，没有新增公开归档。1904 的公开任务目录（含约 250 MB 的 Go 模块包）随 R2 完整包的 `public/` 树提供，不进入本仓库，装配方式同其他 R2 案例。 |
 | R1 v4.3 新增公开任务 | [公开任务 ZIP](../system/release/public-assets/r1-v4.3-added-public-tasks.zip) 只含 `RW-CAND-166` 的 7 个公开文件，与 v4.2 ZIP 并用，其余 29 案的公开输入与 v4.2 逐字节相同。其中 `task.yaml` 与 `environment.json` 同 [公开增量](../benchmark/R1/public-changes/RW-CAND-166/README.md) 逐字节一致，任务清单摘要与 [发布说明](../benchmark/R1/RELEASE-NOTES-v4.3.md) 一致。 |
 | 特定 R1 Helm 镜像 | [逐案资格表](../system/release/CASE_QUALIFICATION.json) 给出公开镜像。自制镜像 `contractedge/r1-helm-cli@sha256:280008a67a8ad92f613e06954e76ec6ccd63f00ff344d01119591375d6f9af45` 在原服务器核验过。其匿名 Docker Hub 访问被拒，需维护者提供同 ID 的 OCI 归档或受控拉取入口。协作者冒烟使用已登记的 alpine/helm 路线。 |
-| 管理员评分 | [内置评分锁](../system/release/cases.json) 和 [新增评分锁](../system/release/main140_score_locks.json) 包含版本、摘要、相对路径及资源。管理员独立提供受控评分包和镜像。R1 v4.3 的 30 案与 R2 的 27 案（v2.1 的 26 案加 v2.2 追加的 1904）已登记评分锁，受控评分包由数据集维护者私下提供，见 [R1/R2 评分登记](R1R2_SCORE_LOCKS_ZH.md)。 |
+| 管理员评分 | [内置评分锁](../system/release/cases.json) 和 [新增评分锁](../system/release/main140_score_locks.json) 包含版本、摘要、相对路径及资源。管理员独立提供受控评分包和镜像。R1 v4.3 的 30 案与 R2 的 29 案（除 `RW-ARGO-ROLLOUTS-4604` 外）已登记评分锁，受控评分包由数据集维护者私下提供，见 [R1/R2 评分登记](R1R2_SCORE_LOCKS_ZH.md)。 |
 | 模型凭据、正式运行授权 | 私有本机配置。仓库提供 [模型示例](../system/release/provider.example.json)、[账本示例](../system/release/history.example.json) 与办理逻辑。 |
 
 带有评估资料的历史完整包由管理员保管，生成侧只装配与当期任务 manifest 匹配的公开文件。
