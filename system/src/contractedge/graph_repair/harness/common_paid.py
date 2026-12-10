@@ -237,7 +237,7 @@ def bind(args, profile, out, assets):
                 or authorization['files'].get(assets['fusion_pair']) != pair['sha256']
                 or authorization['files'].get(str(args.profile.resolve())) != expected['profile_sha256']):
             raise ValueError('Fusion pair authorization lacks the frozen arm and resource manifest')
-        if post_edit_public_pair.MARKER in profile:
+        if post_edit_public_pair.policy_for(profile) is not None:
             post_edit_public_pair.verify_paid_freeze(profile, args.profile, out,
                                                Path(assets['fusion_pair']).with_name('freeze.json'), authorization)
         elif pair['arm'] in bridge_checks.ARMS:

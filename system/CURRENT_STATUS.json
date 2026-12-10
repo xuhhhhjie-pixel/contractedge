@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-automatic-public-score-closure-20261210.snapshot.json",
-    "snapshot_id": "develop-system-automatic-public-score-closure-20261210",
-    "scope": "Exact maintenance snapshot. Check the CI results for the checked-out commit.",
+    "snapshot": "docs/development/kubebuilder-5708-product-closure-20261210.snapshot.json",
+    "snapshot_id": "kubebuilder-5708-product-closure-20261210",
+    "scope": "Opt-in Kubebuilder 5708 development comparison with the maintenance public closure contract.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
