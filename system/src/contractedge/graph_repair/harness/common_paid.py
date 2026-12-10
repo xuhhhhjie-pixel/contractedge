@@ -117,7 +117,7 @@ def validate_profile(profile):
                 or profile.get('request_capacity') != RESEARCH_CAPACITY
                 or limits != {'calls':max_calls, 'tokens':1_600_000, 'wall_seconds':3600, 'finalization_seconds':180}
                 or ceiling != Decimal('7.20')):
-            raise ValueError('Fusion pair requires its exact independent budget profile')
+            raise ValueError(f'Fusion pair requires its exact independent {max_calls}-call profile')
     elif diagnostic is not None:
         forbidden = {'m1', 'initial_retrieval', 'supplied_source'}
         if diagnostic == ACTION_BUDGET_DIAGNOSTIC:

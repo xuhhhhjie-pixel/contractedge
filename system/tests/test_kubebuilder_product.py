@@ -321,7 +321,7 @@ def test_followup_limit_is_exclusive_to_the_ordered_product_pair():
                        round_unit={'root': '/frozen/round', 'number': 1})
         common_paid.validate_profile(profile)
         profile.pop('round_unit')
-        with pytest.raises(ValueError, match='exact independent budget'):
+        with pytest.raises(ValueError, match='exact independent 24-call profile'):
             common_paid.validate_profile(profile)
         profile['budget']['calls'] = 24
         common_paid.validate_profile(profile)
