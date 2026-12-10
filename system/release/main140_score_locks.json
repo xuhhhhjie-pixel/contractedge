@@ -9310,6 +9310,139 @@
     },
     "score_published_release": "r2-v2.1"
   },
+  "RW-SOURCE-CONTROLLER-1904": {
+    "case_version": "R2-v2.2-frozen-20261210",
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 5368709120,
+          "inodes": 120000
+        },
+        "post_score_retained": {
+          "bytes": 1610612736,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 4294967296,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      },
+      "RESEARCH": {
+        "live_required_free": {
+          "bytes": 6442450944,
+          "inodes": 120000
+        },
+        "post_score_retained": {
+          "bytes": 1610612736,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 4294967296,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "score_case.py",
+      "evaluation": {
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/ROOT_REVIEW_PLAN-v2.md": "8b3d04976afc1ce99d2990d5eba9ba3f555d7ba381b1c889b4d60500b3ff5148",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/actual-overlay-metadata.json": "9fde4f5b004f3f5824167ab3c01c1427fbe34231352607654aa23409053e0d4c",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/actual-used-module-h1.json": "741ee42762ddcd467da9c4e5987e2c3f37ce07d8b8745b7fb1172bc3a490ccca",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/adapter-v3-readonly-v2.json": "0baa4edb7803882a00ad9e05f2dfa8fd52edad036eaa04b0b1e9f1b6b2066f11",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/behavior-bridge.tar.gz": "4082b636e527bb34085dec68d27b508996cd8fefdcc09d8644e3cd251cf1690a",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/broken-source.tar.gz": "5ba712973a002ce9c04089c4235ab968cd487bf30f9be088e8ee162885002922",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/gomod-complete.tar.gz": "3b9e46be948d943bb10c36db78b99415614fc200fbf69d879522a7026c2ea665",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/isolated-oracle-v2.tar.gz": "ea6a68ddf39163900518e1bb69c2d2e5bb8c1d62ea78bb49495ca1a17fdfff00",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/managed_cleanup.py": "e4da02725ef8e86b78a5b14c73e6388ae2e74627a5501d99b6e1cb534368baea",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/metadata-source-identity.json": "7b1d09983500d6cb5de201193547c8c4b8ea29cf776ff3a37642711fbd4c314f",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/patches/empty.patch": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/patches/historical.patch": "1f1a9cc952709cdcad4415f2d7225cdfc27fb8bc3924de7db5133cc6422684e8",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/patches/oracle-tamper.patch": "0b5d01d458cd3be3fd2cae03144bdea590563b2f15348341b927cd7df6590458",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/patches/unrelated.patch": "633e7bc84b56b6ab3422f40c3c5fa737a5ef7b4f8920e6ec5eef509d0f71ed85",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/private-oracle-v2/verify.py": "fb3e72305012b84136af22b3e946a1607eac2072a985bea25298d662c536a5dd",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/private-oracle-v2/verify_provider.py": "d8cc92649c8db655366688bec87eea03ccb76f7949f7ec09af3f34259bb3e890",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/provider-bridge.tar.gz": "7745021b56f01f10b5f11009fc5598c2487d8a8159a95bcacdb4a2ef658b14ae",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/provider-bridge/chart.tgz": "7ce7b32ee5d989da6cac9846a8452c27e2218c517ffec516ce1451c4f9b90856",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/provider-bridge/observe_provider.go": "c0cdeff36235bdf6497b70f8d9241cc77beab8bfd3f28ffd262a85e0b8924d51",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/provider-bridge/overlay.json": "1396feb850be762fe7e4aeb1e9bbecfd0d02080355d7e797079390d44330f4a1",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/provider-bridge/run.sh": "f92b63e64c41f93e5afae915f9b29402623d3857a0a5f989f9661ced1a07f775",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/public-bridge/chart.tgz": "7ce7b32ee5d989da6cac9846a8452c27e2218c517ffec516ce1451c4f9b90856",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/public-bridge/observe.go": "e1f9b65ab34b62686822c01d0e53ba51889d387203ae2c14c630afbbdca3d7bd",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/public-bridge/overlay.json": "7989fa8e75085595aebfa6cae908dbe52d1822ca8d77a78e6a7bf6dc48f1385d",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/public-bridge/repository.yaml": "8e3067d1496c92c4fd60f39771683c82573ed7c6003f99e9017b45b74c4a2fff",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/public-bridge/run.sh": "549781c977d67e77079af1487384a97b64d551728836f510d87699f9f7a616f4",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/runner-entry-v2.json": "deac8429073acaece50bc8a638007638e1b5ade2da3263331394d39ac95330b2",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/runtime-v2/oracle-protocol-report.json": "f78f205feffc69cc89d6eff6610592985a1e7f1afc5641177b6c9d8157f7dc5d",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/runtime-v2/patch-preflight.json": "d351b5f929480d5e3a9170aa09e9fcb6811f9e50891d1e37b3ca7b45e0fd25fb",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/runtime-v2/runner-freeze.json": "9c635510744a968c814745f2d62a513df8e2b2eb67895049cfbfee8f024552b5",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/runtime-v2/runner.py": "8775ff22da9e84876c2d3c3dcbc316e477c13d7eb6eb3b689be6a981abf4b331",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/source-callgraph-evidence.json": "75c65ee554273f90e0af803012239b59bb399217bccc05dd04e105c52d8394ab",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/source-identity.json": "61044955ab4f97d6a72effc6d0cbb8d0fc0214d903309ca3c4a5a61fde3e5fc7",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/vendor/scorer/README.md": "9d17ae25cc99e307cd9af7801654feb4833a933bd8be851325834498a805f421",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/vendor/scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/vendor/scorer/artifact_adapter.py": "7fc39d98b0e1a6eef8c12bd8f5a93a8a0b05c4984558b64604636b3a7f0334a9",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/vendor/scorer/artifact_cli.py": "90cd32c695289c3b70f552bc9f408d97279480dd0490fa01719f5ed124515130",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/vendor/scorer/artifact_scoring.py": "1bf4d0b5c3d20d32f32aca94fbab804aa65e3a779d6a61a602e45da579f8ee34",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/vendor/scorer/cli.py": "5838f51c43da71f32b9b57636ca850bb02112aa7659f76a814d8c4286c1d0529",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/vendor/scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/vendor/scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/vendor/scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/vendor/scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48",
+        "R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/vendor/scorer/scoring.py": "78c73083ab54a17fe78334e097cc19b583d5974f2dc7575eee907a3cf9fd60a2"
+      },
+      "runtime_resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 512
+      },
+      "sample": "internal/helm/chart/builder.go",
+      "source_mount_mode": "readonly",
+      "tools": {
+        "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
+        "score_case.py": "b3eee3feda444fad84a0ac8ccf46bcc0b6c42344c9d242992085523efa807264",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/artifact_adapter.py": "7fc39d98b0e1a6eef8c12bd8f5a93a8a0b05c4984558b64604636b3a7f0334a9",
+        "scorer/artifact_cli.py": "90cd32c695289c3b70f552bc9f408d97279480dd0490fa01719f5ed124515130",
+        "scorer/artifact_scoring.py": "1bf4d0b5c3d20d32f32aca94fbab804aa65e3a779d6a61a602e45da579f8ee34",
+        "scorer/cli.py": "5838f51c43da71f32b9b57636ca850bb02112aa7659f76a814d8c4286c1d0529",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48",
+        "scorer/scoring.py": "78c73083ab54a17fe78334e097cc19b583d5974f2dc7575eee907a3cf9fd60a2"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "0baa4edb7803882a00ad9e05f2dfa8fd52edad036eaa04b0b1e9f1b6b2066f11",
+      "baseline_tree": "8eecb4ba13518c8036af0af4ae9d519768f45140",
+      "broken_source_sha256_with_permissions": "ac2e07e6750e5c94fc920bfad6a1824c1a2115c9e58246479b52f3e4136b43be"
+    },
+    "score_images": {
+      "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+      "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b": "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b"
+    },
+    "score_public_identity": {
+      "adapter-v3-readonly-v2.json": "0baa4edb7803882a00ad9e05f2dfa8fd52edad036eaa04b0b1e9f1b6b2066f11",
+      "broken-source.tar.gz": "5ba712973a002ce9c04089c4235ab968cd487bf30f9be088e8ee162885002922"
+    },
+    "score_published_release": "r2-v2.2"
+  },
   "RW-TEMPO-6481": {
     "case_version": "v1-ce-v3.3-20261124",
     "resource_floors": {

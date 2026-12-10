@@ -1,6 +1,6 @@
 # R1 v4.3 / R2 v2.1 评分登记
 
-本文先记录 2026-12-04 登记的 R1 v4.2 与 R2 v2.1，再记录 2026-12-10 的 R1 v4.3 增补（见 [R1 v4.3 增补](#r1-v43-增补2026-12-10)）。
+本文先记录 2026-12-04 登记的 R1 v4.2 与 R2 v2.1，再记录 2026-12-10 的 R1 v4.3 增补（见 [R1 v4.3 增补](#r1-v43-增补2026-12-10)）和 R2 v2.2 增补（见 [R2 v2.2 增补](#r2-v22-增补2026-12-10)）。
 
 ## 结果
 
@@ -11,7 +11,7 @@
 | 卡在 `EXTERNAL_CURRENT_ADMIN_QUALIFICATION` 的案例 | 50 | 0 |
 
 - **R1 29 案、R2 26 案**：已登记评分锁。`asset_registration` 记为 `TASK_AND_OPAQUE_ADAPTER_HASH_VERIFIED`。剩余要求与本仓库同类 R3–R5 案例一致，为 `ADMIN_PERMISSION_AND_CANDIDATE_HANDOFF_PENDING`，即需要在管理员主机上完成权限探针。
-- **R2 3 案**（`RW-ARGO-ROLLOUTS-4604`、`RW-CLUSTER-API-13937`、`RW-KYVERNO-17395`）：评估清单带 `runner_entry`，评分走 `case_runner`，适配器不是 artifact adapter v2/v3，`score_permission_tools` 无法加载，因此没有登记锁行。这 3 案记为 `NATIVE_ADMIN_SCORE_ADAPTER_OR_PERMISSION_QUALIFICATION_REQUIRED`，与本仓库其他 dedicated 评分缺口同类。`RW-SOURCE-CONTROLLER-1904` 未冻结，不登记。
+- **R2 3 案**（`RW-ARGO-ROLLOUTS-4604`、`RW-CLUSTER-API-13937`、`RW-KYVERNO-17395`）：评估清单带 `runner_entry`，评分走 `case_runner`，当时没有登记锁行。这 3 案记为 `NATIVE_ADMIN_SCORE_ADAPTER_OR_PERMISSION_QUALIFICATION_REQUIRED`，与本仓库其他 dedicated 评分缺口同类。2026-12-10 复核发现，当时写的“适配器不是 artifact adapter v2/v3”只对 `RW-ARGO-ROLLOUTS-4604` 成立（`argo4604_native_adapter.v2`）；`RW-CLUSTER-API-13937` 与 `RW-KYVERNO-17395` 的适配器是 `candidate_artifact_adapter.v3`，可被 `score_permission_tools` 加载，这两案仍未登记，见 [R2 v2.2 增补](#r2-v22-增补2026-12-10)。`RW-SOURCE-CONTROLLER-1904` 当时未冻结，v2.2 起已冻结并登记。
 - **R2 v2.1 新增 8 案**（`release` 为 `r2-v2.1`）：其中 7 案的公开文件与数据集提交 `c23f3ba` 相同。`RW-CERTMANAGER-9128` 的任务文本有一处补句，按已有的 overlay 写法登记，`main_index_identity` 记 `c23f3ba` 的身份，`task_manifest_sha256` 记 v2.1 的身份。overlay 文件见 [public-assets/r2-v2.1-overlay](../system/release/public-assets/r2-v2.1-overlay/)，与 GitHub main（PR #39）的 `benchmark/R2/manifest.jsonl` 一致。`dataset_commit` 保持不变。
 
 ## 装配
@@ -113,3 +113,39 @@ R1 冻结版升至 `R1-quality30-full-20261019-v4.3-frozen-20261210`（GitHub ma
 - 166 没有双组真实公开执行及重放，资格表中保持 `PARTIAL`。
 - 166 的 `resource_floors` 沿用默认下限，没有逐案核定；源码加依赖约 19 KB，远低于默认下限。
 - 受控评分交接包尚未补入 166。
+
+## R2 v2.2 增补（2026-12-10）
+
+R2 冻结版升至 `R2-quality30-full-20261019-v2.2-frozen-20261210`（GitHub main 的 PR #56）：追加 `RW-SOURCE-CONTROLLER-1904`，冻结名单 30 条。与 v2.1 相比只有 1904 的评估侧变化（适配器、运行入口、运行冻结记录、新增隐藏 cell、校准证据）；公开侧没有变化，完整包 `public/manifest.jsonl` 仍为 `6543abbe…`。`benchmark/R2` 已同步自 main。
+
+| 项 | 增补前 | 增补后 |
+| --- | --- | --- |
+| 登记案例 | 149 | 150（加入 `RW-SOURCE-CONTROLLER-1904`） |
+| 评分锁 | 101 | 102（R1 30、R2 27，其余 45 行不变） |
+| 资格表 `PARTIAL` | 99 | 100（1904 待双组公开执行及重放、管理员权限探针） |
+
+- **其余 29 案不改动。** 用 v2.2 冻结包重新生成，已登记的 26 行与已登记内容逐字节相同，`release`（`r2-v2`、`r2-v2.1`）和 `case_version` 保持原样，口径同 R1。另外 3 个 runner 型案例（`RW-ARGO-ROLLOUTS-4604`、`RW-CLUSTER-API-13937`、`RW-KYVERNO-17395`）仍未登记，状态不变。
+- **1904 登记了锁行**：`release` 为 `r2-v2.2`，`case_version` 为 `R2-v2.2-frozen-20261210`，案例登记路线为 `generic:bridge:1`（公开任务与数据集提交 `c23f3ba` 中的身份相同，不需要 overlay）。公开任务目录（含约 250 MB 的 Go 模块包）来自完整包的 `public/` 树，不进入本仓库，装配方式同其他 R2 案例。
+- **为什么 1904 可以登记。** 1904 的评估清单带 `runner_entry`，评分由 `score_case.py` 转给 `case_runner`，但它与上一轮未登记的 4604 不同：
+  1. 它的适配器是 `candidate_artifact_adapter.v3`，`score_permission_tools` 与权限探针用到的适配器加载可以通过，评分入口 `score_case.py` 与 `case_runner.py` 已在锁的 12 个工具文件里；
+  2. 运行入口声明的 43 个固定文件加运行入口本身共 44 个文件（含运行脚本、校验器、隔离 oracle、provider 桥与随包 scorer 副本），其中已包含适配器引用的全部归档，它们全部写入锁的 `evaluation`，`bind_score_assets` 按锁逐个核对摘要；
+  3. 评分结果文件的字段符合评分启动器的校验：`(status, reason_code)` 为启动器认可的 `(PASS, ALL_EXPECTED_CELLS_MATCH)` 或 `(SEMANTIC_FAIL, REQUIRED_BEHAVIOR_FAILED)`，`adapter_sha256` 等于适配器摘要，退出码为 0 或 1。
+- **生成器**：[gen_r1r2_score_locks.py](../system/scripts/gen_r1r2_score_locks.py) 新增可选的 `runner_cases`（见 [r2_v22_score_locks.spec.json](../system/release/r2_v22_score_locks.spec.json)）：只有 spec 列出的 runner 型案例才会尝试登记，且要求适配器能被加载、运行入口及其全部固定文件的摘要核对一致。不列入的 runner 型案例仍按原样跳过，因此原 spec 的输出不变。
+- **评分侧**：受控评分交接包不含 1904。数据集维护者需要把锁的 `evaluation` 中 `R2/RW-SOURCE-CONTROLLER-1904/artifact-v3-preparation-v1/` 下的 44 个文件（其中公开挂载归档约 253 MB）和 `manifest.jsonl` 中 1904 的一行补入 `R2/evaluation/`，并更新交接包的 `SHA256SUMS`；工具与 v2.1 相同，不用补。
+
+### 验证（2026-12-10，无模型请求，无正式评分）
+
+1. **入口走通**：R2 的 30 案逐案经 `stage_benchmark.stage` 装配（R2 用冻结公开树，9128 用 v1 目录加 overlay），29 案加载出两组 profile（4604 为 dedicated 路线，未在此脚本中加载），27 案对 v2.2 冻结包 `bind_score_assets.main()` 绑定成功（26 个已登记锁加 1904），其余 3 案为未登记的 runner 型。1904 的 `case_version` 为 `R2-v2.2-frozen-20261210`。绑定时只把 `verify_scoring_assets` 里的 `docker image inspect` 换成文件摘要核对。
+2. **沿用 26 行**：用 v2.2 冻结包重新生成，26 行与已登记内容逐字节相同。
+3. **baseline_tree**：用本分支 `public-tools/prepare_case.py --git` 准备 1904，`HEAD^{tree}` 为 `8eecb4ba13518c8036af0af4ae9d519768f45140`，与锁内值相同。
+4. **可评分**：只用锁内 44 个文件加 `manifest.jsonl` 一行组成评估根，用包内原样的 `tools/score_case.py` 对 1904 的参考修复补丁评分一次，结果 PASS（`ALL_EXPECTED_CELLS_MATCH`，两个 cell 都 PASS，改动 `internal/helm/getter/client_opts.go`），退出码 0，耗时 432 秒。docker 垫片去掉 `--cpus` 并把私有镜像摘要映射到本地标签，其余逻辑与冻结包一致。
+5. **测试与摘要**：全量测试的失败集合与未改动的 develop-system（`d9fc2e2`）逐用例相同；摘要清单已重算，`sha256sum --strict` 通过。测试断言需要的改动：已登记案例总数 149 改为 150。
+
+### 未完成与限制
+
+- 管理员权限探针没有跑，1904 未标 COMPLETE；权限探针与评分启动器只在管理员主机上完整运行，本次没有在这条真实路径上演练 runner 型评分。
+- 评分启动器给评分进程的上限是 900 秒，本次参考补丁评分在服务器上耗时 432 秒；管理员主机较慢时余量不大，适配器自身的超时是 1500 秒。
+- runner 自己管理评分容器的生命周期，能否在管理员主机的 rootless 启动器下按预期运行，没有验证。
+- 1904 没有双组真实公开执行及重放，资格表保持 `PARTIAL`。
+- `resource_floors` 沿用默认下限，没有逐案核定；评分需要 2 个 CPU 与 6 GiB 内存。
+- 本次没有登记 `RW-CLUSTER-API-13937` 与 `RW-KYVERNO-17395`，虽然它们的适配器同为 v3、可加载；是否按同样方式登记留待另行决定。

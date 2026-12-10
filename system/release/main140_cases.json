@@ -1103,6 +1103,13 @@
       "task_manifest_sha256": "e862374f86f270b7cfdbe1bf451c6f55634f647b4c6831bf3477d4601072d932",
       "track": "R4"
     },
+    "RW-SOURCE-CONTROLLER-1904": {
+      "release": "r2-v2.2",
+      "route": "generic:bridge:1",
+      "source_sha256": "5ba712973a002ce9c04089c4235ab968cd487bf30f9be088e8ee162885002922",
+      "task_manifest_sha256": "888f8678ee17a59db2073ae1f85aa6663d4c4cf61ead17722b2e3045f7554c07",
+      "track": "R2"
+    },
     "RW-TEMPO-6435": {
       "release": "r5-v3.4-rebuilt-20261126",
       "route": "generic:build:1",
