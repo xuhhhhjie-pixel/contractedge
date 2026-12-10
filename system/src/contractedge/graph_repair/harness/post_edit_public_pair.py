@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from contractedge.dataset.benchmark import file_sha
+from contractedge.execution import kubebuilder_product
 
 MODE = 'post-edit-public-pair'
 SCHEMA = 'contractedge.post_edit_public_pair.v1'
@@ -13,6 +14,7 @@ OPTION = 'post_edit_public_validation'
 LOCATOR_FIELD = 'public_dependency_locator'
 LOCATOR_VERSION = 'public-dependency-locator-v1'
 LOCATOR_PAIR = 'post-edit-public-locator-pair-v1'
+PRODUCT_PAIR = 'kubebuilder-public-product-comparison-v1'
 RESEARCH_OPT_IN = 'post-edit-public-research-v1'
 ARMS = frozenset({'CONTROL', 'TREATMENT'})
 CASE_ORDER = {
@@ -30,12 +32,18 @@ EXTRA_FLOORS = {
 def registered_case_order(marker):
     if marker == POLICY:
         return CASE_ORDER
+    if marker == PRODUCT_PAIR:
+        return {kubebuilder_product.CASE: ('CONTROL', 'TREATMENT')}
     if marker == LOCATOR_PAIR:
         return LOCATOR_CASE_ORDER
     raise ValueError('Unknown post-edit public comparison policy')
 
 
-def selection_marker(locator):
+def selection_marker(locator, product=None):
+    if product is not None:
+        if product != kubebuilder_product.VERSION or locator is not None:
+            raise ValueError('The product comparison must be the only research change')
+        return PRODUCT_PAIR
     if locator is None:
         return POLICY
     if locator == LOCATOR_VERSION:
@@ -43,12 +51,28 @@ def selection_marker(locator):
     raise ValueError('Unknown public dependency locator version')
 
 
+def policy_for(record):
+    if isinstance(record.get('case'), dict):
+        case = record['case']['id']
+        arm = record.get('fusion_pair', {}).get('arm')
+    else:
+        case, arm = record.get('id'), record.get('arm')
+    route = record.get('shared_public', {})
+    if (case == kubebuilder_product.CASE and arm == 'CONTROL'
+            and route.get('kind') == 'published-build' and route.get('scenario') == kubebuilder_product.SCENARIO):
+        return PRODUCT_PAIR
+    return record.get(MARKER)
+
+
 def verify_profile(profile, arm, *, qualification=False, marker=None):
-    policy = profile.get(MARKER)
+    policy = policy_for(profile)
     research_opt_in = policy == RESEARCH_OPT_IN
     order = CASE_ORDER if research_opt_in else registered_case_order(policy)
     expected = {}
-    if arm == 'TREATMENT' or policy == LOCATOR_PAIR or research_opt_in:
+    if policy == PRODUCT_PAIR:
+        if arm == 'TREATMENT':
+            expected[kubebuilder_product.OPTION] = kubebuilder_product.VERSION
+    elif arm == 'TREATMENT' or policy == LOCATOR_PAIR or research_opt_in:
         expected[OPTION] = POLICY
     if arm == 'TREATMENT' and policy == LOCATOR_PAIR:
         expected[LOCATOR_FIELD] = LOCATOR_VERSION
@@ -56,6 +80,8 @@ def verify_profile(profile, arm, *, qualification=False, marker=None):
         expected[LOCATOR_FIELD] = LOCATOR_VERSION
     if (arm not in ({'RESEARCH'} if research_opt_in else ARMS)
             or (marker is not None and policy != marker)
+            or ((MARKER in profile) if policy == PRODUCT_PAIR and arm == 'CONTROL'
+                else profile.get(MARKER) != policy)
             or (profile.get('fusion_pair', {}).get('arm') != arm
                 and not (qualification and arm == 'TREATMENT' and 'fusion_pair' not in profile
                          and profile['pricing']['usage_kind'] == 'SYNTHETIC_LOCAL'))
@@ -63,30 +89,41 @@ def verify_profile(profile, arm, *, qualification=False, marker=None):
             or profile.get('public_execution_feedback') != 'public-execution-receipt-v1'
             or 'post_edit_public_bridge_hint' in profile
             or not isinstance(profile.get('research_fusion'), dict)
-            or profile.get('shared_public', {}).get('kind') != 'published-bridge'
+            or profile.get('shared_public', {}).get('kind') != (
+                'published-build' if policy == PRODUCT_PAIR else 'published-bridge')
+            or (policy == PRODUCT_PAIR and profile['shared_public']['scenario'] != kubebuilder_product.SCENARIO)
             or profile['research']['m4'] != {'kind': 'unregistered'}
-            or {key: profile[key] for key in (OPTION, LOCATOR_FIELD) if key in profile} != expected):
+            or {key: profile[key] for key in (OPTION, LOCATOR_FIELD, kubebuilder_product.OPTION) if key in profile} != expected):
         raise ValueError('Post-edit public validation does not match its frozen research arm')
 
 
 def verify_slots(cases):
     common = ('id', 'case_binding', 'shared_public', 'score_binding', 'score_assets', 'phases')
-    order = registered_case_order(cases[0].get(MARKER)) if len(cases) == 2 else {}
-    if (len(cases) != 2 or tuple(slot['arm'] for slot in cases) != order.get(cases[0]['id'])
-            or any(cases[0][key] != cases[1][key] for key in common)
-            or cases[0]['shared_public']['kind'] != 'published-bridge'
-            or any(slot.get(MARKER) != cases[0][MARKER] or {'bridge_pair', 'bridge_basis_policy'} & slot.keys()
-                   for slot in cases)):
-        raise ValueError('The post-edit public validation comparison needs two distinct research arms on one published bridge')
+    if len(cases) != 2:
+        raise ValueError('The post-edit comparison requires exactly two arms')
+    first, second = cases
+    policy = policy_for(first)
+    order = registered_case_order(policy)
+    expected_markers = ((None, PRODUCT_PAIR) if policy == PRODUCT_PAIR else (policy, policy))
+    if (tuple(slot['arm'] for slot in cases) != order.get(first['id'])
+            or any(first[key] != second[key] for key in common)
+            or first['shared_public']['kind'] != ('published-build' if policy == PRODUCT_PAIR else 'published-bridge')
+            or tuple(slot.get(MARKER) for slot in cases) != expected_markers
+            or (policy == PRODUCT_PAIR and MARKER in first)
+            or any({'bridge_pair', 'bridge_basis_policy'} & slot.keys() for slot in cases)):
+        raise ValueError('The post-edit comparison needs two distinct research arms with one registered route')
     paths = [slot[field] for slot in cases for field in ('profile', 'live_out', 'score_out')]
     if len(paths) != len(set(paths)):
         raise ValueError('Post-edit public validation profiles, Live and score destinations must be distinct')
+    return policy
 
 
 def same_method(profile):
     normalized = deepcopy(profile)
-    varying_field = LOCATOR_FIELD if profile.get(MARKER) == LOCATOR_PAIR else OPTION
-    normalized.pop(varying_field, None)
+    varying_fields = {LOCATOR_PAIR: (LOCATOR_FIELD,),
+                      PRODUCT_PAIR: (MARKER, kubebuilder_product.OPTION)}.get(policy_for(profile), (OPTION,))
+    for field in varying_fields:
+        normalized.pop(field, None)
     normalized['fusion_pair'].pop('arm')
     normalized['research']['m1'].pop('file')
     normalized['research_fusion']['resources'].pop('file')
@@ -100,12 +137,17 @@ def verify_paid_freeze(profile, profile_path, out, freeze_path, authorization):
     frozen = json.loads(freeze_path.read_bytes())
     slot = frozen['slots'].get(f"{profile['case']['id']}.{arm}", {}).get('slot', {})
     digest = authorization['comparison_freeze_sha256']
-    research_opt_in = profile[MARKER] == RESEARCH_OPT_IN
+    policy = policy_for(profile)
+    research_opt_in = policy == RESEARCH_OPT_IN
+    if policy == PRODUCT_PAIR:
+        ordered = [frozen['slots'][label]['slot'] for label in frozen['order']]
+        if verify_slots(ordered) != policy:
+            raise ValueError('Product check authorization lacks its frozen pair')
     if (frozen['mode'] != ('pairs' if research_opt_in else MODE)
-            or (not research_opt_in and frozen.get(MARKER) != profile[MARKER])
+            or (not research_opt_in and frozen.get(MARKER) != policy)
             or frozen.get('qualification_only', False)
             or not frozen.get('round_unit') or frozen['round_unit'] != profile.get('round_unit')
             or authorization['files'].get(str(freeze_path)) != digest or file_sha(freeze_path) != digest
-            or slot.get('arm') != arm or slot.get(MARKER) != profile[MARKER]
+            or slot.get('arm') != arm or policy_for(slot) != policy or slot.get(MARKER) != profile.get(MARKER)
             or slot.get('profile') != str(profile_path.resolve()) or slot.get('live_out') != str(out)):
         raise ValueError('Post-edit public validation authorization lacks its frozen research arm or output')

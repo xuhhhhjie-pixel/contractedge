@@ -209,6 +209,12 @@ class CommonEnvironment(DockerEnvironment):
         }
         if receipt['status'] == 'EXECUTION_FAILED' and has_candidate_build_failure(receipt):
             projection['candidate_build_failure_observed'] = True
+        if getattr(self.runner, 'kubebuilder_product', False):
+            from contractedge.execution import kubebuilder_product
+            if (output / 'raw/public_execution.json').is_file():
+                projection['product_check'] = kubebuilder_product.project(output, result)
+            else:
+                projection['product_check'] = {'status': 'UNOBSERVED', 'snapshot_id': receipt['snapshot_id']}
         return projection
 
     def public_check(self, output, deadline, *, already_paused=False):

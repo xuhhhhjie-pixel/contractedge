@@ -152,7 +152,7 @@ class FusedChecks:
 
     def __init__(self, profile, research, handoff, source, modules, helm, out, *, published_build=None,
                  bridge_check=None, public_runner=None, workspace=None, tools_sha=None, observation_limit=None,
-                 mechanical=None):
+                 mechanical=None, product_selected=False):
         self.source = source
         self.initial_source = self.previous_source = source_tree_sha(source)
         self.handoff = handoff
@@ -164,6 +164,10 @@ class FusedChecks:
         spec = research['m4']
         self.selection = {'status': 'ABSTAINED', 'source_sha256': self.initial_source,
                           'reason': 'NO_REGISTERED_PUBLIC_SCENARIO'}
+        if product_selected:
+            from contractedge.execution import kubebuilder_product
+            self.selection.update(status='REGISTERED_PUBLIC_CHECK', check_id=kubebuilder_product.VERSION,
+                                  reason='VERIFIED_PUBLIC_M1_CITATIONS')
         if spec['kind'] in {'offline-krusty', bridge_checks.KIND}:
             check = checked_asset(profile.parent, spec) if spec['kind'] == 'offline-krusty' else bridge_check
             if check is None:
@@ -197,7 +201,8 @@ class FusedChecks:
     def calibrate(self, deadline):
         if self.runner is None:
             write_json(self.out / 'fusion_m5_abstention.json', {**self.selection, 'execution': 'NOT_RUN'})
-            write_json(self.out / 'fusion_m6_abstention.json', self.abstention())
+            if self.selection['status'] == 'ABSTAINED':
+                write_json(self.out / 'fusion_m6_abstention.json', self.abstention())
             return True
         self.runner.previous_source = None  # Execute the verified Broken exactly once for calibration.
         note, closed = self.observe(0, deadline)
@@ -215,9 +220,13 @@ class FusedChecks:
                 task += '\n\nPublic baseline calibration (valid for this source only):\n'
                 task += json.dumps(self.baseline_feedback, ensure_ascii=False)
             return task
+        selection = self.abstention()
+        registered = getattr(self, 'selection', {})
+        if registered.get('status') == 'REGISTERED_PUBLIC_CHECK':
+            selection = {**registered, 'm5_execution': 'ON_CANDIDATE_CHANGE', 'm6_coverage': 'NOT_RUN'}
         return (requirement + '\n\nMechanically verified B-prime (pending means uncertainty):\n'
                 + json.dumps(self.handoff, ensure_ascii=False)
-                + '\n\nPublic check selection and coverage:\n' + json.dumps(self.abstention(), ensure_ascii=False))
+                + '\n\nPublic check selection and coverage:\n' + json.dumps(selection, ensure_ascii=False))
 
     def observe(self, sequence, deadline):
         source = source_tree_sha(self.source)
@@ -232,9 +241,10 @@ class FusedChecks:
                 build = json.loads(note)
                 if build['source_sha256'] != source or self.previous_source != source:
                     raise ValueError('Published build feedback belongs to a stale candidate')
-                m4 = self.abstention()
+                m4 = self.abstention() if self.selection['status'] == 'ABSTAINED' else self.selection
+                coverage = build.get('product_check', {}).get('status', 'UNKNOWN')
                 event = {'source_sha256': source, 'public_build': build, 'm4': m4,
-                         'm6_coverage': 'UNKNOWN',
+                         'm6_coverage': coverage,
                          'stale_from_previous': previous if changed else None}
                 append_jsonl(self.out / 'fusion_m6.jsonl', event)
                 return json.dumps(event, ensure_ascii=False), closed
