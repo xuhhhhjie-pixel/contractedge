@@ -6,8 +6,8 @@
 
 | 类别 | 行为与 GT 双指标合格 | 当前发布范围 | 入口 |
 |---|---:|---|---|
-| R1 | 30/30 | 冻结名单（v4.3 冻结） | [成员与资产](benchmark/R1/README.md) · [发布说明](benchmark/R1/RELEASE-NOTES-v4.3.md) |
-| R2 | 30/30 | 冻结名单（v2.2 冻结） | [成员与资产](benchmark/R2/README.md) · [发布说明](benchmark/R2/RELEASE-NOTES-v2.2.md) |
+| R1 | 30/30 | 冻结名单（v4.3 冻结） | [成员与资产](benchmark/R1/README.md) · [发布说明](benchmark/R1/RELEASE-NOTES-v4.3.md) · [Release](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r1-v4.3-20261210) |
+| R2 | 30/30 | 冻结名单（v2.2 冻结） | [成员与资产](benchmark/R2/README.md) · [发布说明](benchmark/R2/RELEASE-NOTES-v2.2.md) · [Release](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r2-v2.2-20261210) |
 | R3 | 30/30 | 完整类别 | [成员与资产](benchmark/R3/README.md) · [Release](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r3-v3.3-20261125) |
 | R4 | 30/30 | 完整类别，含 v3.4 重建 | [成员与资产](benchmark/R4/README.md) · [Release](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r4-v3.4-rebuilt-20261126) |
 | R5 | 30/30 | 完整类别，含 v3.4 重建 | [成员与资产](benchmark/R5/README.md) · [Release](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r5-v3.4-rebuilt-20261126) |

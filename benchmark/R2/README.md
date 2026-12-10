@@ -14,7 +14,7 @@ python3 tools/download_benchmark.py --class R2 --dest ./datasets --extract
 
 ## 冻结版本 v2.2（2026-12-10）
 
-`frozen_case_ids.txt` 现在是 R2 冻结版 `R2-quality30-full-20261019-v2.2-frozen-20261210` 的 30 条冻结名单：v2.1 的 29 条不变，追加 `RW-SOURCE-CONTROLLER-1904`，不再有候选案例。**没有公开输入变更**：公开任务文件与 v2.1 逐文件相同，本目录的 `manifest.jsonl` 与 `case_ids.txt` 保持不变；变化只在评估侧（私有判据与场景，不在本仓库）：该案新增一个隐藏的生产环境观察场景，使原先离线不可观察的一类错误实现可以被区分。该案新增场景由未参与构建的复核方完成复核，未做人工逐条复核；其余 29 案与 v2.1 逐字节相同。说明见 `RELEASE-NOTES-v2.2.md`，摘要见 `RELEASE-DIGESTS.json`。**冻结不等于授予资格**；完整实验包尚未上传，`../RELEASE_INDEX.json` 仍描述 v1 资产。
+`frozen_case_ids.txt` 现在是 R2 冻结版 `R2-quality30-full-20261019-v2.2-frozen-20261210` 的 30 条冻结名单：v2.1 的 29 条不变，追加 `RW-SOURCE-CONTROLLER-1904`，不再有候选案例。**没有公开输入变更**：公开任务文件与 v2.1 逐文件相同，本目录的 `manifest.jsonl` 与 `case_ids.txt` 保持不变；变化只在评估侧（私有判据与场景，不在本仓库）：该案新增一个隐藏的生产环境观察场景，使原先离线不可观察的一类错误实现可以被区分。该案新增场景由未参与构建的复核方完成复核，未做人工逐条复核；其余 29 案与 v2.1 逐字节相同。说明见 `RELEASE-NOTES-v2.2.md`，摘要见 `RELEASE-DIGESTS.json`。**冻结不等于授予资格**；公开任务资产已发布为 [Release r2-v2.2-20261210](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r2-v2.2-20261210)：应用于 v1 R2 包新副本的公开覆盖层 `r2-v2.2-frozen-20261210-public-overlay.tar.gz`（替换 3 个公开文件），用法与摘要见 `ASSETS.json`。评分材料不公开，由实验管理者另行提供。`../RELEASE_INDEX.json` 仍描述 v1 资产。
 
 ## 冻结版本 v2.1（2026-12-04，已被 v2.2 取代）
 
