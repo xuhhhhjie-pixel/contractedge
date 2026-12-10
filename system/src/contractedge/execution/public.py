@@ -321,6 +321,7 @@ class BenchmarkPublicRunner:
         self.lock_root = Path(lock_root).resolve()
         self.timeout_seconds = timeout_seconds
         self.query = query
+        self.kubebuilder_product = False
         self.method_probe_profiles = tuple(method_probe_profiles)
         self._method_probe_specs = {}
         self._observation_adapters = {}
@@ -378,6 +379,7 @@ class BenchmarkPublicRunner:
                 'environment_sha256':file_sha(contract_file),
                 **({'dedicated_tool_manifest_sha256':file_sha(manifest_path)} if dedicated else {}),
                 'public_tools':{name:file_sha(self.tools_root/name) for name in ('launch_public_case.py','run_public_case.py')},
+                **({'product_check': 'kubebuilder-helm-product-v1'} if self.kubebuilder_product else {}),
                 'method_probes':[{k:s[k] for k in ('id','sha256')} for s in self._method_probe_specs.get(str(workspace.resolve()),[])]},
                 sort_keys=True).encode()).hexdigest()
         source = Path(workspace_record['source_root']).resolve(strict=True)
@@ -398,6 +400,8 @@ class BenchmarkPublicRunner:
             command = [sys.executable, str(self.tools_root / 'launch_public_case.py'),
                        '--public-root', str(self.public_root), '--workspace', str(runtime),
                        '--output', str(output / 'raw'), '--lock-root', str(self.lock_root), '--execute']
+            if self.kubebuilder_product:
+                command.append('--kubebuilder-product')
             try:
                 result = run_tool(command, output / 'launcher', self.timeout_seconds)
             finally:
