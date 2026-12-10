@@ -39,14 +39,14 @@ def assemble(selection, root, assets, admin):
     locator = data.get(post_edit_public_pair.LOCATOR_FIELD)
     product = data.get('public_product_check')
     post_edit_public_pair.selection_call_limit(data)
-    if product is not None and mode != post_edit_public_pair.MODE:
+    if (product is not None or post_edit_public_pair.READ_PRESENTATION_FIELD in data) and mode != post_edit_public_pair.MODE:
         raise ValueError('The product check requires its ordered research comparison')
     research_options = {key: data[key] for key in
                         ('research_public_dependency_locator', 'research_post_edit_public_validation') if key in data}
     if research_options and (mode != 'pairs' or locator is not None or any(v is None for v in research_options.values())):
         raise ValueError('Research-only options require a fresh ordinary/research selection')
     if mode == post_edit_public_pair.MODE:
-        marker = post_edit_public_pair.selection_marker(locator, product)
+        marker = post_edit_public_pair.selection_policy(data)
         expected = [
             ([cid], [{'case': cid, 'arm': arm} for arm in arms])
             for cid, arms in post_edit_public_pair.registered_case_order(marker).items()

@@ -47,7 +47,7 @@ def closed_result(directory, case_id, product_selected):
 
 def require_published_build_closure(live, case):
     profile = read(confined(live, 'identity.json'))['profile']
-    post_edit_public_pair.verify_profile(profile, case['arm'], marker=post_edit_public_pair.PRODUCT_PAIR)
+    post_edit_public_pair.verify_profile(profile, case['arm'], marker=post_edit_public_pair.policy_for(case))
     route = case['shared_public']
     if (profile['case']['id'] != case['id'] or profile['shared_public'] != route
             or any(present(live/name) for name in ('automatic-public-intent.json', 'automatic-public-complete.json'))):
@@ -62,7 +62,7 @@ def require_published_build_closure(live, case):
 
     product_selected = False
     product_selection = live/'product_check_selection.json'
-    if case['arm'] == 'TREATMENT':
+    if profile.get(kubebuilder_product.OPTION) == kubebuilder_product.VERSION:
         selection = read(confined(live, product_selection.name))
         product_selected = selection['status'] == 'SELECTED'
         expected = ('SELECTED', 'VERIFIED_PUBLIC_M1_CITATIONS') if product_selected else (
@@ -71,7 +71,7 @@ def require_published_build_closure(live, case):
                 or (selection['status'], selection['reason']) != expected):
             raise ValueError('Invalid published product selection')
     elif present(product_selection):
-        raise ValueError('Unexpected product selection on CONTROL')
+        raise ValueError('Unexpected product selection without a registered product check')
     if product_selected:
         m4 = {'status': 'REGISTERED_PUBLIC_CHECK', 'check_id': kubebuilder_product.VERSION,
               'source_sha256': source, 'reason': 'VERIFIED_PUBLIC_M1_CITATIONS'}

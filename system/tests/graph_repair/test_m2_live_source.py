@@ -184,3 +184,50 @@ def test_repair_preference_maps_coordinates_and_keeps_general_m2_unchanged():
     assert 'start_line' in REPAIR_PREFERENCE and 'end_line' in REPAIR_PREFERENCE
     assert '"start":4,"end":8' in REPAIR_PREFERENCE
     assert 'PathSplitter' not in guided and 'kusttarget' not in guided
+
+
+def test_optional_read_presentation_preserves_raw_and_exact_unicode_continuation(source):
+    from contractedge.retrieval.live_source import READ_PRESENTATION_BYTES, present_read
+
+    reader, root = source
+    text = 'header\n' + ('界🙂\\\t' * 2700) + '\nfooter\n'
+    (root/'long.py').write_text(text)
+    query = {'op': 'read', 'path': 'long.py', 'start': 2, 'end': 3}
+    bounded = b''
+    while query is not None:
+        raw = call(reader, query)
+        original = encode(raw)
+        page = present_read(raw, query.get('byte_offset', 0))
+        assert encode(raw) == original
+        assert len(encode(page).encode()) <= READ_PRESENTATION_BYTES
+        assert page['path'] == 'long.py' and (page['start_line'], page['end_line']) == (2, 3)
+        assert page['start_byte'] == len(bounded) + len(b'header\n')
+        excerpt = page['text'].encode()
+        assert excerpt and page['content_sha256'] == hashlib.sha256(excerpt).hexdigest()
+        if page is not raw:
+            assert page['presentation']['status'] == 'PARTIAL_SOURCE_RANGE'
+            assert page['material_id'] != raw['material_id']
+            assert page['next_read']['file_sha256'] == page['file_sha256']
+        bounded += excerpt
+        query = page.get('next_read')
+    assert bounded == text.encode()[len(b'header\n'):]
+
+    cursor = present_read(call(reader, {'op': 'read', 'path': 'long.py', 'start': 2}))['next_read']
+    assert call(reader, cursor, 'candidate-b')['status'] == 'SOURCE_CHANGED_REPEAT_QUERY_ON_CURRENT_CANDIDATE'
+    (root/'long.py').write_text(text.replace('header', 'edited'))
+    assert call(reader, cursor)['status'] == 'FILE_CHANGED_REPEAT_QUERY_ON_CURRENT_CANDIDATE'
+
+
+def test_read_presentation_leaves_shell_contract_and_other_m2_results_intact(source):
+    from contractedge.retrieval.live_source import present_read
+
+    reader, _ = source
+    short = call(reader, {'op':'read','path':'one.py','start':1})
+    assert present_read(short) is short
+    error = call(reader, {'op':'read','path':'one.py','start':100})
+    assert error['status'] == 'LINE_RANGE_OUTSIDE_FILE' and present_read(error) is error
+    reader.limits = {**LIMITS, 'index_entries': 1}
+    matches = call(reader, {'op':'uses','symbol':'exact'})
+    assert matches['status'] == 'INDEX_PAGE' and matches['next'] and present_read(matches) is matches
+    for result in ({'output':'failed','returncode':13}, {'output':'partial diagnostic','status':'TOOL_TIMEOUT'}):
+        assert present_read(result) is result

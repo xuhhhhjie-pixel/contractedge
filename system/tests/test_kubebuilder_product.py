@@ -178,7 +178,7 @@ def test_control_and_treatment_bind_the_same_frozen_method(tmp_path):
 
 @pytest.fixture
 def published(tmp_path):
-    def make(arm, *, selected=False, result='EXECUTION_PASS', recheck_result=None):
+    def make(arm, *, selected=False, result='EXECUTION_PASS', recheck_result=None, read_pair=False):
         source = tmp_path/'source'
         source.mkdir()
         environment = tmp_path/'environment.json'
@@ -186,8 +186,13 @@ def published(tmp_path):
         environment_sha256 = product.file_sha(environment)
         profile = make_profile(arm, environment_sha256)
         case = {'id': product.CASE, 'arm': arm, 'shared_public': profile['shared_public']}
-        if arm == 'TREATMENT':
-            case[pair.MARKER] = pair.PRODUCT_PAIR
+        if read_pair:
+            profile.update({pair.MARKER: pair.PRODUCT_READ_PAIR, product.OPTION: product.VERSION,
+                            'm2': {'m2_retrieval': True}})
+            if arm == 'TREATMENT':
+                profile[pair.READ_PRESENTATION_FIELD] = pair.READ_PRESENTATION_VERSION
+        if product.OPTION in profile:
+            case[pair.MARKER] = profile[pair.MARKER]
             write(tmp_path/'product_check_selection.json', {
                 'check_id': product.VERSION, 'status': 'SELECTED' if selected else 'ABSTAINED',
                 'reason': 'VERIFIED_PUBLIC_M1_CITATIONS' if selected else 'MISSING_VERIFIED_PUBLIC_M1_CITATIONS',
@@ -327,13 +332,34 @@ def test_followup_limit_is_exclusive_to_the_ordered_product_pair():
         common_paid.validate_profile(profile)
 
 
-def test_followup_rechecks_changed_candidate_before_last_fixed_reply(published, tmp_path, monkeypatch):
+@pytest.mark.parametrize('arm', ['CONTROL', 'TREATMENT'])
+def test_followup_rechecks_changed_candidate_before_last_fixed_reply(published, tmp_path, monkeypatch, arm):
     from contractedge.graph_repair.harness.common_model import BudgetStop, LiveModel
     from contractedge.graph_repair.harness import common_paid
     from contractedge.model.provider import ModelResponse
 
-    case, fused, source = published('TREATMENT', selected=True, result='EXECUTION_FAILED',
-                                    recheck_result='EXECUTION_PASS')
+    case, fused, source = published(arm, selected=True, result='EXECUTION_FAILED',
+                                    recheck_result='EXECUTION_PASS', read_pair=True)
+    from contractedge.graph_repair.harness.common_runtime import CommonEnvironment
+    from contractedge.retrieval.live_source import LiveSource, LIMITS, READ_PRESENTATION_BYTES
+
+    large = source/'fixture.txt'
+    large.write_text('neutral evidence ' * 650)
+    env = CommonEnvironment.__new__(CommonEnvironment)
+    env.accepting, env.candidate_paused, env.tool_count = True, True, 0
+    env.config = SimpleNamespace(timeout=120)
+    env.out, env.public_seconds, env.action_deadline = tmp_path, 120, time.monotonic() + 3420
+    env.source_reader = LiveSource(source, [large.name], LIMITS)
+    env.candidate_checks = SimpleNamespace(previous_source=compute_snapshot(source).snapshot_id)
+    env.present_m2_reads = arm == 'TREATMENT'
+    observation = env.execute('ce-m2 {"op":"read","path":"fixture.txt","start":1}')
+    audit = json.loads((tmp_path/'tools.jsonl').read_text())
+    assert len(audit['output'].encode()) > READ_PRESENTATION_BYTES
+    if env.present_m2_reads:
+        assert len(observation['output'].encode()) <= READ_PRESENTATION_BYTES
+        assert observation['output'] == audit['model_output']
+    else:
+        assert observation['output'] == audit['output'] and 'model_output' not in audit
     core = {'model': common_paid.MODEL, 'pricing': {
         **common_paid.RATES, 'limit_cny': '7.20', 'usage_kind': 'SYNTHETIC_LOCAL'},
         'budget': {'calls': pair.PRODUCT_FOLLOWUP_CALLS, 'tokens': 1_600_000,
@@ -349,6 +375,8 @@ def test_followup_rechecks_changed_candidate_before_last_fixed_reply(published, 
     monkeypatch.setattr(model.provider, 'complete_prepared_json', fixed)
     messages = [{'role': 'user', 'content': 'Read the public case.'}]
     model.query_stage(model.request_for(messages), 102400)  # M1 spends request 1.
+    messages.append({'role':'user', 'content':observation['output']})
+    # Stage actions receive the actual serialized source result across both variants.
     for _ in range(21):
         model.query(messages)
     changed = source/'fixture.go'
@@ -369,6 +397,7 @@ def test_followup_rechecks_changed_candidate_before_last_fixed_reply(published, 
     messages.append({'role': 'user', 'content': new})
     model.query(messages)  # 26 includes the changed candidate's public observation.
     assert len(captured) == model.n_calls == 26
+    assert captured[1]['messages'][-1]['content'] == observation['output']
     assert before in captured[22]['messages'][-1]['content']
     assert after in captured[25]['messages'][-1]['content']
     assert before not in captured[25]['messages'][-1]['content']

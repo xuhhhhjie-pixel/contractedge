@@ -192,7 +192,7 @@ def require_predecessor(case, batch_digest, *, bind_run=False, fusion=False):
 
 def require_post_edit_closure(live, case):
     policy = post_edit_public_pair.policy_for(case)
-    if policy == post_edit_public_pair.PRODUCT_PAIR:
+    if policy in post_edit_public_pair.PRODUCT_POLICIES:
         from contractedge.graph_repair.harness import product_closure
         product_closure.require_published_build_closure(live, case)
     elif policy is not None:

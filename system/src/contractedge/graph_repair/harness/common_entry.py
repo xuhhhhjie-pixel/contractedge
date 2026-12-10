@@ -189,8 +189,11 @@ def load_profile(path):
                 or (pair['arm'] == 'BASELINE' and any(key in profile for key in
                      ('research', 'm2', 'm2_prefer', 'initial_retrieval', 'supplied_source', 'm2_usage_task')))):
             raise ValueError('The fusion pair must keep distinct ordinary and full research routes')
-    if kubebuilder_product.OPTION in profile and profile.get(post_edit_public_pair.MARKER) != post_edit_public_pair.PRODUCT_PAIR:
+    if kubebuilder_product.OPTION in profile and profile.get(post_edit_public_pair.MARKER) not in post_edit_public_pair.PRODUCT_POLICIES:
         raise ValueError('The product validation requires its dedicated research comparison')
+    if (live_source.READ_PRESENTATION_FIELD in profile
+            and profile.get(post_edit_public_pair.MARKER) != post_edit_public_pair.PRODUCT_READ_PAIR):
+        raise ValueError('M2 read presentation requires its frozen research comparison')
     if (post_edit_public_pair.OPTION in profile or post_edit_public_pair.MARKER in profile
             or post_edit_public_pair.policy_for(profile) is not None):
         direction = profile.get('fusion_pair', {}).get('arm', 'TREATMENT')
@@ -830,7 +833,7 @@ def run(args):
             checks = PublishedBuildChecks(source=source, workspace=workspace, out=out, runner=runner,
                                           environment=copied_environment,
                                           environment_sha256=route['environment_sha256'], scenario=route['scenario'],
-                                          bind_receipts=post_edit_public_pair.policy_for(profile) == post_edit_public_pair.PRODUCT_PAIR)
+                                          bind_receipts=post_edit_public_pair.policy_for(profile) in post_edit_public_pair.PRODUCT_POLICIES)
         if shared and not public_build:
             label = 'runner' if shared['kind']=='published-dedicated' else 'bridge'
             requirement_note = (f'\n\nFor the registered public {label}, issue standalone `ce-public`. '

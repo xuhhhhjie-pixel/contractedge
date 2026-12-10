@@ -15,6 +15,9 @@ import unicodedata
 from contractedge.source.navigation import TEXT_SUFFIXES, python_declarations
 
 PREFIX = 'ce-m2'
+READ_PRESENTATION_FIELD = 'm2_read_presentation'
+READ_PRESENTATION_VERSION = 'm2-read-page-4000-v1'
+READ_PRESENTATION_BYTES = 4000
 LIMITS = {'files_per_call': 32, 'file_bytes': 262144, 'response_bytes': 8000,
           'index_entries': 8, 'dependency_depth': 1}
 FIND_LIMITS = {'files': 512, 'read_bytes': 4 * 1024**2, 'ast_parses': 64, 'seconds': 2}
@@ -192,7 +195,7 @@ class LiveSource:
             op = query.get('op')
             keys = {'find': {'symbol', 'path', 'offset', 'hit_offset', 'cursor'},
                     'uses': {'symbol', 'text', 'path', 'offset', 'hit_offset'},
-                    'read': {'path', 'start', 'end', 'byte_offset'}}
+                    'read': {'path', 'start', 'end', 'byte_offset', 'file_sha256'}}
             if not isinstance(op, str) or op not in keys or set(query) - keys[op] - {'op', 'source'}:
                 raise Refused('INVALID_OPERATION_OR_FIELDS')
             path = query.get('path', '.')
@@ -238,6 +241,9 @@ class LiveSource:
         if offset and 'source' not in query:
             raise Refused('CONTINUATION_REQUIRES_SOURCE')
         raw, _ = self._load(path)
+        file_digest = digest(raw)
+        if 'file_sha256' in query and query['file_sha256'] != file_digest:
+            raise Refused('FILE_CHANGED_REPEAT_QUERY_ON_CURRENT_CANDIDATE')
         # Split only LF. Retain CRLF, final newlines, and non-ASCII in the payload.
         starts = [0, *(match.end() for match in re.finditer(b'\n', raw))]
         if last > len(starts):
@@ -245,7 +251,7 @@ class LiveSource:
         start = starts[first - 1]
         end = starts[last] if last < len(starts) else len(raw)
         result.update(status='TEXT_RANGE', complete_declaration=False, path=path,
-                      start_line=first, end_line=last, file_sha256=digest(raw))
+                      start_line=first, end_line=last, file_sha256=file_digest)
         if offset > end - start or (offset < end - start and raw[start + offset] & 0xc0 == 0x80):
             raise Refused('BYTE_OFFSET_OUTSIDE_RANGE_OR_NOT_UTF8_BOUNDARY')
         self._with_text(result, raw, start + offset, end, start)
@@ -515,8 +521,53 @@ class LiveSource:
 
     def _observe(self, row, start, end):
         body_sha = digest(row['text'].encode())
-        key = digest(encode([row['source'], row['path'], start, end, body_sha]).encode())
-        row.update(start_byte=start, end_byte=end, content_sha256=body_sha, material_id='M2-' + key[:24])
+        key = identify_excerpt(row, start, end, body_sha)
         row['repeat'] = self.dedupe and key in self.seen
         if self.dedupe:
             self.seen.add(key)
+
+
+def identify_excerpt(row, start, end, body_sha):
+    key = digest(encode([row['source'], row['path'], start, end, body_sha]).encode())
+    row.update(start_byte=start, end_byte=end, content_sha256=body_sha, material_id='M2-' + key[:24])
+    return key
+
+
+def present_read(response, offset=0):
+    # Keep the retrieval result intact in the action log. Only the excerpt
+    # going to the model changes, with its own material identity.
+    if (response.get('op') != 'read' or response.get('status') != 'TEXT_RANGE'
+            or len(encode(response).encode()) <= READ_PRESENTATION_BYTES):
+        return response
+    page = dict(response)
+    page.pop('repeat', None)  # The retrieval repeat flag referred to the larger excerpt.
+    page['presentation'] = {
+        'status': 'PARTIAL_SOURCE_RANGE',
+        'how_to_continue': 'Send ce-m2 followed by the next_read JSON object. Omitted text has not been displayed.',
+    }
+    start = response['start_byte']
+    text = response['text']
+    omitted = response.get('omitted_bytes', 0)
+    range_start = start - offset
+
+    def fill(count):
+        page['text'] = text[:count]
+        excerpt = page['text'].encode()
+        end = start + len(excerpt)
+        identify_excerpt(page, start, end, digest(excerpt))
+        page['omitted_bytes'] = response['end_byte'] + omitted - end
+        page['next_read'] = {
+            **LiveSource._hint(page['source'], page['path'], page['start_line'], page['end_line'], end - range_start),
+            'file_sha256': page['file_sha256'],
+        }
+
+    left, right = 0, len(text)
+    while left < right:
+        middle = (left + right + 1) // 2
+        fill(middle)
+        if len(encode(page).encode()) <= READ_PRESENTATION_BYTES:
+            left = middle
+        else:
+            right = middle - 1
+    fill(left)
+    return page

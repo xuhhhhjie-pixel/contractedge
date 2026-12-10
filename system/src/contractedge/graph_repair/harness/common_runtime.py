@@ -63,6 +63,7 @@ class CommonEnvironment(DockerEnvironment):
         self.tool_count = 0
         self.candidate_checks = candidate_checks
         self.source_reader = source_reader
+        self.present_m2_reads = (profile.get(live_source.READ_PRESENTATION_FIELD) == live_source.READ_PRESENTATION_VERSION)
         self.literal_policy = literal_policy
         if literal_policy is not None and (source_writable or candidate_checks is None):
             raise ValueError('Literal actions require a read-only Shell and checked candidate boundary')
@@ -285,6 +286,13 @@ class CommonEnvironment(DockerEnvironment):
                                   'response_bytes': len(output.encode())})
                 result = {'output': output, 'returncode': 0}
                 record.update(result)
+                if (self.present_m2_reads and response.get('op') == 'read'
+                        and response.get('status') == 'TEXT_RANGE'):
+                    query = json.loads(clean_command.partition(' ')[2])
+                    rendered = live_source.encode(live_source.present_read(response, query.get('byte_offset', 0)))
+                    if rendered != output:
+                        record['model_output'] = rendered
+                    result['output'] = rendered
                 return result
             literal = self.literal_policy is not None and (clean_command == 'ce-edit' or clean_command.startswith('ce-edit '))
             if literal:

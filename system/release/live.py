@@ -112,32 +112,35 @@ def case_assets(root, cid, arm):
 def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, single=False, run_label=None,
                    bridge_basis_policy=None, scratch_root=None, post_edit_public_pair_enabled=False,
                    public_dependency_locator=None, research_post_edit_public=False, public_product_check=None,
-                   pair_calls=post_edit_public_pair.DEFAULT_CALLS):
+                   pair_calls=post_edit_public_pair.DEFAULT_CALLS, read_presentation=None):
     run_label = run_label or tag
     bridge_pair = arm in bridge_checks.ARMS and not post_edit_public_pair_enabled
     underlying_arm = 'RESEARCH' if bridge_pair or post_edit_public_pair_enabled else arm
     config,profile,public,task,text,name,files = case_assets(root,cid,underlying_arm)
     profile[common_runtime.PUBLIC_EXECUTION_FEEDBACK_FIELD] = common_runtime.PUBLIC_EXECUTION_FEEDBACK_VERSION
     if post_edit_public_pair_enabled:
-        policy = post_edit_public_pair.selection_marker(public_dependency_locator, public_product_check)
+        policy = post_edit_public_pair.selection_marker(public_dependency_locator, public_product_check, read_presentation)
         if (single or synthetic or bridge_basis_policy is not None or arm not in post_edit_public_pair.ARMS
                 or cid not in post_edit_public_pair.registered_case_order(policy)
                 or profile.get('shared_public', {}).get('kind') != (
-                    'published-build' if policy == post_edit_public_pair.PRODUCT_PAIR else 'published-bridge')
+                    'published-build' if policy in post_edit_public_pair.PRODUCT_POLICIES else 'published-bridge')
                 or profile['research']['m4'] != {'kind': 'unregistered'}
                 or {post_edit_public_pair.OPTION, post_edit_public_pair.MARKER,
-                    post_edit_public_pair.LOCATOR_FIELD, kubebuilder_product.OPTION} & profile.keys()):
+                    post_edit_public_pair.LOCATOR_FIELD, kubebuilder_product.OPTION,
+                    post_edit_public_pair.READ_PRESENTATION_FIELD} & profile.keys()):
             raise ValueError('Post-edit validation needs a registered research arm with M4 abstention')
-        if policy == post_edit_public_pair.PRODUCT_PAIR:
+        if policy in post_edit_public_pair.PRODUCT_POLICIES:
             _, directory, _, manifest = public_task(public, cid)
             kubebuilder_product.verify_assets(cid, profile['case']['source_sha256'], directory,
                                              manifest=profile['case']['task_manifest_sha256'])
-            if arm == 'TREATMENT':
+            if policy == post_edit_public_pair.PRODUCT_READ_PAIR or arm == 'TREATMENT':
                 profile[post_edit_public_pair.MARKER] = policy
                 profile[kubebuilder_product.OPTION] = public_product_check
+            if read_presentation is not None and arm == 'TREATMENT':
+                profile[post_edit_public_pair.READ_PRESENTATION_FIELD] = read_presentation
         else:
             profile[post_edit_public_pair.MARKER] = policy
-        if policy != post_edit_public_pair.PRODUCT_PAIR and (arm == 'TREATMENT' or
+        if policy not in post_edit_public_pair.PRODUCT_POLICIES and (arm == 'TREATMENT' or
                                                               policy == post_edit_public_pair.LOCATOR_PAIR):
             profile[post_edit_public_pair.OPTION] = post_edit_public_pair.POLICY
     if research_post_edit_public:
@@ -369,16 +372,23 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
     auto_pair = mode == post_edit_public_pair.MODE
     if public_product_check is not None and not auto_pair:
         raise ValueError('The product check is restricted to its ordered research comparison')
-    pair_policy = post_edit_public_pair.selection_marker(public_dependency_locator, public_product_check) if auto_pair else None
     if round_unit is not None and (mode not in ('pairs', post_edit_public_pair.MODE) or scratch_root is None):
         raise ValueError("A round unit requires paired mode and frozen scratch")
     if auto_pair and (len(case_ids) != 1 or not preregistration or not round_unit or qualification_only):
         raise ValueError('The post-edit public validation pair needs one case and an ordered preregistered round')
     pair_calls = post_edit_public_pair.DEFAULT_CALLS
-    if pair_policy == post_edit_public_pair.PRODUCT_PAIR:
+    read_presentation = None
+    if auto_pair:
         selection = Path(round_unit['root'])/'SELECTION.json'
         if selection in preregistration:
-            pair_calls = post_edit_public_pair.selection_call_limit(read(selection))
+            selected = read(selection)
+            read_presentation = selected.get(post_edit_public_pair.READ_PRESENTATION_FIELD)
+            if public_product_check is not None:
+                pair_calls = post_edit_public_pair.selection_call_limit(selected)
+        pair_policy = post_edit_public_pair.selection_marker(
+            public_dependency_locator, public_product_check, read_presentation)
+    else:
+        pair_policy = None
     bridge_pair = mode == bridge_checks.MODE
     if bridge_basis_policy is not None and not bridge_pair:
         raise ValueError('A public basis policy requires the public bridge pair')
@@ -455,7 +465,8 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
             p,command,inputs,files,phases,packet,task,text,route,config = render_configs(
                 root,batch,cid,arm,tag,device,single=mode=='single',run_label=run_label,
                 bridge_basis_policy=bridge_basis_policy, scratch_root=scratch_root,
-                post_edit_public_pair_enabled=auto_pair, public_product_check=public_product_check, pair_calls=pair_calls,
+                post_edit_public_pair_enabled=auto_pair, public_product_check=public_product_check,
+                pair_calls=pair_calls, read_presentation=read_presentation,
                 public_dependency_locator=(research_public_dependency_locator if arm == 'RESEARCH' and research_options
                                            else public_dependency_locator),
                 research_post_edit_public=(arm == 'RESEARCH' and research_post_edit_public_validation is not None))
@@ -584,13 +595,16 @@ def verify_auto_pair(plan, label):
             or plan['order'] != [f"{item['id']}.{item['arm']}" for item in slots] or label not in plan['order']):
         raise ValueError('The post-edit public validation freeze does not match its registered round and slots')
     calls = post_edit_public_pair.DEFAULT_CALLS
-    if slot_policy == post_edit_public_pair.PRODUCT_PAIR:
+    if slot_policy in post_edit_public_pair.PRODUCT_POLICIES:
         selection = Path(plan['round_unit']['root'])/'SELECTION.json'
         expected = plan['preregistration'].get(str(selection))
-        if expected is not None:
-            if file_sha(selection) != expected:
+        if expected is not None or slot_policy == post_edit_public_pair.PRODUCT_READ_PAIR:
+            if not expected or file_sha(selection) != expected:
                 raise ValueError('Product comparison selection differs from the freeze')
-            calls = post_edit_public_pair.selection_call_limit(read(selection))
+            selected = read(selection)
+            if post_edit_public_pair.selection_policy(selected) != slot_policy:
+                raise ValueError('Product comparison policy differs from the frozen selection')
+            calls = post_edit_public_pair.selection_call_limit(selected)
     profiles = []
     for slot in slots:
         path = Path(slot['profile'])
