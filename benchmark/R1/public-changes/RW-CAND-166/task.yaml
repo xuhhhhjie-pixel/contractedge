@@ -1,0 +1,14 @@
+schema_version: contractedge.method_task.v1
+requirement: "For the prometheus-smartctl-exporter chart, the ServiceAccount the exporter runs as must be consistent across the rendered chart. When serviceAccount.name is set, every exporter DaemonSet (including those generated from extraInstances) must run its pods as that ServiceAccount, every ServiceAccount subject of the RoleBinding must name that same ServiceAccount, and, when serviceAccount.create is true, the rendered ServiceAccount must carry that name. When serviceAccount.name is not set, the DaemonSets and the RoleBinding subject must refer to the ServiceAccount the chart creates (when serviceAccount.create is true) or to the namespace's default ServiceAccount (when it is false). When rbac.create is false no RoleBinding is rendered. Preserve unrelated chart output."
+inputs:
+  source_archive: source.tar.gz
+  trigger_values: trigger-values.yaml
+  nontrigger_values: control-values.yaml
+rendering:
+  execution_config: environment.json
+  scenarios:
+  - trigger
+  - control
+expected_artifact: "Trigger: with a configured ServiceAccount name, every DaemonSet's spec.template.spec.serviceAccountName and the RoleBinding's ServiceAccount subject name that ServiceAccount. Non-trigger: with the default naming and rbac.create=false, the DaemonSets run as the ServiceAccount the same render creates and no RoleBinding is emitted."
+execution_config: environment.json
+source_root_policy: Paths in environment.json are relative to the normalized editable source mounted at /work.
