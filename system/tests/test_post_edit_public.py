@@ -42,12 +42,12 @@ def put(path, obj):
 
 @pytest.fixture
 def controller(tmp_path, monkeypatch):
-    source = tmp_path / 'source'
-    source.mkdir()
-    (source / 'test.go').write_text('package test\n')
     env = CommonEnvironment.__new__(CommonEnvironment)
     env.out = tmp_path / 'live'
-    env.out.mkdir()
+    source = env.out / 'candidate/source'
+    put(env.out / 'candidate/workspace.json', {'source_root': str(source)})
+    source.mkdir()
+    (source / 'test.go').write_text('package test\n')
     env.candidate_paused = True
     env.action_deadline = 5000
     env.public_seconds = 1800
@@ -83,11 +83,11 @@ def controller(tmp_path, monkeypatch):
     monkeypatch.setattr(pilot.time, 'monotonic', lambda: 1000)
     model = SimpleNamespace(n_calls=2)
 
-    def policy():
+    def policy(profile=None):
         return pilot.PostEditPublic(
             env, model,
             {'budget': {'calls': 24}, 'model': {'request_seconds': 120},
-             'tools': {'shell_seconds': 120, 'public_seconds': 1800}},
+             'tools': {'shell_seconds': 120, 'public_seconds': 1800}, **(profile or {})},
             lambda: {'capacity': 'synthetic'}, lambda *_: None,
         )
 
@@ -238,11 +238,11 @@ def test_incomplete_automatic_run_blocks_score_or_successor(controller, arm, mar
     }
     if marker == post_edit_public_pair.LOCATOR_PAIR and arm == 'TREATMENT':
         profile[post_edit_public_pair.LOCATOR_FIELD] = post_edit_public_pair.LOCATOR_VERSION
-    put(env.out/'identity.json', {'profile': profile})
+    policy = factory(profile)
+    put(env.out/'identity.json', {'profile': policy.profile})
     put(env.out/'fusion_m5_abstention.json',
         {'status':'ABSTAINED', 'execution':'NOT_RUN', 'reason':'NO_REGISTERED_PUBLIC_SCENARIO'})
     case = {'arm': arm, 'id': env.case_id, post_edit_public_pair.MARKER: marker}
-    policy = factory()
     policy.after_edit(edit(), {})
     ordinary_batch.require_auto_public_closure(env.out, case)
     (env.out/'automatic-public-complete.json').unlink()
@@ -265,3 +265,146 @@ def test_pair_refuses_wrong_role_flag_and_unregistered_case():
     profile['case']['id'] = 'R3-FLINK-OPERATOR-1152'
     with pytest.raises(ValueError):
         post_edit_public_pair.verify_profile(profile, 'CONTROL')
+
+
+def write_score_closure_input(env, factory, arm, *, selection=True):
+    case = {'id': env.case_id, 'arm': arm, post_edit_public_pair.MARKER: post_edit_public_pair.POLICY}
+    profile = {
+        'case': {'id': env.case_id}, 'fusion_pair': {'arm': arm}, 'research_fusion': {},
+        'research': {'m4': {'kind': 'unregistered'}}, 'shared_public': {'kind': 'published-bridge'},
+        'public_execution_feedback': 'public-execution-receipt-v1',
+        post_edit_public_pair.MARKER: post_edit_public_pair.POLICY,
+    }
+    if arm == 'TREATMENT':
+        profile[post_edit_public_pair.OPTION] = post_edit_public_pair.POLICY
+    policy = factory(profile)
+    put(env.out / 'identity.json', {'profile': policy.profile})
+    abstention = {'status': 'ABSTAINED', 'reason': 'NO_REGISTERED_PUBLIC_SCENARIO',
+                  'source_sha256': 'a' * 64}
+    if selection:
+        put(env.out / 'fusion_m4_selection.json', abstention)
+    put(env.out / 'fusion_m5_abstention.json', {**abstention, 'execution': 'NOT_RUN'})
+    return case, policy
+
+
+@pytest.mark.parametrize('entries', [None, 0, 8])
+@pytest.mark.parametrize('selection', [True, False])
+def test_control_without_registered_check_accepts_only_no_launch_journal(controller, entries, selection):
+    factory, env, _, _ = controller
+    case, _ = write_score_closure_input(env, factory, 'CONTROL', selection=selection)
+    actions = env.out / 'candidate-checks/actions.jsonl'
+    if entries is not None:
+        actions.parent.mkdir()
+        rows = [{'action': index + 1, 'source_sha256': 'a' * 64, 'status': 'UNCHANGED'}
+                for index in range(entries)]
+        actions.write_text(''.join(json.dumps(row) + '\n' for row in rows))
+    ordinary_batch.require_auto_public_closure(env.out, case)
+    assert not (env.out / 'automatic-public-intent.json').exists()
+
+
+def test_enabled_treatment_with_no_start_can_close(controller):
+    factory, env, _, edit = controller
+    case, policy = write_score_closure_input(env, factory, 'TREATMENT')
+    assert policy.after_edit(edit(''), {}) is None
+    ordinary_batch.require_auto_public_closure(env.out, case)
+    assert env.runner.starts == 0
+
+
+@pytest.mark.parametrize('failure', ['failed', 'timeout', 'wrong_case', 'wrong_snapshot',
+                                     'wrong_check', 'stale', 'unclosed', 'missing_start'])
+def test_score_and_successor_refuse_invalid_automatic_execution(controller, failure):
+    factory, env, _, edit = controller
+    case, policy = write_score_closure_input(env, factory, 'TREATMENT')
+    policy.after_edit(edit(), {})
+    ordinary_batch.require_auto_public_closure(env.out, case)
+    receipt_path = env.out / 'public-checks/1/observation.json'
+    complete_path = env.out / 'automatic-public-complete.json'
+    intent = json.loads(policy.intent.read_text())
+    complete = json.loads(complete_path.read_text())
+    receipt = json.loads(receipt_path.read_text())
+    if failure == 'stale':
+        edit('// later candidate\n')
+    elif failure == 'missing_start':
+        (receipt_path.parent / pilot.START).unlink()
+    elif failure == 'wrong_check':
+        intent['check_identity'] = complete['check_identity'] = 'b' * 64
+        put(policy.intent, intent)
+    elif failure == 'failed':
+        receipt.update(status='EXECUTION_FAILED', process_status='EXECUTION_FAILED')
+        receipt['launcher']['returncode'] = 1
+    elif failure == 'timeout':
+        receipt['launcher']['timed_out'] = True
+    elif failure == 'wrong_case':
+        receipt['case_id'] = 'OTHER'
+    elif failure == 'wrong_snapshot':
+        receipt['snapshot_id'] = 'b' * 64
+    elif failure == 'unclosed':
+        receipt['runtime_cleanup']['status'] = 'UNCERTAIN'
+    put(receipt_path, receipt)
+    complete['observation_sha256'] = sha256(receipt_path.read_bytes()).hexdigest()
+    put(complete_path, complete)
+    with pytest.raises((ValueError, FileNotFoundError)):
+        ordinary_batch.require_auto_public_closure(env.out, case)
+
+
+@pytest.mark.parametrize('row', [
+    {'action': 1, 'status': 'EXECUTED'},
+    {'action': 1, 'status': 'UNCHANGED', 'source_sha256': 'b' * 64},
+    {'action': 1, 'status': 'UNCHANGED', 'source_sha256': 'a' * 64, 'receipt': '1'},
+])
+def test_noop_journal_cannot_conceal_an_execution(controller, row):
+    factory, env, _, _ = controller
+    case, _ = write_score_closure_input(env, factory, 'CONTROL')
+    actions = env.out / 'candidate-checks/actions.jsonl'
+    actions.parent.mkdir()
+    actions.write_text(json.dumps(row) + '\n')
+    with pytest.raises(ValueError, match='unregistered check'):
+        ordinary_batch.require_auto_public_closure(env.out, case)
+
+
+@pytest.mark.parametrize('with_journal', [False, True])
+def test_score_admin_reaches_sealed_delivery_checks_for_abstained_control(
+        controller, monkeypatch, tmp_path, with_journal):
+    import sys
+
+    from contractedge.dataset.benchmark import file_sha
+    import score_admin
+
+    factory, env, _, _ = controller
+    case, policy = write_score_closure_input(env, factory, 'CONTROL')
+    batch = tmp_path
+    manifest, profile, binding, score = (batch / name for name in
+                                        ('resources.json', 'profile.json', 'binding.json', 'score'))
+    put(manifest, {})
+    put(profile, policy.profile)
+    put(binding, {'case_id': case['id'], 'broken': {'sha256': 'source'}, 'adapter_sha256': 'adapter'})
+    slot = {**case, 'score_binding': str(binding), 'live_out': str(env.out), 'score_out': str(score),
+            'profile': str(profile), 'case_binding': {'source_sha256': 'source'},
+            'score_assets': {'adapter_sha256': 'adapter'}}
+    put(env.out / 'identity.json', {'profile': policy.profile, 'profile_sha256': file_sha(profile)})
+    put(env.out / 'batch_preflight.json', {'status': 'PASS', 'case_id': case['id'],
+                                         'batch_manifest_sha256': file_sha(manifest)})
+    put(env.out / 'paid_claim.json', {'run_id': env.out.name})
+    put(env.out / 'generation_closed.json', {'closed': True, 'run_status': 'BudgetStop', 'model_calls': 0})
+    put(env.out / 'writer_closure.json', {'dispatch_closed': True, 'remaining': [], 'removed': []})
+    put(env.out / 'money.json', {'calls': []})
+    if with_journal:
+        path = env.out / 'candidate-checks/actions.jsonl'
+        path.parent.mkdir()
+        path.write_text(json.dumps({'action': 1, 'status': 'UNCHANGED', 'source_sha256': 'a' * 64}) + '\n')
+
+    monkeypatch.setattr(sys, 'argv', ['score_admin', '--batch', str(batch), '--slot',
+                                      case['id'] + '.CONTROL', '--freeze', 'synthetic'])
+    monkeypatch.setattr(score_admin, 'private', lambda p: p)
+    monkeypatch.setattr(score_admin, 'verified_plan', lambda *a, **kw: (
+        {'resources': str(manifest)}, {'slot': slot}))
+    monkeypatch.setattr(ordinary_batch, 'verify_scoring_assets', lambda _: None)
+    monkeypatch.setattr(score_admin, 'require_successful_exit', lambda *a, **kw: None)
+    monkeypatch.setattr(score_admin, 'subprocess', SimpleNamespace(check_output=lambda *a, **kw: ''))
+
+    # Leave delivery absent to prove the entry advances to the original seal
+    # gate. The fixture never creates a score binding or invokes a scorer.
+    with pytest.raises(FileNotFoundError, match='delivery.json'):
+        score_admin.main()
+    assert not (batch / 'pending-score-bindings').exists()
+    assert not score.exists()
