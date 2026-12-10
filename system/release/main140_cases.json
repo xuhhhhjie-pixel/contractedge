@@ -716,6 +716,13 @@
       "task_manifest_sha256": "758b9336dcfee8edc5c704da39c57f76d237fe42c6d57209a4f600300dcc6da7",
       "track": "R1"
     },
+    "RW-CAND-166": {
+      "release": "r1-v4.3",
+      "route": "r1-v4.3:helm-template-published-contract",
+      "source_sha256": "54f33cef31e0ce654f17d23de970e824351c02bd55043f9c1fb1652b93273f48",
+      "task_manifest_sha256": "bd9d9c4bacb78ddeddc9aaf56168ad121934144be3a27d84fbf90354d6b43274",
+      "track": "R1"
+    },
     "RW-CAND-171": {
       "release": "r1-v4.2",
       "route": "r1-v4.2:helm-template-published-contract",

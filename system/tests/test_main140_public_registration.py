@@ -15,7 +15,7 @@ def test_release_registry_includes_every_pinned_member():
     import live
 
     registered = live.case_index()
-    assert len(registered) == 148
+    assert len(registered) == 149
     assert 'RW-TEMPO-6509' in registered
     assert len({row['track'] for row in registered.values() if 'track' in row}) == 5
 

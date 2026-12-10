@@ -634,6 +634,25 @@
     ],
     "track": "R1"
   },
+  "RW-CAND-166": {
+    "adapter_native_case_id": "RW-CAND-166",
+    "broken_extracted": {
+      "bytes": 18946,
+      "inodes": 20
+    },
+    "images": [
+      "alpine/helm",
+      "python"
+    ],
+    "public_mount_archive_bytes": 248,
+    "resource_floors": "DEFAULT_COPIED_UNREVIEWED",
+    "sample_rule": "first file matching patchable path templates/*",
+    "status": "GENERATED",
+    "tools_differ_from_r3_r5_locks": [
+      "scorer/artifact_scoring.py"
+    ],
+    "track": "R1"
+  },
   "RW-CAND-171": {
     "adapter_native_case_id": "RW-CAND-171",
     "broken_extracted": {

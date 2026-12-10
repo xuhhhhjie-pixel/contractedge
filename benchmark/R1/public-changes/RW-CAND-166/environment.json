@@ -1,0 +1,50 @@
+{
+  "schema_version": "contractedge.public_execution.v1",
+  "runtime_image": "alpine/helm@sha256:76c375eed56144c68d6197c55bc5a4552fb42002190b796729901cbab3ae6e51",
+  "source_root_policy": "single-directory archive root normalization",
+  "scenarios": [
+    {
+      "name": "trigger",
+      "argv": [
+        "template",
+        "ct",
+        "/work",
+        "-n",
+        "contractedge",
+        "-f",
+        "/work/.contractedge-deps/r1-cand166/trigger-values.yaml"
+      ]
+    },
+    {
+      "name": "control",
+      "argv": [
+        "template",
+        "ct",
+        "/work",
+        "-n",
+        "contractedge",
+        "-f",
+        "/work/.contractedge-deps/r1-cand166/control-values.yaml"
+      ]
+    }
+  ],
+  "public_mounts": [
+    {
+      "archive": "public-inputs.tar.gz",
+      "sha256": "366d1fdff8080cbc8af47e2128c0d06943d3d821e21b7493fee42a58e219f5c4",
+      "target": "/work/.contractedge-deps/r1-cand166"
+    }
+  ],
+  "resources": {
+    "cpus": 1,
+    "memory_bytes": 536870912,
+    "pids": 64
+  },
+  "timeout_seconds": 120,
+  "network": "none",
+  "editable_paths": [
+    "templates/*",
+    "values.yaml"
+  ],
+  "platform": "linux/amd64"
+}
