@@ -7,6 +7,7 @@ from pathlib import Path
 from assets import HERE, read
 from benchmark_index import INDEX, SCORE_LOCK
 from contractedge.dataset.benchmark import file_sha
+from patch_line_prf import METRIC
 
 
 def pair_key(contract):
@@ -44,6 +45,9 @@ def export(plan, slot_name, score, membership, template_sha256, implementation):
         'budget': profile['budget'],
         'public_execution_feedback': profile.get('public_execution_feedback'),
         'system_implementation_sha256': implementation,
+        'gt_metric': {'id': METRIC, 'stage': 'after-seal-in-independent-evaluation',
+                      'binding': 'case/version/Broken reference required'},
+        'result_schema': 'contractedge.ordinary_arm_result.v1',
         'score': {
             'case_version': score.get("case_version", profile["case"]["case_version"]),
             'release': score['score_published_release'],

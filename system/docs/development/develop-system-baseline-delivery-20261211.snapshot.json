@@ -1030,7 +1030,7 @@
     "release/assets.py": "17857275c3f4e453a167cb607d85446c3329d872d324764fe3e26324d1a8cd07",
     "release/benchmark_index.py": "59bacdb78a79ad8b5d7304bbd6c618bd4ffea6f721bd14f38a4fec96df279897",
     "release/bind_score_assets.py": "c7cf30443b18a74766d8ae2528c1050897e485f408b12eb7b226bda6daee1493",
-    "release/compare_contracts.py": "1567ea9e34267664d5dbb972727f9ce31046bf5b746ec8c48288f1a4d42acdba",
+    "release/compare_contracts.py": "df7a284b040658ee707617c3646461be8de8d20ca3265e0f986bdedf100d06f1",
     "release/live.py": "87f7df16d1b5e2c5db91c952d8548e3df42e018bb2e9c2a987baefd9b405953d",
     "release/patch_line_prf.py": "97134b65119a8d7ebcb65c639995c01d7d7d33802941ad0b2a1a223b6bfb1f49",
     "release/prepare_round.py": "fe6e1636beaa1ded9f6d09d9fe53bd59d4d959eccaf955e34046c748f7a3e877",
@@ -1111,6 +1111,6 @@
     "scripts/verify_development_snapshot.py": "9da95978c46ce01e7e7fdc82d5b3de23b75778476b64b1577f2fe9703d1b6f3f",
     "scripts/verify_empty_reasoning_recovery.py": "61c44199fe21f34c0e573ed165be976140d6c32d69544ef1de14d71c101e303a"
   },
-  "tooling_files_sha256": "30e38a865a03b126d5b742e23ebff2aaffd61356abd49c4399029d34be2b31c4",
+  "tooling_files_sha256": "6cec9940b1163534e6f824f5d369b9b97a60d416a3fa00db814bcf3f2bb29b8c",
   "upstream_snapshot": "docs/development/develop-system-integrated-mechanisms-20261211.snapshot.json"
 }
