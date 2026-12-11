@@ -27,9 +27,12 @@
 - [Kubebuilder 产物检查对照，26 次](../system/release/examples/kubebuilder-product.selection.example.json)
 - [Kubebuilder 源码分页对照，26 次](../system/release/examples/kubebuilder-pagination.selection.example.json)
 
-在已装配公开资产与独立管理员资产后，参照[协作安装](COLLABORATOR_SETUP_ZH.md)和[有序轮次准备](EXPERIMENT_STORAGE_ROUND_ZH.md)执行无传输准备：
+在已装配公开资产与独立管理员资产后，参照[协作安装](COLLABORATOR_SETUP_ZH.md)和[有序轮次准备](EXPERIMENT_STORAGE_ROUND_ZH.md)执行无传输准备。准备器要求选择文件在检出目录以外，先复制到本地私有工作目录：
 
 ```bash
+install -d -m 700 "$CE_PRIVATE"
+CE_SELECTION="$CE_PRIVATE/selection.json"
+install -m 600 system/release/examples/ordinary-pair.selection.example.json "$CE_SELECTION"
 "$P" system/release/prepare_round.py --selection "$CE_SELECTION" \
   --output "$CE_PREPARATION" --root "$CE_WORK" --admin "$CE_ADMIN"
 ```
