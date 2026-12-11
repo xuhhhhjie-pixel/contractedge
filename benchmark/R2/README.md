@@ -10,6 +10,8 @@
 python3 tools/download_benchmark.py --class R2 --dest ./datasets --extract
 ```
 
+上面的下载工具取的是 v1 完整包（`benchmark-v1-20261019`，5 个分卷，含历史评分材料与 `runtime/` 镜像归档）。v2.2 的公开任务是在 v1 包的新副本上应用 [Release r2-v2.2-20261210](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r2-v2.2-20261210) 的 3 文件覆盖层，按覆盖层 `ASSETS.json` 先核对原摘要再替换；该 Release 没有 `BENCHMARK_ASSETS.json`，不能用 `--tag` 交给下载工具。装配时 `--task-dir` 按 `public/manifest.jsonl` 的 `task_path` 取。镜像归档用 v1 包内 `tools/load_images.py` 载入，要求 Docker 启用 containerd 镜像库。
+
 模型仅可见公开白名单任务与Broken工作区，不能读取完整包中的evaluation/、GT和历史修复。支持Linux/amd64；各案例实际观察边界和资源要求见包内README、task.yaml及运行契约。
 
 ## 冻结版本 v2.2（2026-12-10）
