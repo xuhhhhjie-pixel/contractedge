@@ -1,0 +1,22 @@
+{
+  "mode": "pairs",
+  "units": [
+    {
+      "planning_unit": 1,
+      "planning_seed_only": 0,
+      "case_order": [
+        "R3-KUBEBUILDER-5708"
+      ],
+      "arm_order": [
+        {
+          "case": "R3-KUBEBUILDER-5708",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "R3-KUBEBUILDER-5708",
+          "arm": "RESEARCH"
+        }
+      ]
+    }
+  ]
+}

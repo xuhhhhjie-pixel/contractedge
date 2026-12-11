@@ -1,0 +1,25 @@
+{
+  "mode": "post-edit-public-pair",
+  "public_product_check": "kubebuilder-helm-product-v1",
+  "calls_per_arm": 26,
+  "units": [
+    {
+      "planning_unit": 1,
+      "planning_seed_only": 0,
+      "case_order": [
+        "R3-KUBEBUILDER-5708"
+      ],
+      "arm_order": [
+        {
+          "case": "R3-KUBEBUILDER-5708",
+          "arm": "CONTROL"
+        },
+        {
+          "case": "R3-KUBEBUILDER-5708",
+          "arm": "TREATMENT"
+        }
+      ]
+    }
+  ],
+  "m2_read_presentation": "m2-read-page-4000-v1"
+}

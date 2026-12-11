@@ -187,8 +187,7 @@ def require_predecessor(case, batch_digest, *, bind_run=False, fusion=False):
             for report in (live / 'public-checks').glob('*/observation.json'):
                 if read(report)['status'] not in {'EXECUTION_PASS', 'EXECUTION_FAILED'}:
                     raise ValueError('explicit public check infrastructure failure')
-        if post_edit_public_pair.MARKER in case:
-            require_auto_public_closure(live, case)
+        require_post_edit_closure(live, case)
         if fusion and case['arm'] == 'RESEARCH' and not actions.is_file():
             abstention = read(live / 'fusion_m5_abstention.json')
             if abstention.get('status') != 'ABSTAINED' or abstention.get('execution') != 'NOT_RUN':
@@ -200,6 +199,14 @@ def require_predecessor(case, batch_digest, *, bind_run=False, fusion=False):
     except (OSError,KeyError,ValueError,TypeError) as err:
         raise ValueError(f'Prior ordinary batch case {case["id"]} did not close cleanly: {err}') from err
 
+
+def require_post_edit_closure(live, case):
+    policy = post_edit_public_pair.policy_for(case)
+    if policy in post_edit_public_pair.PRODUCT_POLICIES:
+        from contractedge.graph_repair.harness import product_closure
+        product_closure.require_published_build_closure(live, case)
+    elif policy is not None:
+        require_auto_public_closure(live, case)
 
 def require_auto_public_closure(live, case):
     profile = read(live/'identity.json')['profile']
@@ -346,18 +353,18 @@ def check(profile, profile_path, out, *, round_digest=None, unit_digest=None, qu
     serial_fusion = schema == FUSION_SERIAL_SCHEMA
     bridge_pair = schema == BRIDGE_PAIR_SCHEMA
     auto_pair = schema == post_edit_public_pair.SCHEMA
-    auto_policy = profile.get(post_edit_public_pair.MARKER)
+    auto_policy = post_edit_public_pair.policy_for(profile)
     research_auto = auto_policy == post_edit_public_pair.RESEARCH_OPT_IN
     if (research_auto and not serial_fusion) or (not research_auto and auto_pair != (auto_policy is not None)):
         raise ValueError('The post-edit public validation profile and manifest must use the same comparison')
     pair = fusion or schema == PAIR_SCHEMA
     cases=manifest['cases']
     case_ids={x['id'] for x in cases}
-    basis_policy = None
+    basis_policy = pair_policy = None
     if bridge_pair:
         basis_policy = validate_bridge_pair(cases, manifest.get('public_bridge'))
     elif auto_pair:
-        post_edit_public_pair.verify_slots(cases)
+        pair_policy = post_edit_public_pair.verify_slots(cases)
     elif serial_fusion:
         if len(cases) not in (2, 4) or len(case_ids)*2 != len(cases):
             raise ValueError('A fused batch must have one or two complete pairs')
@@ -389,10 +396,11 @@ def check(profile, profile_path, out, *, round_digest=None, unit_digest=None, qu
                 or profile['research']['m1']['sha256'] != bridge_checks.pair_identity()['packet_sha256']):
             raise ValueError('The public bridge profile does not belong to this frozen slot')
     slot = cases[position]
-    if slot.get(post_edit_public_pair.MARKER) != auto_policy:
+    if (post_edit_public_pair.policy_for(slot) != auto_policy
+            or slot.get(post_edit_public_pair.MARKER) != profile.get(post_edit_public_pair.MARKER)):
         raise ValueError('The slot and profile disagree on automatic public validation')
     if auto_pair or research_auto:
-        post_edit_public_pair.verify_profile(profile, slot['arm'], marker=slot[post_edit_public_pair.MARKER])
+        post_edit_public_pair.verify_profile(profile, slot['arm'], marker=pair_policy if auto_pair else auto_policy)
         if Path(slot['profile']) != profile_path.resolve() or not profile.get('round_unit'):
             raise ValueError('The post-edit public validation profile does not belong to the frozen round slot')
     if fusion and (bridge_pair or auto_pair or serial_fusion or 'shared_public' in profile):

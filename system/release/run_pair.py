@@ -67,12 +67,13 @@ def write_exact(path, payload):
         os.close(fd)
 
 
-def register_live(draft_path, approval, sidecar, *, slot, item, freeze, lock, source):
+def register_live(draft_path, approval, sidecar, *, slot, item, freeze, lock, source,
+                  calls_per_arm=post_edit_public_pair.DEFAULT_CALLS):
     auth=load(draft_path)
     require(auth['status']=='DRAFT_NOT_AUTHORIZED' and 'source' not in auth and 'utc' not in auth
             and auth['comparison_freeze_sha256']==freeze and auth['arm']==item['arm']
             and auth['case_id']==item['id'] and auth['run_id']==Path(item['live_out']).name
-            and auth['out']==item['live_out'] and auth['max_calls']==24
+            and auth['out']==item['live_out'] and auth['max_calls']==calls_per_arm
             and auth['cap_micro_cny']==auth['funding_cap_micro_cny']==7_200_000,
             'Independent authorization does not match this slot, cap or freeze')
     require(isinstance(source, str) and bool(source.strip()),'Approval source is required')
@@ -226,7 +227,8 @@ def run(lock_path, lock_digest, provider):
             draft, approval = (approvals / f'{slot}.{suffix}.json' for suffix in ('draft', 'live'))
             required(log, slot, 'draft', prefix + ['draft', *ident, *binding, '--out', str(draft)])
             register_live(draft, approval, log / f'{slot}.live-approval-receipt.json', slot=slot,
-                          item=plan['slots'][slot]['slot'], freeze=freeze, lock=lock_digest, source=bound_source)
+                          item=plan['slots'][slot]['slot'], freeze=freeze, lock=lock_digest, source=bound_source,
+                          calls_per_arm=index['limits']['calls_per_arm'] if index else post_edit_public_pair.DEFAULT_CALLS)
             live_argv = prefix + ['execute', *ident, *binding, '--authorized', str(approval)]
             code, _ = stage(log, slot, 'live', live_argv)
             if code == 2 and index is not None and index.get('delivery_policy') == delivery_isolation.POLICY:
