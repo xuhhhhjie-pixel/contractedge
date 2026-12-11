@@ -1,0 +1,11 @@
+{
+  "mode": "baseline",
+  "units": [
+    {
+      "planning_unit": 1,
+      "planning_seed_only": 1,
+      "case_order": ["R3-KUBEBUILDER-5708"],
+      "arm_order": [{"case": "R3-KUBEBUILDER-5708", "arm": "BASELINE"}]
+    }
+  ]
+}

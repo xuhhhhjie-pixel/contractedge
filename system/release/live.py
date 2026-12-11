@@ -373,11 +373,14 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
             and (research_post_edit_public_validation != post_edit_public_pair.POLICY
                  or any(case not in post_edit_public_pair.CASE_ORDER for case in case_ids))):
         raise ValueError('Automatic validation requires the versioned and already qualified published bridge cases')
+    baseline_serial = mode == ordinary_batch.BASELINE_MODE
+    if baseline_serial and (not round_unit or qualification_only or public_dependency_locator is not None):
+        raise ValueError('Baseline mode needs a frozen ordinary round without research options')
     auto_pair = mode == post_edit_public_pair.MODE
     if public_product_check is not None and not auto_pair:
         raise ValueError('The product check is restricted to its ordered research comparison')
-    if round_unit is not None and (mode not in ('pairs', post_edit_public_pair.MODE) or scratch_root is None):
-        raise ValueError("A round unit requires paired mode and frozen scratch")
+    if round_unit is not None and (mode not in ('pairs', ordinary_batch.BASELINE_MODE, post_edit_public_pair.MODE) or scratch_root is None):
+        raise ValueError("A round unit requires an ordered mode and frozen scratch")
     if auto_pair and (len(case_ids) != 1 or not preregistration or not round_unit or qualification_only):
         raise ValueError('The post-edit public validation pair needs one case and an ordered preregistered round')
     pair_calls = post_edit_public_pair.DEFAULT_CALLS
@@ -398,16 +401,17 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
         raise ValueError('A public basis policy requires the public bridge pair')
     if bridge_pair and (case_ids != [bridge_checks.CASE] or not preregistration):
         raise ValueError('The public bridge pair needs the registered development case and preregistration')
-    if mode=='pairs' and not 1<=len(set(case_ids))==len(case_ids)<=2:
-        raise ValueError('Specify one or two distinct cases for a paired batch')
+    if (mode == 'pairs' or baseline_serial) and not 1<=len(set(case_ids))==len(case_ids)<=2:
+        raise ValueError('Specify one or two distinct cases for an ordered batch')
     if mode=='single' and len(case_ids)!=1:
         raise ValueError('A single run binds one case')
     extended = set(case_ids) - read(HERE/'cases.json').keys()
     selected_scores = selected_score_registrations(extended)
     batch.mkdir(mode=0o700)
-    cases = sorted(case_ids)
     rng = random.Random(seed)
-    rng.shuffle(cases)
+    cases = list(case_ids) if baseline_serial else sorted(case_ids)
+    if not baseline_serial:
+        rng.shuffle(cases)
     device,topology = local_topology(batch/'not-claimed', scratch_root)
     slots, manifest_rows, bound = {}, [], {}
     entries = ('live.py', 'score_admin.py')
@@ -455,12 +459,12 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
         for name in ('supplemental_score_launch.py', 'supplemental_score_preflight.py', 'supplemental_baseline.py'):
             path = SYSTEM/'scripts'/name
             bound[str(path)] = file_sha(path)
-    run_namespace = uuid4().hex if extended or auto_pair or research_options else None
+    run_namespace = uuid4().hex if extended or auto_pair or research_options or baseline_serial else None
     for cid in cases:
         arms = (post_edit_public_pair.registered_case_order(pair_policy)[cid] if auto_pair else
                 sorted(bridge_checks.ARMS) if bridge_pair else
-                ['BASELINE'] if mode=='single' else ['BASELINE','RESEARCH'])
-        if not auto_pair:
+                ['BASELINE'] if mode=='single' or baseline_serial else ['BASELINE','RESEARCH'])
+        if not auto_pair and not baseline_serial:
             rng.shuffle(arms)
         for arm in arms:
             tag = f'{cid}.{arm}'
@@ -498,7 +502,8 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
                           'profile':p,'body':str(body),'files':files}
     manifest_path = batch/'resources.json'
     schema = (post_edit_public_pair.SCHEMA if auto_pair else ordinary_batch.BRIDGE_PAIR_SCHEMA if bridge_pair else
-              ordinary_batch.SCHEMA if mode=='single' else ordinary_batch.FUSION_SERIAL_SCHEMA)
+              ordinary_batch.SCHEMA if mode=='single' else ordinary_batch.BASELINE_SERIAL_SCHEMA if baseline_serial
+              else ordinary_batch.FUSION_SERIAL_SCHEMA)
     if auto_pair:
         post_edit_public_pair.verify_slots(manifest_rows)
     if bridge_pair:
@@ -677,7 +682,7 @@ def main():
         make.add_argument('--'+item,type=Path,required=True)
     make.add_argument('--case',choices=registered_case_ids(),action='append',required=True)
     make.add_argument('--seed',type=int,required=True)
-    make.add_argument('--mode',choices=['pairs','single',bridge_checks.MODE,post_edit_public_pair.MODE],default='pairs')
+    make.add_argument('--mode',choices=['pairs','single',ordinary_batch.BASELINE_MODE,bridge_checks.MODE,post_edit_public_pair.MODE],default='pairs')
     make.add_argument('--bridge-basis-policy', choices=[bridge_checks.public_basis_binding.POLICY])
     make.add_argument('--public-product-check', choices=[kubebuilder_product.VERSION])
     make.add_argument('--public-dependency-locator', choices=[common_entry.PUBLIC_DEPENDENCY_LOCATOR])
