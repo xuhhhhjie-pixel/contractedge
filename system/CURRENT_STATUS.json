@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-baseline-delivery-20261211.snapshot.json",
-    "snapshot_id": "develop-system-baseline-delivery-20261211",
-    "scope": "Ordinary standalone baseline, frozen comparison and offline patch metrics.",
+    "snapshot": "docs/development/develop-system-ordinary-result-export-20261212.snapshot.json",
+    "snapshot_id": "develop-system-ordinary-result-export-20261212",
+    "scope": "Evidence-only ordinary arm export; controller stays unchanged.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

@@ -1,0 +1,699 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ContractEdge ordinary arm result with receipt-derived measurements",
+  "$comment": "Use null when unavailable or not applicable. A proved zero may be reported as zero. BUILD_FAIL, NOT_SCORED and technical or missing outcomes retain their raw states and behavior UNKNOWN. Record independently of behavioral scoring. Confirm against writer closure, sealing and clean replay receipts. Provider prompt_tokens is the total input. Cache hit and miss are breakdowns when reported, not additions to the total. Request and reservation counts are distinct. Public execution time inside the controller is not added to controller wall time. Score time is separately measured. Count changed files and textual hunk additions/deletions from the sealed patch. Mark unsupported binary statistics as unavailable when an exact textual count cannot be established. Only compute in evaluation after sealing and after verifying the candidate and reference digests and the common Broken identity.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "identity",
+    "state",
+    "accounting",
+    "time",
+    "patch",
+    "gt",
+    "schema",
+    "resources",
+    "qualification_only",
+    "null_reasons"
+  ],
+  "properties": {
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "case_id",
+        "arm",
+        "system_commit",
+        "implementation_sha256",
+        "dataset_commit",
+        "case_version",
+        "freeze_sha256",
+        "pair_key_sha256",
+        "run_id",
+        "score_id",
+        "profile_sha256",
+        "candidate_tree",
+        "score_adapter_sha256"
+      ],
+      "properties": {
+        "case_id": {
+          "type": "string"
+        },
+        "arm": {
+          "enum": [
+            "BASELINE",
+            "RESEARCH"
+          ]
+        },
+        "system_commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "implementation_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "dataset_commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "case_version": {
+          "type": "string"
+        },
+        "freeze_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "pair_key_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "score_id": {
+          "type": "string"
+        },
+        "profile_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "candidate_tree": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "score_adapter_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "execution",
+        "generation_stop_raw",
+        "delivery_status_raw",
+        "legal_delivery",
+        "score_status_raw",
+        "score_reason_raw",
+        "score_calls_confirmed",
+        "behavior",
+        "pass",
+        "reason",
+        "writer_closed",
+        "replayed"
+      ],
+      "properties": {
+        "execution": {
+          "enum": [
+            "UNSTARTED",
+            "COMPLETED",
+            "TECHNICAL_STOP",
+            "UNKNOWN"
+          ]
+        },
+        "generation_stop_raw": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "delivery_status_raw": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "legal_delivery": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "score_status_raw": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "score_reason_raw": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "score_calls_confirmed": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "behavior": {
+          "enum": [
+            "PASS",
+            "SEMANTIC_FAIL",
+            "UNKNOWN"
+          ]
+        },
+        "pass": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "writer_closed": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "replayed": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    },
+    "accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model_requests_dispatched",
+        "settled_requests",
+        "provider_input_tokens",
+        "provider_output_tokens",
+        "provider_cache_hit_tokens",
+        "provider_cache_miss_tokens",
+        "settled_micro_cny",
+        "unknown_reservations",
+        "unknown_reserved_micro_cny",
+        "confirmed_transport_entries",
+        "requests_refused_before_dispatch",
+        "provider_usage_by_settlement",
+        "reserved_micro_cny",
+        "admission_reason",
+        "usage_origin",
+        "provider_usage_by_transport"
+      ],
+      "properties": {
+        "model_requests_dispatched": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "settled_requests": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "provider_input_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "provider_output_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "provider_cache_hit_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "provider_cache_miss_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "settled_micro_cny": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unknown_reservations": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unknown_reserved_micro_cny": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "confirmed_transport_entries": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "requests_refused_before_dispatch": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "provider_usage_by_settlement": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "object"
+          }
+        },
+        "reserved_micro_cny": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "admission_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "usage_origin": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "provider_usage_by_transport": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "time": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "controller_seconds",
+        "public_execution_count",
+        "public_execution_seconds",
+        "score_seconds",
+        "score_stage_seconds",
+        "score_time_basis",
+        "start_to_receipt_seconds",
+        "preflight_started_utc",
+        "archive_receipt_utc"
+      ],
+      "properties": {
+        "controller_seconds": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "public_execution_count": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "public_execution_seconds": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "score_seconds": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "score_stage_seconds": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "score_time_basis": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "start_to_receipt_seconds": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "preflight_started_utc": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "archive_receipt_utc": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "patch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sha256",
+        "empty_patch",
+        "changed_files",
+        "added_lines",
+        "deleted_lines"
+      ],
+      "properties": {
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "empty_patch": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "changed_files": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "added_lines": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "deleted_lines": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "gt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "metric",
+        "status",
+        "reference_sha256",
+        "precision",
+        "recall",
+        "f1",
+        "lemod_reference",
+        "base_sha256",
+        "candidate_sha256",
+        "reason"
+      ],
+      "properties": {
+        "metric": {
+          "const": "patch_line_prf_v1"
+        },
+        "status": {
+          "enum": [
+            "COMPUTED",
+            "NOT_COMPUTABLE",
+            "MISSING",
+            "NOT_RUN"
+          ]
+        },
+        "reference_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "precision": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "recall": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "f1": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "lemod_reference": {
+          "anyOf": [
+            {
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "base_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "candidate_sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "schema": {
+      "const": "contractedge.ordinary_arm_result.v2"
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "preflight_available": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "retained": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "cpu_seconds": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "peak_rss_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "required": [
+        "preflight_available",
+        "retained",
+        "cpu_seconds",
+        "peak_rss_bytes"
+      ]
+    },
+    "qualification_only": {
+      "type": "boolean"
+    },
+    "null_reasons": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  }
+}
