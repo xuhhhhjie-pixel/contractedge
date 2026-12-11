@@ -1,0 +1,41 @@
+{
+  "mode": "pairs",
+  "research_public_dependency_locator": "public-dependency-locator-v1",
+  "research_post_edit_public_validation": "post-edit-public-validation-v1",
+  "units": [
+    {
+      "planning_unit": 1,
+      "planning_seed_only": 0,
+      "case_order": [
+        "RW-PROMETHEUS-17807"
+      ],
+      "arm_order": [
+        {
+          "case": "RW-PROMETHEUS-17807",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "RW-PROMETHEUS-17807",
+          "arm": "RESEARCH"
+        }
+      ]
+    },
+    {
+      "planning_unit": 2,
+      "planning_seed_only": 0,
+      "case_order": [
+        "R4-EXTERNAL-SECRETS-6933"
+      ],
+      "arm_order": [
+        {
+          "case": "R4-EXTERNAL-SECRETS-6933",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "R4-EXTERNAL-SECRETS-6933",
+          "arm": "RESEARCH"
+        }
+      ]
+    }
+  ]
+}

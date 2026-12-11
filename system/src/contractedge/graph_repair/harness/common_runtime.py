@@ -63,6 +63,7 @@ class CommonEnvironment(DockerEnvironment):
         self.tool_count = 0
         self.candidate_checks = candidate_checks
         self.source_reader = source_reader
+        self.present_m2_reads = (profile.get(live_source.READ_PRESENTATION_FIELD) == live_source.READ_PRESENTATION_VERSION)
         self.literal_policy = literal_policy
         if literal_policy is not None and (source_writable or candidate_checks is None):
             raise ValueError('Literal actions require a read-only Shell and checked candidate boundary')
@@ -209,6 +210,12 @@ class CommonEnvironment(DockerEnvironment):
         }
         if receipt['status'] == 'EXECUTION_FAILED' and has_candidate_build_failure(receipt):
             projection['candidate_build_failure_observed'] = True
+        if getattr(self.runner, 'kubebuilder_product', False):
+            from contractedge.execution import kubebuilder_product
+            if (output / 'raw/public_execution.json').is_file():
+                projection['product_check'] = kubebuilder_product.project(output, result)
+            else:
+                projection['product_check'] = {'status': 'UNOBSERVED', 'snapshot_id': receipt['snapshot_id']}
         return projection
 
     def public_check(self, output, deadline, *, already_paused=False):
@@ -279,6 +286,13 @@ class CommonEnvironment(DockerEnvironment):
                                   'response_bytes': len(output.encode())})
                 result = {'output': output, 'returncode': 0}
                 record.update(result)
+                if (self.present_m2_reads and response.get('op') == 'read'
+                        and response.get('status') == 'TEXT_RANGE'):
+                    query = json.loads(clean_command.partition(' ')[2])
+                    rendered = live_source.encode(live_source.present_read(response, query.get('byte_offset', 0)))
+                    if rendered != output:
+                        record['model_output'] = rendered
+                    result['output'] = rendered
                 return result
             literal = self.literal_policy is not None and (clean_command == 'ce-edit' or clean_command.startswith('ce-edit '))
             if literal:

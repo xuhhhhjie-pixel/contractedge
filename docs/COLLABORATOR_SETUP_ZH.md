@@ -102,6 +102,8 @@ SLOT="$("$P" -c 'import json,sys; print(json.load(open(sys.argv[1]))["order"][0]
 "$P" system/release/score_admin.py --describe --batch "$BATCH" --freeze "$FREEZE" --slot "$SLOT"
 ```
 
+维护能力的缺省配置、研究组可选设置、Kubebuilder 开发配对和 50 案建议见[维护机制与配置示例](MAINTENANCE_MECHANISMS_ZH.md)。
+
 正式模型凭据放入用户所有的 0600 文件。运营者按 [provider 示例](../system/release/provider.example.json) 和 [账本示例](../system/release/history.example.json) 登记私有配置，并针对实际冻结取得授权。配对每臂最多 24 次真实请求，研究 M1 计入，每次预约最多 ¥0.30、每臂 ¥7.20。封存后正式评分独立授权且每臂最多一次，后继臂等待真实前序完成。 [正式操作与授权步骤](DEPLOY_ZH.md)
 
 ## 拉取更新

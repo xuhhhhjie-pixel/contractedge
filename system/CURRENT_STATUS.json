@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-broken-source-identity-20261211.snapshot.json",
-    "snapshot_id": "develop-system-broken-source-identity-20261211",
-    "scope": "Exact maintenance snapshot. Check the CI results for the checked-out commit.",
+    "snapshot": "docs/development/develop-system-integrated-mechanisms-20261211.snapshot.json",
+    "snapshot_id": "develop-system-integrated-mechanisms-20261211",
+    "scope": "Maintained delivery, scoring and versioned opt-in validation and read presentation.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
