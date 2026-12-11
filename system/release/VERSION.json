@@ -1,6 +1,6 @@
 {
   "adopted_system_commit": "d72a0d63465558a94fb9a79a11b0d011e1938e16",
-  "implementation_sha256": "6d582a19a84af25809a8c6bd06b06e3d39d7f635f88beaa0b29b22d979576ea3",
+  "implementation_sha256": "b22ee700c78b3adbdf2f3f31ea1e16fe0ba1a184f63b246d77e9fc09b87a2ef2",
   "dataset_commit": "c23f3baab3e1e59371912b6f783ddbbc37e969e4",
   "m1_projection": "verified-coordinates-v1",
   "m3": "literal-c",
@@ -23,5 +23,7 @@
   "post_edit_public_validation": "post-edit-public-validation-v1 / default off; explicit frozen one-shot opt-in",
   "public_dependency_locator": "public-dependency-locator-v1 / default off; explicit frozen published-bridge opt-in",
   "kubebuilder_public_product": "kubebuilder-helm-product-v1 / default off; explicit Kubebuilder 5708 opt-in; 26-call ordered follow-up available",
-  "m2_read_presentation": "m2-read-page-4000-v1 / explicit Kubebuilder research comparison; default off"
+  "m2_read_presentation": "m2-read-page-4000-v1 / explicit Kubebuilder research comparison; default off",
+  "ordinary_baseline_entry": "baseline-ordered-v1 / 24 calls under the ordinary paired contract",
+  "offline_gt_metric": "patch_line_prf_v1"
 }

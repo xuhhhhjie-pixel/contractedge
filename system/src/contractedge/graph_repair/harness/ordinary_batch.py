@@ -16,6 +16,8 @@ from contractedge.graph_repair.harness.live_score_resources import FIELDS, plan
 SCHEMA = 'contractedge.ordinary_live_score_batch.v1'
 PAIR_SCHEMA = 'contractedge.ordinary_same_case_live_score_pair.v1'
 FUSION_PAIR_SCHEMA = 'contractedge.fusion_same_case_live_score_pair.v1'
+BASELINE_MODE = 'baseline'
+BASELINE_SERIAL_SCHEMA = 'contractedge.baseline_serial_live_score_batch.v1'
 FUSION_SERIAL_SCHEMA = 'contractedge.fusion_serial_live_score_batch.v1'
 BRIDGE_PAIR_SCHEMA = 'contractedge.public_bridge_live_score_pair.v1'
 FUSION_PUBLIC_OUTCOMES = {
@@ -346,11 +348,12 @@ def check(profile, profile_path, out, *, round_digest=None, unit_digest=None, qu
     if manifest.get('scratch_root') != profile.get('scratch_root'):
         raise ValueError('Batch scratch binding differs from its profile')
     schema=manifest['schema']
-    schemas = ({FUSION_PAIR_SCHEMA, FUSION_SERIAL_SCHEMA, BRIDGE_PAIR_SCHEMA, post_edit_public_pair.SCHEMA}
+    schemas = ({FUSION_PAIR_SCHEMA, FUSION_SERIAL_SCHEMA, BASELINE_SERIAL_SCHEMA, BRIDGE_PAIR_SCHEMA, post_edit_public_pair.SCHEMA}
                if fusion else {SCHEMA, PAIR_SCHEMA})
     if schema not in schemas or manifest['dataset_main']!=profile['case']['dataset_main']:
         raise ValueError('The batch data identity differs from the paid profile')
     serial_fusion = schema == FUSION_SERIAL_SCHEMA
+    baseline_serial = schema == BASELINE_SERIAL_SCHEMA
     bridge_pair = schema == BRIDGE_PAIR_SCHEMA
     auto_pair = schema == post_edit_public_pair.SCHEMA
     auto_policy = post_edit_public_pair.policy_for(profile)
@@ -365,6 +368,9 @@ def check(profile, profile_path, out, *, round_digest=None, unit_digest=None, qu
         basis_policy = validate_bridge_pair(cases, manifest.get('public_bridge'))
     elif auto_pair:
         pair_policy = post_edit_public_pair.verify_slots(cases)
+    elif baseline_serial:
+        if not 1 <= len(cases) == len(case_ids) <= 2 or not profile.get('round_unit'):
+            raise ValueError('A baseline batch needs one or two distinct cases in a frozen round')
     elif serial_fusion:
         if len(cases) not in (2, 4) or len(case_ids)*2 != len(cases):
             raise ValueError('A fused batch must have one or two complete pairs')
@@ -385,7 +391,9 @@ def check(profile, profile_path, out, *, round_digest=None, unit_digest=None, qu
                    if x['id']==profile['case']['id'] and Path(x['live_out'])==out),None)
     if position is None:
         raise ValueError('The batch authorization applies to a different case or output')
-    if fusion and ({slot.get('arm') for slot in cases} != (bridge_checks.ARMS if bridge_pair or auto_pair else {'BASELINE','RESEARCH'})
+    allowed_arms = (bridge_checks.ARMS if bridge_pair or auto_pair else
+                    {'BASELINE'} if baseline_serial else {'BASELINE', 'RESEARCH'})
+    if fusion and ({slot.get('arm') for slot in cases} != allowed_arms
                    or cases[position].get('arm') != cfg['arm']):
         raise ValueError('Fusion pair profile and slot arm do not match')
     if bridge_pair:

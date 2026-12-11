@@ -294,3 +294,36 @@ def test_fusion_cross_case_gate_counts_previous_pair_and_freezes_shared_contract
         ordinary_batch.check({**profile,'shared_public':{**shared,'scenario':'other'}},profile_path,current)
     with pytest.raises(ValueError,match='different case'):
         ordinary_batch.check(profile,profile_path,Path(entries[0]['live_out']))
+
+
+def test_baseline_serial_requires_real_predecessor_and_ordinary_roles(tmp_path, monkeypatch):
+    from contractedge.dataset.benchmark import file_sha
+
+    manifest = tmp_path / 'batch.json'
+    profile_path = tmp_path / 'profile.json'
+    profile_path.touch()
+    topology = {'output': {'path': str(tmp_path), 'device': '1'}}
+    rows = [{'id': name, 'arm': 'BASELINE', 'live_out': str(tmp_path / f'live-{name}'),
+             'score_out': str(tmp_path / f'score-{name}'),
+             'phases': phases(amount(40, 5), amount(10, 2), amount(50, 7), amount(18, 3))}
+            for name in ('first', 'second')]
+    profile = {'case': {'id': 'first', 'dataset_main': 'a'*40},
+               'round_unit': {'root': str(tmp_path), 'number': 1}}
+
+    def update_manifest():
+        manifest.write_text(json.dumps({'schema': ordinary_batch.BASELINE_SERIAL_SCHEMA,
+                                        'dataset_main': 'a'*40, 'topology': topology, 'cases': rows}))
+        profile['fusion_pair'] = {'arm': 'BASELINE', 'manifest': manifest.name, 'sha256': file_sha(manifest)}
+
+    update_manifest()
+    monkeypatch.setattr(ordinary_batch, 'system_locations', lambda *args, **kwargs: {})
+    monkeypatch.setattr(ordinary_batch, 'measure', lambda paths: ({'1': amount(100, 100)}, topology))
+    monkeypatch.setattr(ordinary_batch, 'verify_scoring_assets', lambda cases: None)
+    assert ordinary_batch.check(profile, profile_path, Path(rows[0]['live_out']))['status'] == 'PASS'
+    with pytest.raises(ValueError, match='did not close'):
+        ordinary_batch.check({**profile, 'case': {**profile['case'], 'id': 'second'}},
+                             profile_path, Path(rows[1]['live_out']))
+    rows[1]['arm'] = 'RESEARCH'
+    update_manifest()
+    with pytest.raises(ValueError, match='slot arm'):
+        ordinary_batch.check(profile, profile_path, Path(rows[0]['live_out']))
