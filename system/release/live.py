@@ -408,9 +408,10 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
     extended = set(case_ids) - read(HERE/'cases.json').keys()
     selected_scores = selected_score_registrations(extended)
     batch.mkdir(mode=0o700)
-    cases = sorted(case_ids)
     rng = random.Random(seed)
-    rng.shuffle(cases)
+    cases = list(case_ids) if baseline_serial else sorted(case_ids)
+    if not baseline_serial:
+        rng.shuffle(cases)
     device,topology = local_topology(batch/'not-claimed', scratch_root)
     slots, manifest_rows, bound = {}, [], {}
     entries = ('live.py', 'score_admin.py')
@@ -463,7 +464,7 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
         arms = (post_edit_public_pair.registered_case_order(pair_policy)[cid] if auto_pair else
                 sorted(bridge_checks.ARMS) if bridge_pair else
                 ['BASELINE'] if mode=='single' or baseline_serial else ['BASELINE','RESEARCH'])
-        if not auto_pair:
+        if not auto_pair and not baseline_serial:
             rng.shuffle(arms)
         for arm in arms:
             tag = f'{cid}.{arm}'

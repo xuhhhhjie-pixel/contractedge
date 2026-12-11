@@ -24,7 +24,7 @@
       "configs/trial-isolation-acceptance-r2.example.json": "a1e5f1836e8da7beb0d45f7ee1a49e7fdd4b9eb0f7065c54fd9dd678d6e161ad",
       "configs/trial-isolation-acceptance.example.json": "7d9b608dd58c547a8acd2fbb7c6e2f6cca62e43b118251d5187648a7e8180b9e",
       "configs/trial-isolation-develop-system-automatic-public-score-closure-20261210.example.json": "dffe546a5bb83d1c8edf065d7f0efc69beebb9f4196abe4c71cc82ee4ec62963",
-      "configs/trial-isolation-develop-system-baseline-delivery-20261211.example.json": "a2a43222c45c91ac8ffbd6987fd49f6dbd5cb276b12300141299376c96ecf226",
+      "configs/trial-isolation-develop-system-baseline-delivery-20261211.example.json": "593c4ba336040166d63ecd705debffddcf2032055d6e1d38f538bad4f64c8fec",
       "configs/trial-isolation-develop-system-integrated-mechanisms-20261211.example.json": "6a392b247e91d7297811c377dc29a8f5fc4fdc33e14349977bdca30877b85a9f",
       "configs/trial-isolation-develop-system-optional-public-validation-and-dependencies-20261207.example.json": "f8f13c32fb5618bda7d7670061c71bddce503c8219fe8a1f9aec5956969241c6",
       "pyproject.toml": "eb21cbdd9e91178699c04ef78e0512c3f46105697396c32447d24d5b28de0ffd",
@@ -38,7 +38,7 @@
     },
     "validation_scope": "Maintained defaults, optional validation and Kubebuilder development comparisons."
   },
-  "configuration_sha256": "d419d3395f731ab8fe3f671c4e339e68c06582a93de280026ef582373a6ce98d",
+  "configuration_sha256": "17a62e56298c2a2fa389e03758738f1ca1dcea4a6bf9b4169eb435798329ccc5",
   "development_snapshot_id": "develop-system-baseline-delivery-20261211",
   "files": {
     "contractedge/__init__.py": "9f1fc927380d6b1bf6bcbe1d14e3c7ae984c9bbfaa73052b5c62fa1d517639c2",
@@ -1031,7 +1031,7 @@
     "release/benchmark_index.py": "59bacdb78a79ad8b5d7304bbd6c618bd4ffea6f721bd14f38a4fec96df279897",
     "release/bind_score_assets.py": "c7cf30443b18a74766d8ae2528c1050897e485f408b12eb7b226bda6daee1493",
     "release/compare_contracts.py": "1567ea9e34267664d5dbb972727f9ce31046bf5b746ec8c48288f1a4d42acdba",
-    "release/live.py": "8efe50126fd7fe3616f1bee71afb795976d3e731c240aa3fd0c1701df6a1958b",
+    "release/live.py": "87f7df16d1b5e2c5db91c952d8548e3df42e018bb2e9c2a987baefd9b405953d",
     "release/patch_line_prf.py": "97134b65119a8d7ebcb65c639995c01d7d7d33802941ad0b2a1a223b6bfb1f49",
     "release/prepare_round.py": "fe6e1636beaa1ded9f6d09d9fe53bd59d4d959eccaf955e34046c748f7a3e877",
     "release/public-tools/kubebuilder-product-v1/run.sh": "9737a955c52ba7e4c79a869c167eb417763810f72c3ff632105ec0e52757b209",
@@ -1111,6 +1111,6 @@
     "scripts/verify_development_snapshot.py": "9da95978c46ce01e7e7fdc82d5b3de23b75778476b64b1577f2fe9703d1b6f3f",
     "scripts/verify_empty_reasoning_recovery.py": "61c44199fe21f34c0e573ed165be976140d6c32d69544ef1de14d71c101e303a"
   },
-  "tooling_files_sha256": "5e134d20d0f9f3c56741254a2ac950f2c93a934047b54fd7425e604efd1732f5",
+  "tooling_files_sha256": "30e38a865a03b126d5b742e23ebff2aaffd61356abd49c4399029d34be2b31c4",
   "upstream_snapshot": "docs/development/develop-system-integrated-mechanisms-20261211.snapshot.json"
 }
