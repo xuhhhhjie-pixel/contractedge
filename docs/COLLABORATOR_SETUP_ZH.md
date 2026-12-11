@@ -1,6 +1,6 @@
 # develop-system 安装与运行
 
-支持 Linux amd64、CPython 3.10、glibc ≥ 2.28、Git、curl、tar 和 rootless Docker。工作盘须允许执行 parser。未显式绑定临时目录的旧入口要求运行输出、Docker 和宿主临时目录位于同一设备。新轮次可把宿主临时目录和输出冻结到 Docker 所在设备的私有目录。CPU、内存、PID、临时盘与时间按各案合同检查。 [跨单元准备和交付恢复](EXPERIMENT_STORAGE_ROUND_ZH.md)
+支持 Linux amd64、CPython 3.10、glibc ≥ 2.28、Git、curl、tar 和 rootless Docker（29.x，须启用 containerd 镜像库）。工作盘须允许执行 parser。未显式绑定临时目录的旧入口要求运行输出、Docker 和宿主临时目录位于同一设备。新轮次可把宿主临时目录和输出冻结到 Docker 所在设备的私有目录。CPU、内存、PID、临时盘与时间按各案合同检查。 [跨单元准备和交付恢复](EXPERIMENT_STORAGE_ROUND_ZH.md)
 
 ## 安装并验证文件
 
@@ -27,10 +27,14 @@ P="$CE_WORK/venv/bin/python"
 "$P" -c 'import contractedge; print(contractedge.__file__)'
 "$P" system/release/live.py prepare --help
 "$P" system/release/score_admin.py --help
-docker info --format '{{.CPUCfsQuota}} {{json .SecurityOptions}}'
+docker info --format '{{.CPUCfsQuota}} {{json .SecurityOptions}} {{json .DriverStatus}}'
 ```
 
-确认 Docker 返回 `true` 和 `name=rootless`。Python 导入位置应属于本次克隆。
+确认 Docker 返回 `true`、`name=rootless` 和 `["driver-type","io.containerd.snapshotter.v1"]`。Python 导入位置应属于本次克隆。
+
+案例锁和评分锁记录的是镜像的 OCI index 摘要，`docker image inspect sha256:<摘要>` 只在 containerd 镜像库下能解析。经典 overlay2 镜像库会在 `bind_score_assets.py`、`live.py prepare` 和冒烟的镜像核对处报 `No such image`。rootless Docker 在 `~/.config/docker/daemon.json` 加 `"features": {"containerd-snapshotter": true}` 后重启即可切换，原 overlay2 镜像仍留在磁盘但不再可见。`CPUCfsQuota` 为 `false` 时 `--cpus` 会报 `NanoCPUs can not be set`，需让 rootless 守护进程获得 cpu 控制器；实测在 systemd 已委派 cpu 的主机上，把 rootless 守护进程从 24.0.7 换成 29.1.3 后变为 `true`。同一账号另有 rootless 实例时，用 `DOCKERD_ROOTLESS_ROOTLESSKIT_STATE_DIR` 给本实例指定独立状态目录。
+
+完整包的 `runtime/` 目录附带该类别用到的镜像归档（R1 含自制 `contractedge/r1-helm-cli`，即 `sha256:280008a6…`），用包内 `tools/load_images.py --runtime-root <包>/runtime` 载入，脚本同样要求 containerd 镜像库。也可按摘要从 Docker Hub 拉取公开镜像；自行 `docker save` 导出时不要加 `--platform`，否则外层 index 丢失、镜像 ID 与锁不符。
 
 ## 获取公共资产并运行无付费冒烟
 
@@ -57,6 +61,8 @@ docker image inspect "$HELM_IMAGE" --format '{{.Id}}' || docker pull --platform 
   --anchor 'replicaCount: 1' --comment '# ContractEdge offline qualification source marker.'
 ```
 
+对其他 Helm 案例做同样冒烟时，`--target` 取该任务 `environment.json` 的 `editable_paths` 中的值文件，路径相对归一化后的源码根。例如 `RW-CAND-166` 用 `--target values.yaml --anchor 'hostNetwork: false'`，不带 chart 目录前缀，否则报 `The neutral edit is not allowed by this benchmark`。
+
 正式 M2 解析器通过 `assets.py` 获取。其 [Go 源码](../system/src/contractedge/retrieval/live_go_parser.go) 只使用标准库。可按下例在锁定镜像离线构建开发版本。正式 profile 仍要求发布二进制的固定摘要。
 
 ```bash
@@ -76,7 +82,8 @@ sha256sum "$CE_WORK/m2-parser-local"
 [逐案资格表](../system/release/CASE_QUALIFICATION.json) 记录 150 案的版本、公开路线和缺口。50 案具备完整双组资格，100 案部分完成。资格表示接线与交接满足要求。正式运行还需当前资产、现场资源和授权。
 
 - 五个原发布案例和 parser 可用 [资产锁](../system/release/assets.json) 自动获取。R1 沿用的 29 案公开输入随本分支交付，按上例逐案装配；v4.3 新增的 `RW-CAND-166` 在 `system/release/public-assets/r1-v4.3-added-public-tasks.zip` 中，解压和装配方式相同。每案使用自己登记的镜像。
-- R2 公开任务沿用同身份的 v1 文件；`RW-CERTMANAGER-9128` 另传 `--overlay-dir system/release/public-assets/r2-v2.1-overlay/RW-CERTMANAGER-9128`。R3 使用相应的公开增量，R4/R5 按有效版本选择增量或重建包。普通目录传给 `--task-dir`，已登记的分离增量同时传 `--overlay-dir`，重建专用依赖用 `--rebuilt-dependencies`。历史整包由管理员在独立区域处理，生成侧只读实际公开白名单。 [发行资产索引](DEVELOP_ASSET_INDEX_ZH.md)
+- R1/R2 公开输入也可直接取自 [R1 v4.3 Release](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r1-v4.3-20261210)（完整公开任务包，任务目录在 `public/R1/tasks/<case>/`）和 [R2 v2.2 Release](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r2-v2.2-20261210)（应用于 v1 R2 包的 3 文件覆盖层），与本分支随附的公开输入装配结果相同。
+- R2 公开任务沿用同身份的 v1 文件；`RW-CERTMANAGER-9128` 另传 `--overlay-dir system/release/public-assets/r2-v2.1-overlay/RW-CERTMANAGER-9128`。R2 的 `--task-dir` 按 `public/manifest.jsonl` 中该案的 `task_path` 取，部分目录名带后缀（如 `RW-ARGO-ROLLOUTS-4604-public-assets-v1`），不能按案例名拼接。R3 使用相应的公开增量，R4/R5 按有效版本选择增量或重建包。普通目录传给 `--task-dir`，已登记的分离增量同时传 `--overlay-dir`，重建专用依赖用 `--rebuilt-dependencies`。历史整包由管理员在独立区域处理，生成侧只读实际公开白名单。 [发行资产索引](DEVELOP_ASSET_INDEX_ZH.md)
 - 管理员按 [内置案例锁](../system/release/cases.json) 或 [新增评分锁](../system/release/main140_score_locks.json) 装配受控 `evaluation`、评分工具与镜像。R1/R2 的受控评分包与镜像见 [R1/R2 评分登记](R1R2_SCORE_LOCKS_ZH.md)。用 `bind_score_assets.py` 登记到私有目录。对应资产缺失时仍可做无付费公开资格。正式配对准备会拒绝。 [评分交接合同](SCORE_HANDOFF_ZH.md)
 
 管理员资产装配后可准备普通和研究双组。以下命令只冻结、预检和描述资产。

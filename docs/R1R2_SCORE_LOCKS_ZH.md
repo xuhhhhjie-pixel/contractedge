@@ -1,4 +1,4 @@
-# R1 v4.3 / R2 v2.1 评分登记
+# R1 v4.3 / R2 v2.2 评分登记
 
 本文先记录 2026-12-04 登记的 R1 v4.2 与 R2 v2.1，再记录 2026-12-10 的 R1 v4.3 增补（见 [R1 v4.3 增补](#r1-v43-增补2026-12-10)）和 R2 v2.2 增补（见 [R2 v2.2 增补](#r2-v22-增补2026-12-10)）。
 
@@ -217,3 +217,20 @@ R2 冻结版升至 `R2-quality30-full-20261019-v2.2-frozen-20261210`（GitHub ma
 - **修正**：只改 `live.score_binding` 里 `score_public_identity` 的核对。对键 `broken-source.tar.gz`，除原有的文件名加摘要外，还接受“绑定里声明的 Broken 归档摘要等于该摘要，并且该归档文件在绑定的文件表里摘要也相同”。归档摘要才是身份，后面的评分命令行核对仍要求声明的 Broken 路径与摘要一致。其他键（如 `adapter.json`）仍要求文件名和摘要同时相符，没有变化。
 - **没有改动**：冻结包、受控评分交接包、锁行（`main140_score_locks.json` 原样）。
 - **测试**：`tests/test_score_binding_identity.py` 覆盖文件名为 `source.tar.gz` 或 `broken-source-v3.tar.gz` 且摘要相符时通过，摘要不符时失败，适配器改名或缺失时失败，原有 `broken-source.tar.gz` 命名仍通过，且该豁免不适用于其他键。
+
+## 正式入口复核（2026-12-11，无模型请求，无正式评分）
+
+在一台 Linux amd64 主机上全新克隆本分支，按 [安装与运行](COLLABORATOR_SETUP_ZH.md) 原样执行，环境为 rootless Docker 29.1.3、containerd 镜像库、`CPUCfsQuota=true`。
+
+| 步骤 | 结果 |
+| --- | --- |
+| 两份摘要清单 `sha256sum --strict -c`、依赖安装、`live.py prepare --help`、`score_admin.py --help` | 通过 |
+| 公开输入：R1/R2 Release 资产与本分支随附公开输入逐文件比对，两种来源各装配 6 案比对装配树 | 一致 |
+| `stage_benchmark.py` 装配 R1、R2 共 60 案（公开输入取自 Release） | 60/60 |
+| `bind_score_assets.py` 对受控评分包登记 60 案 | 60/60 |
+| `live.py prepare --mode pairs`、`live.py preflight`、`score_admin.py --describe` | 60/60（含上节修正后的 12 案） |
+| 无付费冒烟：OTEL（`qualify.py`）、`RW-CAND-067` 与 `RW-CAND-166` 的 Helm 冒烟（`qualify_benchmark.py`） | 通过 |
+
+- 用到的镜像均按锁内摘要解析：`python@sha256:bab1b7ef…`、`python@sha256:2d97f691…`、`golang@sha256:a688600c…`、`alpine/helm@sha256:76c375ee…`、`alpine/helm@sha256:c6d8088d…`，以及自制 `contractedge/r1-helm-cli`（`sha256:280008a6…`，见 [资产入口](DEVELOP_ASSET_INDEX_ZH.md)）。
+- `RW-ARGO-ROLLOUTS-4604` 的 `result_contract` 已写入管理员绑定和批次冻结；`score_admin.py --describe` 的输出不显示该字段。
+- **未验证**：真实模型运行与正式评分、管理员主机权限探针、score plan（候选封存后才生成）中的合同字段。
