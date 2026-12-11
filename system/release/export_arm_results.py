@@ -253,9 +253,11 @@ def arm_result(*, plan, tag, batch, identity, reference=None, qualification=Fals
     known_calls = grade.get('scorer_invocations', start_receipt.get('scorer_invocations'))
     if known_calls is None and not (score/'INVOCATION.json').exists() and (not started or terminal):
         known_calls = 0
+    replay = (bool(delivery.get('candidate_tree'))
+              and delivery['candidate_tree'] == delivery.get('replay_tree')) if delivery else None
     state = {'execution':execution,'generation_stop_raw':generation.get('run_status') or run.get('run_status'),
              'delivery_status_raw':delivery.get('status'),'legal_delivery':legal,
-             'writer_closed':writer.get('dispatch_closed'),'replayed':bool(legal) if delivery else None,
+             'writer_closed':writer.get('dispatch_closed'),'replayed':replay,
              'score_status_raw':status,'score_reason_raw':grade.get('reason'),
              'score_calls_confirmed':known_calls,'behavior':behavior,
              'pass':behavior == 'PASS' if behavior != 'UNKNOWN' else None,
@@ -288,6 +290,31 @@ def arm_result(*, plan, tag, batch, identity, reference=None, qualification=Fals
                'resources':resources,'gt':gt}
     return {'schema':'contractedge.ordinary_arm_result.v2','qualification_only':qualification,
             **grouped,'null_reasons':missing_reasons(grouped,started=started,scored=bool(known_calls),gt=gt)}
+
+
+def collect_arm(*, plan, tag, batch, identity, reference=None, qualification=False):
+    try:
+        return arm_result(plan=plan,tag=tag,batch=batch,identity=identity,
+                          reference=reference,qualification=qualification)
+    except (ValueError, KeyError, TypeError, OSError) as error:
+        # A damaged receipt cannot erase this planned slot or turn an unknown
+        # counter into zero. Fail closed on the round/profile identity in main.
+        groups = ('identity','state','accounting','time','patch','resources','gt')
+        schema = read(HERE/'result_contract_v2.json')['properties']
+        row = {key:dict.fromkeys(schema[key]['required']) for key in groups}
+        slot = plan['slots'][tag]['slot']
+        row['identity'].update(identity,run_id=Path(slot['live_out']).name,
+                               score_id=Path(slot['score_out']).name,
+                               profile_sha256=plan['files'][slot['profile']],
+                               score_adapter_sha256=slot['score_assets']['adapter_sha256'])
+        row['state'].update(execution='UNKNOWN',behavior='UNKNOWN',
+                            reason=f'EVIDENCE_READ_FAILED:{type(error).__name__}')
+        row['gt'].update(metric=METRIC,status='NOT_COMPUTABLE',reason='EVIDENCE_READ_FAILED',
+                         base_sha256=slot['case_binding']['source_sha256'])
+        missing = {f'{group}.{key}':'EVIDENCE_READ_FAILED' for group in groups
+                   for key,value in row[group].items() if value is None}
+        return {'schema':'contractedge.ordinary_arm_result.v2','qualification_only':qualification,
+                **row,'null_reasons':missing}
 
 
 def statistics_for(rows, planned):
@@ -358,7 +385,7 @@ def main():
                       'implementation_sha256':plan['implementation_sha256'],'dataset_commit':plan['dataset'],
                       'case_version':metadata['case']['case_version'],'freeze_sha256':unit['freeze_sha256'],
                       'pair_key_sha256':contract['pair_key_sha256']}
-            rows.append(arm_result(plan=plan,tag=tag,batch=batch,identity=identity,
+            rows.append(collect_arm(plan=plan,tag=tag,batch=batch,identity=identity,
                                    reference=gt.get(Path(slot['live_out']).name),
                                    qualification=bool(plan.get('qualification_only'))))
     print(json.dumps({'schema':'contractedge.ordinary_round_results.v2','round_sha256':args.round_sha256,

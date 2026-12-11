@@ -9,7 +9,7 @@ import pytest
 
 RELEASE = Path(__file__).resolve().parents[1] / 'release'
 sys.path.insert(0, str(RELEASE))
-from export_arm_results import arm_result, statistics_for  # noqa: E402
+from export_arm_results import collect_arm, statistics_for  # noqa: E402
 
 SCHEMA = json.loads((RELEASE/'result_contract_v2.json').read_bytes())
 TAG = 'fixture.BASELINE'
@@ -34,7 +34,7 @@ def evidence(tmp_path):
             'score_assets':{'adapter_sha256':DIGEST},'case_binding':{'source_sha256':DIGEST}}
     plan = {'slots':{TAG:{'slot':slot}},'files':{profile:DIGEST}}
     def export(*, reference=None, qualification=True):
-        row = arm_result(plan=plan,tag=TAG,batch=batch,identity=IDENTITY,reference=reference,
+        row = collect_arm(plan=plan,tag=TAG,batch=batch,identity=IDENTITY,reference=reference,
                          qualification=qualification)
         jsonschema.validate(row,SCHEMA)
         for section in ('identity','state','accounting','resources','time','patch','gt'):
@@ -143,3 +143,13 @@ def test_reported_usage_is_independent_of_settlement(evidence):
     assert row['provider_usage_by_transport'][0]['prompt_cache_hit_tokens']==28
     write(response,{'usage':{'prompt_tokens':600}})
     assert export()['accounting']['provider_input_tokens'] is None
+
+
+
+def test_corrupt_receipt_keeps_planned_arm_unknown(evidence):
+    _, live, _, export = evidence
+    live.mkdir()
+    (live/'money.json').write_text('{')
+    row=export()
+    assert row['state']['execution']=='UNKNOWN'
+    assert row['null_reasons']['accounting.model_requests_dispatched']=='EVIDENCE_READ_FAILED'

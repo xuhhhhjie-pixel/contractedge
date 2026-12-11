@@ -365,7 +365,7 @@
     "tests/test_execution_timeout_guard.py": "3b823844a7ba01ada3335c422186bb385b9e96b4de7eb562070bdb91a2599cfb",
     "tests/test_explicit_obligation_lineage.py": "f1a9b73485892bcfe84116ef8f3ed684307ab4e4a07d1d769f8025f41a10ca8c",
     "tests/test_explicit_open_projection.py": "1141c74e244d506a467da8482ae0fdc9c629a19455d8ea52d49686efc3f9109a",
-    "tests/test_export_arm_results.py": "fb5704f6baf63b7c268304b1478c0535b754be260ea57dfaa3594001272cfed3",
+    "tests/test_export_arm_results.py": "bd9f069e4b746163d5a6df6c35461810995af14e1c7fe34a46047560faac6471",
     "tests/test_extension_selection_context.py": "fffece1c3c5e8edac03a8a8b2b3957a923b6dea4e448424af086c795934242f3",
     "tests/test_extension_support_continuity.py": "7ab8120d0f7eda2c08d7096ab2f138d98f4b1c849c402e537ee1c0f529d4193b",
     "tests/test_fact_gap_closure.py": "e19022d8a5595048f8948897a9b9e034dbc4f1deecc54325113703496ede64a9",
@@ -1034,7 +1034,7 @@
     "release/benchmark_index.py": "59bacdb78a79ad8b5d7304bbd6c618bd4ffea6f721bd14f38a4fec96df279897",
     "release/bind_score_assets.py": "c7cf30443b18a74766d8ae2528c1050897e485f408b12eb7b226bda6daee1493",
     "release/compare_contracts.py": "df7a284b040658ee707617c3646461be8de8d20ca3265e0f986bdedf100d06f1",
-    "release/export_arm_results.py": "47c4948a07994cc0d7ff8d09f77092d5ef6e2ea786bb619cb4aa97189eedf915",
+    "release/export_arm_results.py": "932ce55d51cdb56b61da36b7b9780dcacabf0ee9f30ca7b8b884db1275429398",
     "release/live.py": "87f7df16d1b5e2c5db91c952d8548e3df42e018bb2e9c2a987baefd9b405953d",
     "release/patch_line_prf.py": "97134b65119a8d7ebcb65c639995c01d7d7d33802941ad0b2a1a223b6bfb1f49",
     "release/prepare_round.py": "fe6e1636beaa1ded9f6d09d9fe53bd59d4d959eccaf955e34046c748f7a3e877",
@@ -1116,6 +1116,6 @@
     "scripts/verify_development_snapshot.py": "9da95978c46ce01e7e7fdc82d5b3de23b75778476b64b1577f2fe9703d1b6f3f",
     "scripts/verify_empty_reasoning_recovery.py": "61c44199fe21f34c0e573ed165be976140d6c32d69544ef1de14d71c101e303a"
   },
-  "tooling_files_sha256": "841688853d0f8db36b31cbb7fac3071d248929837550fb96ae1d852e4fa409bd",
+  "tooling_files_sha256": "11589bad44b6048393d5054e5ec1b16bb4e549551f896e66ecc3c050651aef81",
   "upstream_snapshot": "docs/development/develop-system-baseline-delivery-20261211.snapshot.json"
 }
