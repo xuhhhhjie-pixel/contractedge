@@ -10,6 +10,8 @@
 python3 tools/download_benchmark.py --class R1 --dest ./datasets --extract
 ```
 
+上面的下载工具取的是 v1 完整包（`benchmark-v1-20261019`，含历史评分材料与 `runtime/` 镜像归档），不含 v4.3 新增的 `RW-CAND-166`。v4.3 的 30 案公开任务请下载 [Release r1-v4.3-20261210](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r1-v4.3-20261210) 的完整公开任务包，按包内 `ASSETS.json` 核对后使用 `public/`；该 Release 没有 `BENCHMARK_ASSETS.json`，不能用 `--tag` 交给下载工具。镜像归档用 v1 包内 `tools/load_images.py` 载入，要求 Docker 启用 containerd 镜像库。
+
 模型仅可见公开白名单任务与Broken工作区，不能读取完整包中的evaluation/、GT和历史修复。支持Linux/amd64；各案例实际观察边界和资源要求见包内README、task.yaml及运行契约。
 
 ## 冻结版本 v4.3（2026-12-10）
