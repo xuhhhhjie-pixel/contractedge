@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-baseline150-additional-routes-and-export-20261212.snapshot.json",
-    "snapshot_id": "develop-system-baseline150-additional-routes-and-export-20261212",
-    "scope": "BASELINE score route registrations, exact symlink qualification and read-only process export.",
+    "snapshot": "docs/development/develop-system-baseline150-native-score-20261212.snapshot.json",
+    "snapshot_id": "develop-system-baseline150-native-score-20261212",
+    "scope": "Native score adapters, scoped score timeout, and CRI-O qualification.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

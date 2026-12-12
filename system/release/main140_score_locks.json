@@ -1,4 +1,94 @@
 {
+  "CRI-O-7954": {
+    "case_version": "r5-v3.4-rebuilt-20261126",
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 5368709120,
+          "inodes": 120000
+        },
+        "post_score_retained": {
+          "bytes": 1610612736,
+          "inodes": 64188
+        },
+        "score_required_free": {
+          "bytes": 4294967296,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "native_release_score.py",
+      "evaluation": {
+        "native-release-routes/CRI-O-7954.json": "5354bfac1ff2598bb568da698a39f4794a5738994798a478bf2aa10e4e72a528",
+        "native/CRI-O-7954/NATIVE.json": "634cf20ddcd090bfe6766a2cd4f19a94f3bd98148d1c22b511fc6979af235c1c",
+        "native/CRI-O-7954/files/README.md": "d3ea3288bf8dee0c7da9e3de89018977cafc634d3d10b3e30dc0b93e3e4d48ea",
+        "native/CRI-O-7954/files/adapter.json": "a5ebf5e94f1e3acbf95223cc5282d5d5b58bfd39a05822561aa1fefeeca477c8",
+        "native/CRI-O-7954/files/behavior-bridge-v1.tar.gz": "c2f329ebebb3eb32e9e621bc6d3d58ace5ad3c9342eef869f524cbf7f6fc9c8a",
+        "native/CRI-O-7954/files/isolated-oracle-v1.tar.gz": "77aa65ec07065b14ea235c46ad3d8cd717544eea203a78022130361d4cfa96b7",
+        "native/CRI-O-7954/files/managed_cleanup.py": "e5ba3d17bf67fea24deed798a4e37e14afa37f949af5f34f8567fd5d9d6a435f",
+        "native/CRI-O-7954/files/patches/empty.patch": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "native/CRI-O-7954/files/patches/historical.patch": "23e838a5deb24d0c148c92357a2432ed73ed318330805fea10353f11cbf7f90d",
+        "native/CRI-O-7954/files/patches/oracle-tamper.patch": "6bcb39b27c387d408dada923906128d8e9a999e18e47fa4a76f2ea5b8067e9fc",
+        "native/CRI-O-7954/files/patches/unrelated-v2.patch": "445ff006f3451cca3765084e7224addcdd2894ec30e608e5408b0bc07dd480b1",
+        "native/CRI-O-7954/files/patches/unrelated.patch": "e3a535c14c1794ba9702b616fd7cda0da7dead696dbd0cc276a3a940e10d61ee",
+        "native/CRI-O-7954/files/public/broken-source.tar.gz": "9de91356a94433aa5d9930b2fbbe5dc20a42c6fb2316432536a5338185d45ec2",
+        "native/CRI-O-7954/files/runner-entry.json": "9c27ea178191e4248e8a9b95c4ffa0ec90ca8767ba80d798c4a68ab98dfa67a2",
+        "native/CRI-O-7954/files/runner-freeze.json": "85a05eeaabd86e16361dec01d96b4b14f6e329cc925161bd751f66462f4c47cd",
+        "native/CRI-O-7954/files/runner.py": "8a48ab466d9ca8dafd37e9551e8c739320420cc238f225774b16723e3078f311",
+        "native/CRI-O-7954/files/vendor/scorer/README.md": "9d17ae25cc99e307cd9af7801654feb4833a933bd8be851325834498a805f421",
+        "native/CRI-O-7954/files/vendor/scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "native/CRI-O-7954/files/vendor/scorer/artifact_adapter.py": "7fc39d98b0e1a6eef8c12bd8f5a93a8a0b05c4984558b64604636b3a7f0334a9",
+        "native/CRI-O-7954/files/vendor/scorer/artifact_cli.py": "90cd32c695289c3b70f552bc9f408d97279480dd0490fa01719f5ed124515130",
+        "native/CRI-O-7954/files/vendor/scorer/artifact_scoring.py": "1bf4d0b5c3d20d32f32aca94fbab804aa65e3a779d6a61a602e45da579f8ee34",
+        "native/CRI-O-7954/files/vendor/scorer/cli.py": "5838f51c43da71f32b9b57636ca850bb02112aa7659f76a814d8c4286c1d0529",
+        "native/CRI-O-7954/files/vendor/scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "native/CRI-O-7954/files/vendor/scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "native/CRI-O-7954/files/vendor/scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "native/CRI-O-7954/files/vendor/scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48",
+        "native/CRI-O-7954/files/vendor/scorer/scoring.py": "78c73083ab54a17fe78334e097cc19b583d5974f2dc7575eee907a3cf9fd60a2",
+        "native/CRI-O-7954/run_native_release.py": "7d3984565448a4db0904a188f80b6712b4413397f641e2d93fdc1e01bbd79233"
+      },
+      "runtime_resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 512
+      },
+      "sample": "server/label_unsupported.go",
+      "scorer_timeout_seconds": 3300,
+      "source_mount_mode": "readonly",
+      "tools": {
+        "native_release_score.py": "d0bd99bf40ef9ce64d26d8e61890dd9f403eef3a420bc0d69822ae4c9572c04c",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "5354bfac1ff2598bb568da698a39f4794a5738994798a478bf2aa10e4e72a528",
+      "baseline_tree": "29af6e836ceb7f85abcdc0fe7989b68056fdf3da",
+      "broken_source_sha256_with_permissions": "34a230ba5be48b32ff8f919f5466c663b3f49a356f60e5b3d58cce118b213239"
+    },
+    "score_images": {
+      "golang@sha256:3d699e4d15d0f8f13c9195c0632a16702b8cbdece2955af1c23b37ae5d55a253": "sha256:3d699e4d15d0f8f13c9195c0632a16702b8cbdece2955af1c23b37ae5d55a253",
+      "python:3.11-slim-bookworm@sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b": "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b"
+    },
+    "score_public_identity": {
+      "CRI-O-7954.json": "5354bfac1ff2598bb568da698a39f4794a5738994798a478bf2aa10e4e72a528",
+      "broken-source.tar.gz": "9de91356a94433aa5d9930b2fbbe5dc20a42c6fb2316432536a5338185d45ec2"
+    },
+    "score_published_release": "v1-ce-v3.3-20261124"
+  },
   "R3-CDK8S-327": {
     "case_version": "v1-ce-v3.3-20261124",
     "resource_floors": {

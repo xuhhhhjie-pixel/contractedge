@@ -48,7 +48,8 @@ def main():
     binding=read(Path(case['score_binding']))
     if (binding['case_id']!=cid or binding['broken']['sha256']!=case['case_binding']['source_sha256']
             or binding['adapter_sha256']!=case['score_assets']['adapter_sha256']
-            or binding.get('result_contract')!=case['score_assets'].get('result_contract')):
+            or binding.get('result_contract')!=case['score_assets'].get('result_contract')
+            or binding.get('score_timeout_seconds')!=case['score_assets'].get('score_timeout_seconds')):
         raise ValueError('Score binding belongs to a different case, source or release')
     ordinary_batch.verify_scoring_assets([case])
     if args.describe:
@@ -145,7 +146,8 @@ def main():
         'permission_tools':str(HERE/'score_permission_tools.py'),
         'free_space_minimum_by_path':{v['path']:floors[v['device']]['bytes'] for v in topology.values()
                                      if v['device'] in floors},'single_use':True,
-        **({'result_contract':binding['result_contract']} if 'result_contract' in binding else {})}
+        **({'result_contract':binding['result_contract']} if 'result_contract' in binding else {}),
+        **({'score_timeout_seconds':binding['score_timeout_seconds']} if 'score_timeout_seconds' in binding else {})}
     if args.qualification:
         plan['qualification_only'] = True
     if not delivery['paths']:

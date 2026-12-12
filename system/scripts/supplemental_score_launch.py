@@ -14,6 +14,9 @@ import tempfile
 
 SCORER_UMASK = 0o022
 QUALIFICATION_CASE = 'CE-LOCAL-SCORE-FIXTURE'
+DEFAULT_SCORE_TIMEOUT_SECONDS = 900
+MAX_SCORE_TIMEOUT_SECONDS = 3600
+SCORER_CLEANUP_GRACE_SECONDS = 75
 PAIR_EXITS = {('PASS', 'ALL_EXPECTED_CELLS_MATCH'): 0,
               ('SEMANTIC_FAIL', 'REQUIRED_BEHAVIOR_FAILED'): 1}
 
@@ -109,7 +112,15 @@ def claimed_freeze(freeze_path, plan):
     return observed
 
 
+def score_timeout(freeze):
+    timeout = freeze.get('score_timeout_seconds', DEFAULT_SCORE_TIMEOUT_SECONDS)
+    if type(timeout) is not int or not DEFAULT_SCORE_TIMEOUT_SECONDS <= timeout <= MAX_SCORE_TIMEOUT_SECONDS:
+        raise ValueError('Invalid pinned scorer timeout')
+    return timeout
+
+
 def verify_resources(freeze):
+    score_timeout(freeze)
     endpoint=freeze['docker_host']
     if os.environ.get('DOCKER_HOST')!=endpoint or os.environ.get('DOCKER_CONTEXT'):
         raise ValueError('The frozen rootless socket is required')
@@ -213,6 +224,7 @@ def normal_permission_check(freeze, freeze_path, output):
 
 
 def invoke_scorer(freeze, output):
+    timeout = score_timeout(freeze)
     write_once(output / 'INVOCATION.json', {'argv': freeze['argv'], 'umask': '022',
                'patch_sha256': freeze['patch_sha256'], 'max_calls': 1,
                'preflight_sha256': digest(output / 'preflight.stdout')})
@@ -232,14 +244,23 @@ def invoke_scorer(freeze, output):
             try:
                 write_once(output / 'SCORER_STARTED.json', {'pid': scorer.pid, 'scorer_invocations': calls})
                 try:
-                    exit_code = scorer.wait(timeout=900)
+                    exit_code = scorer.wait(timeout=timeout)
                     failure = 'NO_RESULT_OR_BAD_EXIT'
                 except subprocess.TimeoutExpired:
                     failure = 'SCORER_TIMEOUT'
             finally:
                 if scorer.poll() is None:
-                    scorer.kill()
-                    scorer.wait()
+                    if timeout != DEFAULT_SCORE_TIMEOUT_SECONDS:
+                        # Opt-in wrappers use SIGTERM to close the pinned
+                        # named container before the outer process is reaped.
+                        scorer.terminate()
+                        try:
+                            scorer.wait(timeout=SCORER_CLEANUP_GRACE_SECONDS)
+                        except subprocess.TimeoutExpired:
+                            pass
+                    if scorer.poll() is None:
+                        scorer.kill()
+                        scorer.wait()
     record = {'scorer_invocations': calls, 'exit_code': exit_code, 'patch_sha256': freeze['patch_sha256'],
               'status': 'NOT_SCORED', 'reason': failure}
     artifact = Path(freeze['argv'][-1]) / 'score.json'

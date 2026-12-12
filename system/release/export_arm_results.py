@@ -461,7 +461,8 @@ def statistics_for(rows, planned):
     if started and all(t['preflight_started_utc'] and t['archive_receipt_utc'] for t in started):
         window = span(min(t['preflight_started_utc'] for t in started),
                       max(t['archive_receipt_utc'] for t in started))
-    return {'planned':planned,'official_rows':len(official),'observed_run_window_seconds':window,'independent_pass':sum(s['pass'] is True for s in states),
+    result = {'planned':planned,'official_rows':len(official),'observed_run_window_seconds':window,
+            'independent_pass':sum(s['pass'] is True for s in states),
             'legal_delivery_and_pass':sum(s['pass'] is True and s['legal_delivery'] for s in states),
             'legal_delivery':sum(s['legal_delivery'] is True for s in states),
             'score_result_coverage':sum(s.get('score_receipt_verified') is True for s in states),
@@ -472,6 +473,14 @@ def statistics_for(rows, planned):
             'score_status_counts':dict(Counter(s['score_status_raw'] or 'NO_RAW_RESULT' for s in states)),
             'gt_computed':sum(r['gt']['status']=='COMPUTED' for r in official),'observations':series,
             'note':'Stage sums overlap. Wall clock is the earliest to latest recorded receipt for started slots.'}
+    result['rates_over_planned'] = {key:result[key]/planned if planned else None for key in (
+        'independent_pass','legal_delivery_and_pass','legal_delivery','score_result_coverage',
+        'behavior_result_coverage','gt_computed')}
+    flags = [r['patch']['empty_patch'] for r in official if type(r['patch']['empty_patch']) is bool]
+    result['empty_patch'] = {'count':sum(flags),'observed_sealed_patches':len(flags),
+                             'missing_from_plan':planned-len(flags),
+                             'rate_over_observed':sum(flags)/len(flags) if flags else None}
+    return result
 
 
 def main():
