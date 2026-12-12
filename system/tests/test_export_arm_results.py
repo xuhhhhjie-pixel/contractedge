@@ -1,0 +1,155 @@
+"""Exercise evidence-based result export for ordinary arm states."""
+from hashlib import sha256
+import json
+from pathlib import Path
+import sys
+
+import jsonschema
+import pytest
+
+RELEASE = Path(__file__).resolve().parents[1] / 'release'
+sys.path.insert(0, str(RELEASE))
+from export_arm_results import collect_arm, statistics_for  # noqa: E402
+
+SCHEMA = json.loads((RELEASE/'result_contract_v2.json').read_bytes())
+TAG = 'fixture.BASELINE'
+DIGEST = 'a' * 64
+IDENTITY = {'case_id':'fixture','arm':'BASELINE','system_commit':'b'*40,
+            'implementation_sha256':DIGEST,'dataset_commit':'c'*40,
+            'case_version':'fixture-v1','freeze_sha256':DIGEST,'pair_key_sha256':DIGEST}
+
+
+def write(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value)+'\n')
+
+
+@pytest.fixture
+def evidence(tmp_path):
+    batch = tmp_path/'batch'
+    batch.mkdir()
+    live, score = batch/'live-example', batch/'score-example'
+    profile = str(batch/'profile.json')
+    slot = {'live_out':str(live),'score_out':str(score),'profile':profile,
+            'score_assets':{'adapter_sha256':DIGEST},'case_binding':{'source_sha256':DIGEST}}
+    plan = {'slots':{TAG:{'slot':slot}},'files':{profile:DIGEST}}
+    def export(*, reference=None, qualification=True):
+        row = collect_arm(plan=plan,tag=TAG,batch=batch,identity=IDENTITY,reference=reference,
+                         qualification=qualification)
+        jsonschema.validate(row,SCHEMA)
+        for section in ('identity','state','accounting','resources','time','patch','gt'):
+            assert all(f'{section}.{field}' in row['null_reasons']
+                       for field, value in row[section].items() if value is None)
+        return row
+    return batch, live, score, export
+
+
+def test_unstarted_arm_retains_plan(evidence):
+    _, _, _, export = evidence
+    row = export(qualification=False)
+    assert row['state']['execution'] == 'UNSTARTED'
+    assert row['accounting']['model_requests_dispatched'] == 0
+    assert row['state']['score_calls_confirmed'] == 0
+    assert row['null_reasons']['identity.candidate_tree'] == 'NOT_STARTED'
+    scores = statistics_for([row], 150)
+    assert scores['planned'] == 150
+    assert scores['independent_pass'] == 0
+    assert scores['observations']['f1']['missing_from_plan'] == 150
+
+
+@pytest.mark.parametrize('outcome', ['PASS','SEMANTIC_FAIL','BUILD_FAIL'])
+def test_verified_delivery_and_score_preserve_raw_outcome(evidence, outcome):
+    batch, live, score, export = evidence
+    patch = sha256(b'').hexdigest()
+    live.mkdir()
+    (live/'candidate.patch').write_bytes(b'')
+    write(live/'writer_closure.json', {'dispatch_closed':True,'remaining':[]})
+    write(live/'delivery.json',{'status':'EMPTY_PATCH','candidate_tree':'b'*40,
+                               'replay_tree':'b'*40,'patch_sha256':patch,'paths':[]})
+    write(live/'generation_closed.json', {'closed':True,'model_calls':1,
+                                          'transport_entries':1,'run_status':'Submitted'})
+    write(live/'result.json', {'run_status':'Submitted','elapsed_seconds':19})
+    write(live/'provider-attempts/01/transport_entry.json',{})
+    write(live/'money.json', {'calls':[{'status':'SETTLED','reserved_micro_cny':300000,
+          'charged_micro_cny':1000,'usage':{'prompt_tokens':30,'completion_tokens':4,
+                    'prompt_cache_hit_tokens':20,'prompt_cache_miss_tokens':10}}],
+          'limit_micro_cny':7200000})
+    tools=live/'tools.jsonl'
+    tools.write_text(json.dumps({'command':'ce-public','sequence':1,
+                                 'start_monotonic':10,'end_monotonic':14})+'\n')
+    write(live/'public-checks/1/launcher/process-started.json',{})
+    raw = score/'independent-score/score.json'
+    write(raw, {'status':outcome})
+    write(score/'RESULT.json', {'status':outcome,'reason':'fixture','patch_sha256':patch,
+                                'scorer_invocations':1,'score_sha256':sha256(raw.read_bytes()).hexdigest()})
+    logs = batch.parent/'logs'
+    write(logs/f'{TAG}.preflight.started.json',{'utc':'2026-01-01T00:00:00+00:00'})
+    write(logs/f'{TAG}.score.exit.json',{'elapsed_seconds':11})
+    write(logs/f'{TAG}.completion.json',{'utc':'2026-01-01T00:00:33+00:00','status':'COMPLETED'})
+    gt = {'candidate_sha256':patch,'broken_sha256':DIGEST,'metric':'patch_line_prf_v1',
+          'status':'COMPUTED','reference_sha256':DIGEST,'precision':0,'recall':0,'f1':0}
+    row = export(reference=gt)
+    assert row['state']['score_status_raw'] == outcome
+    assert row['state']['behavior'] == ('UNKNOWN' if outcome == 'BUILD_FAIL' else outcome)
+    assert row['state']['legal_delivery']
+    assert row['time']['controller_seconds'] == 19
+    assert row['time']['public_execution_seconds'] == 4
+    assert row['time']['score_seconds'] == 11
+    assert row['time']['start_to_receipt_seconds'] == 33
+    assert row['accounting']['provider_input_tokens'] == 30
+    assert row['accounting']['provider_cache_hit_tokens'] == 20
+    assert row['accounting']['provider_cache_miss_tokens'] == 10
+    assert row['patch']['empty_patch'] and row['patch']['changed_files'] == 0
+    assert row['gt']['status'] == 'COMPUTED'
+    assert statistics_for([row], 1)['official_rows'] == 0
+    assert export(reference={**gt,'broken_sha256':'x'})['gt']['reason']=='GT_IDENTITY_MISMATCH'
+    write(raw,{'status':'mutated'})
+    assert export()['state']['behavior']=='UNKNOWN'
+
+
+def test_tool_stop_admission_and_unknown_settlement(evidence):
+    batch, live, score, export = evidence
+    write(live/'provider-attempts/01/transport_entry.json',{})
+    write(live/'admission_stop.json',{'reason':'CONTEXT_LIMIT'})
+    write(live/'result.json',{'run_status':'ToolStop','detail':'write refused'})
+    write(live/'money.json',{'calls':[{'status':'RESERVED','reserved_micro_cny':300000}]})
+    write(score/'INVOCATION.json',{'start_intent':True})
+    write(batch.parent/'logs/BATCH_TERMINAL.json',{'slots':{TAG:{'status':'EXCEPTION_STOP'}}})
+    row=export(qualification=False)
+    assert row['state']['execution']=='TECHNICAL_STOP'
+    assert row['state']['score_calls_confirmed'] is None
+    assert row['accounting']['confirmed_transport_entries']==1
+    assert row['accounting']['model_requests_dispatched'] is None
+    assert row['accounting']['admission_reason']=='CONTEXT_LIMIT'
+    assert row['accounting']['requests_refused_before_dispatch']==1
+    assert row['accounting']['unknown_reserved_micro_cny']==300000
+    assert row['null_reasons']['accounting.provider_input_tokens']=='NOT_REPORTED'
+
+
+def test_reported_usage_is_independent_of_settlement(evidence):
+    _, live, _, export = evidence
+    attempt = live/'provider-attempts/01'
+    write(attempt/'transport_entry.json',{})
+    write(attempt/'http.json',{'status':200})
+    response = attempt/'response.body'
+    write(response,{'usage':{'prompt_tokens':40,'completion_tokens':8,
+                             'prompt_cache_hit_tokens':28,'prompt_cache_miss_tokens':12}})
+    write(attempt/'transport_result.json',{'response_sha256':sha256(response.read_bytes()).hexdigest()})
+    write(live/'money.json',{'calls':[{'status':'RESERVED','reserved_micro_cny':300000}]})
+    write(live/'generation_closed.json',{'closed':True,'transport_entries':1})
+    row = export()['accounting']
+    assert row['provider_input_tokens']==40 and row['settled_requests']==0
+    assert row['unknown_reserved_micro_cny']==300000
+    assert row['provider_usage_by_transport'][0]['prompt_cache_hit_tokens']==28
+    write(response,{'usage':{'prompt_tokens':600}})
+    assert export()['accounting']['provider_input_tokens'] is None
+
+
+
+def test_corrupt_receipt_keeps_planned_arm_unknown(evidence):
+    _, live, _, export = evidence
+    live.mkdir()
+    (live/'money.json').write_text('{')
+    row=export()
+    assert row['state']['execution']=='UNKNOWN'
+    assert row['null_reasons']['accounting.model_requests_dispatched']=='EVIDENCE_READ_FAILED'
