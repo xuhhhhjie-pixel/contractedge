@@ -1,5 +1,6 @@
 """Compare a scored source tree to its signed archive and sealed delivery."""
 from hashlib import sha256
+import os
 from pathlib import PurePosixPath
 import stat
 import tarfile
@@ -56,7 +57,7 @@ def inventory(root):
             continue
         state = path.lstat()
         if stat.S_ISLNK(state.st_mode):
-            kind, content = 'symlink', str(path.readlink())
+            kind, content = 'symlink', os.readlink(path)
         elif stat.S_ISREG(state.st_mode):
             kind, content = 'file', digest(path)
         elif stat.S_ISDIR(state.st_mode):

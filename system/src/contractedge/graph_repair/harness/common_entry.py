@@ -530,13 +530,15 @@ def seal(out, runner, prepared, workspace, tools, policy, deadline, closed, *, i
                     'baseline_tree':base_tree, 'writer_closure_at_monotonic':closed['confirmed_at_monotonic'],
                 }) from None
         raise
-    if common_checks.source_tree_sha(source) != common_checks.source_tree_sha(replay_source):
+    final_source_sha256 = common_checks.source_tree_sha(source)
+    if final_source_sha256 != common_checks.source_tree_sha(replay_source):
         raise ValueError('Physical candidate and clean replay differ at seal')
     remaining(deadline)
     pending.rename(out / 'candidate.patch')
     receipt = {'status': 'SEALED' if validated.raw else 'EMPTY_PATCH', 'selection': 'CURRENT_AFTER_WRITER_CLOSURE',
                'baseline_tree': base_tree, 'before_cleanup_tree': before, 'candidate_tree': candidate,
                'replay_tree': replayed_tree, 'paths': validated.changed_paths, 'patch_sha256': validated.sha256,
+               'final_source_sha256': final_source_sha256,
                'patch_bytes': len(validated.raw), 'sealed_at_monotonic': time.monotonic(),
                'writer_closure_at_monotonic': closed['confirmed_at_monotonic'], 'behavior_scoring': 'NOT_RUN'}
     if scratch is not None:

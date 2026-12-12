@@ -146,6 +146,7 @@
             }
           ]
         },
+        "score_receipt_verified": {"type": ["boolean", "null"]},
         "score_status_raw": {
           "anyOf": [
             {
@@ -688,6 +689,20 @@
     },
     "qualification_only": {
       "type": "boolean"
+    },
+    "process": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "first_edit_after_request": {"type": ["integer", "null"], "minimum": 1},
+        "substantive_change_count": {"type": ["integer", "null"], "minimum": 0},
+        "public_feedback_dispatched": {"type": ["boolean", "null"]},
+        "final_candidate_publicly_checked": {"type": ["boolean", "null"]},
+        "context_limit": {"type": ["boolean", "null"]},
+        "request_budget_exhausted": {"type": ["boolean", "null"]},
+        "tool_stop": {"type": ["boolean", "null"]},
+        "missing": {"type": "object", "additionalProperties": {"type": "string"}}
+      }
     },
     "null_reasons": {
       "type": "object",

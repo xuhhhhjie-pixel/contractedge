@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-baseline150-adopted-registrations-20261212.snapshot.json",
-    "snapshot_id": "develop-system-baseline150-adopted-registrations-20261212",
-    "scope": "BASELINE case-specific score and resource registrations, with ordinary arm export.",
+    "snapshot": "docs/development/develop-system-baseline150-additional-routes-and-export-20261212.snapshot.json",
+    "snapshot_id": "develop-system-baseline150-additional-routes-and-export-20261212",
+    "scope": "BASELINE score route registrations, exact symlink qualification and read-only process export.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

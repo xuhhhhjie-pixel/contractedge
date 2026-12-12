@@ -82,3 +82,19 @@ def test_archive_identity_unwraps_an_implicit_single_root(pristine, tmp_path):
         for name in ('regular', 'tool', 'link'):
             writer.add(tree/name, arcname=f'source/{name}')
     baseline.require_identity(baseline.archive_inventory(archive), baseline.inventory(tree), 'Broken')
+
+
+def test_archive_identity_keeps_exact_link_target_text(pristine):
+    tree, tar = pristine
+    link = tree/'link'
+    link.unlink()
+    link.symlink_to('./regular')
+    with tarfile.open(tar, 'w') as writer:
+        writer.add(tree, arcname='source')
+    expected = baseline.archive_inventory(tar)
+    baseline.require_identity(expected, baseline.inventory(tree), 'Broken')
+
+    link.unlink()
+    link.symlink_to('regular')
+    with pytest.raises(ValueError, match='link'):
+        baseline.require_identity(expected, baseline.inventory(tree), 'Broken')
