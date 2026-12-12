@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-baseline150-direct-routes-20261212.snapshot.json",
-    "snapshot_id": "develop-system-baseline150-direct-routes-20261212",
-    "scope": "Qualify two existing native scoring routes for BASELINE",
+    "snapshot": "docs/development/develop-system-baseline150-two-native-qualification.snapshot.json",
+    "snapshot_id": "develop-system-baseline150-two-native-qualification",
+    "scope": "Bind published Prometheus and OTel scoring contracts and BASELINE phase evidence",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

@@ -2989,6 +2989,17 @@
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
+      },
+      "baseline_score_registration_qualification": {
+        "scope": "BASELINE",
+        "synthetic_public_delivery": "PASSED",
+        "rootless_permissions": "PASSED",
+        "evaluation_adapter": "native-release-score-route-v1",
+        "official_score_calls": 0,
+        "engineering_reference_count": 1,
+        "engineering_reference_result": "PASS",
+        "engineering_score_receipt_sha256": "450a3f7908aba3924d2d239ef880ec152bfeeebca138452db4db3217270b68e5",
+        "engineering_closure_sha256": "12a34ea4684babc224b17c61c16ba56939189c03acdd670470e79d6c86e4a19e"
       }
     },
     "RW-PROMETHEUS-16340": {
@@ -3050,6 +3061,17 @@
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
+      },
+      "baseline_score_registration_qualification": {
+        "scope": "BASELINE",
+        "synthetic_public_delivery": "PASSED",
+        "rootless_permissions": "PASSED",
+        "evaluation_adapter": "native-release-score-route-v1",
+        "official_score_calls": 0,
+        "engineering_reference_count": 1,
+        "engineering_reference_result": "PASS",
+        "engineering_score_receipt_sha256": "a410d12894809b3b43509460db716ee7f91d8120bdd65189342c69229736ddfa",
+        "engineering_closure_sha256": "9484751671ee70a2c2c1f8ddb7d0acf353a61e17d6221cbb3f53ee774a403abd"
       }
     },
     "RW-PROMETHEUS-OPERATOR-8727": {
