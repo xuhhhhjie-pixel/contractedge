@@ -472,6 +472,79 @@
     },
     "score_published_release": "r3-v3.3-20261125"
   },
+  "R3-GARDEN-6713": {
+    "case_version": "r3-v3.3-20261125",
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 5368709120,
+          "inodes": 120000
+        },
+        "post_score_retained": {
+          "bytes": 1610612736,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 4294967296,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "native_release_score.py",
+      "evaluation": {
+        "native-release-routes/R3-GARDEN-6713.json": "a3e1cdcf379dc1159be0f3b6a03ae5fc880072438090011f6fdd2a217a2ebff1",
+        "native/adapter.json": "63d554c925dabc3897ddb129300cd06c928d0ca95449a345c3fe9944f2e7d69f",
+        "native/broken-source.tar.gz": "dd0a3cea64f4231eb30bdff5da8d7856de6fd26fee4046614f9a5fe4ef06da76",
+        "native/private-oracle/verify.py": "4888aa83750453f26e3035bdab2d876ca0481269985d5e41ec9cb8483aa9be7e",
+        "native/public-bridge/fixtures/garden.yml": "5a803718409ef30541fb9e8d8ec8c1815fb414ad904338fcfabb48ed7a9ca883",
+        "native/public-bridge/fixtures/ingress-mixed.yaml": "6094baf5e7a95cf8776c58a1b91061b723d0887366c8891f421fdc9c8c536c42",
+        "native/public-bridge/fixtures/ingress.yaml": "9975ce590b5ebcec05cbe9440adfdfe4e826dfaf4cb44784772696a1b0804560",
+        "native/public-bridge/fixtures/service.yaml": "009460d86c3d32cbc3f100abd42067f1268627aceda46f3444fb4dccd6c879df",
+        "native/public-bridge/fixtures/static-service.yaml": "6fb5f68ca0cd141fa11b6c1f33e7781182d1c5530624cc782ea91c7494daa137",
+        "native/public-bridge/observe.mjs": "f2d2f39377f6f417c0fa574b0cc3df77dc984b8ade162f61e61d16aaeefc13e1",
+        "native/runner.py": "26ba0ebad258b2b9d02a9e825b88c26ea3fef576b22c5f9cf134f5701c92e98b",
+        "native/toolchain/seed.tar.gz": "ab2ab9d146bd29a6caf5851f23e5e65ac888b4437e239840bf0f259399c3ab41"
+      },
+      "runtime_resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 512
+      },
+      "sample": "core/src/util/random.ts",
+      "scorer_timeout_seconds": 1830,
+      "source_mount_mode": "readonly",
+      "tools": {
+        "native_release_score.py": "c0fb76fb3f4c7acf07f181f935bd35e879954b45b19c4c14a155f8ced2ea9072",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "a3e1cdcf379dc1159be0f3b6a03ae5fc880072438090011f6fdd2a217a2ebff1",
+      "baseline_tree": "fd33ff9d4ed50c5ea0b6088d805845487c9613a4",
+      "broken_source_sha256_with_permissions": "8dc67a9041501548d19f7c03db4e7cd72843e40cbda9a3b47a8041a0e7ff3e84"
+    },
+    "score_images": {
+      "node:20@sha256:8f693eaa7e0a8e71560c9a82b55fd54c2ae920a2ba5d2cde28bac7d1c01c9ba5": "sha256:8f693eaa7e0a8e71560c9a82b55fd54c2ae920a2ba5d2cde28bac7d1c01c9ba5"
+    },
+    "score_public_identity": {
+      "R3-GARDEN-6713.json": "a3e1cdcf379dc1159be0f3b6a03ae5fc880072438090011f6fdd2a217a2ebff1",
+      "broken-source.tar.gz": "dd0a3cea64f4231eb30bdff5da8d7856de6fd26fee4046614f9a5fe4ef06da76"
+    },
+    "score_published_release": "r3-v3.3-20261125"
+  },
   "R3-HELM-31979": {
     "case_version": "v1-ce-v3.3-20261124",
     "resource_floors": {
@@ -3504,6 +3577,80 @@
     "score_public_identity": {
       "adapter-v2.json": "9f8bada84c94da5aa90a3886fb504b04a964c1745deb81cbc4a777daa82cc2d2",
       "broken-source.tar.gz": "12e5845f453b2996004faac206c09e6e6975b4f8c3db2ffe3e2dff45016888b8"
+    },
+    "score_published_release": "r4-v3.4-rebuilt-20261126"
+  },
+  "R4-FLINK-OPERATOR-1168": {
+    "case_version": "r4-v3.4-rebuilt-20261126",
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 6024703372,
+          "inodes": 120000
+        },
+        "post_score_retained": {
+          "bytes": 1610612736,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 4950961548,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "native_release_score.py",
+      "evaluation": {
+        "native-release-routes/R4-FLINK-OPERATOR-1168.json": "20eb43bd246e3d8c1eddfea475b40124a17617406372b1c97ba82c134ee92bb5",
+        "native/adapter.json": "97fbef44c91dd9a5ac14257b65b3dc81b78deeb66180489dc485cdc371c0473a",
+        "native/broken-source.tar.gz": "77fa7e15085f6acb97b2c267e40e3a1020cf138da157a38008c744ca51f2e3c0",
+        "native/closure-audit.json": "264937d547f018e3948f87cf3ed781b8d16ed986ca60195b9333ecce269a7e9a",
+        "native/private-oracle/verify.py": "4be66d63860a9325d5a3fe9b865b8ce552089f7735d592e9cb3a998c44dba741",
+        "native/public-bridge/RawJobStateObserverTest.java": "5da03f2b356a31151246804fbc38e8595168f14eb94cedcc9176c223f990562d",
+        "native/public-bridge/build-observe.sh": "9ed9c8cb928e96e304154912e22c832d9f6bed55d37198adfa93e26bb007886f",
+        "native/public-bridge/settings.xml": "c9a3f8f339558a1a244e4aedb6b4f1e572eff432314692045740ada12cba865e",
+        "native/runner.py": "bc4ddf303babb5e81fd37736e364a5003069d18496a61cb4e298e02aa606b73e",
+        "native/toolchain/M2.sha256": "862e57a0af39f320724718f75c5328f34f4b43e9db0586da1523dc22418793c8",
+        "native/toolchain/jdk17.tar.gz": "3808d1d15e3ec6bd5b84057fb5d84c33d8a1536a258146bcea2e603fc726e08e",
+        "native/toolchain/maven-repository-v1.tar.gz": "99ec51cd5f432864094959f1794467ea153af4cb6d2138bd992c9f1ddd005e14",
+        "native/toolchain/maven3911.tar.gz": "4b7195b6a4f5c81af4c0212677a32ee8143643401bc6e1e8412e6b06ea82beac"
+      },
+      "runtime_resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 512
+      },
+      "sample": "examples/autoscaling/src/main/java/autoscaling/AutoscalingExample.java",
+      "scorer_timeout_seconds": 1830,
+      "source_mount_mode": "readonly",
+      "tools": {
+        "native_release_score.py": "c0fb76fb3f4c7acf07f181f935bd35e879954b45b19c4c14a155f8ced2ea9072",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "20eb43bd246e3d8c1eddfea475b40124a17617406372b1c97ba82c134ee92bb5",
+      "baseline_tree": "0b2afdab971697bd10e133b840585d0a4df9047c",
+      "broken_source_sha256_with_permissions": "d974fc5f1ee0370e003a0df48447f68be25a6e871207dc2773855b8cafb0e5c0"
+    },
+    "score_images": {
+      "maven@sha256:e4a7ace3dc0d645ed97f8d9ad0b0d3f0b14fa8d150138f27f116d7105a639b82": "sha256:e4a7ace3dc0d645ed97f8d9ad0b0d3f0b14fa8d150138f27f116d7105a639b82"
+    },
+    "score_public_identity": {
+      "R4-FLINK-OPERATOR-1168.json": "20eb43bd246e3d8c1eddfea475b40124a17617406372b1c97ba82c134ee92bb5",
+      "broken-source.tar.gz": "77fa7e15085f6acb97b2c267e40e3a1020cf138da157a38008c744ca51f2e3c0"
     },
     "score_published_release": "r4-v3.4-rebuilt-20261126"
   },

@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-baseline150-category-modes-20261212.snapshot.json",
-    "snapshot_id": "develop-system-baseline150-category-modes-20261212",
-    "scope": "Category score registration and exact physical mode preservation.",
+    "snapshot": "docs/development/develop-system-baseline150-direct-routes-20261212.snapshot.json",
+    "snapshot_id": "develop-system-baseline150-direct-routes-20261212",
+    "scope": "Qualify two existing native scoring routes for BASELINE",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

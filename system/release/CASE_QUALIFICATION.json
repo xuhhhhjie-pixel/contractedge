@@ -149,6 +149,18 @@
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
+      },
+      "baseline_score_registration_qualification": {
+        "scope": "BASELINE",
+        "synthetic_public_delivery": "PASSED",
+        "rootless_permissions": "PASSED",
+        "score_source_release_version": "v1-ce-v3.3-20261124",
+        "evaluation_adapter": "native-release-score-route-v1",
+        "official_score_calls": 0,
+        "engineering_reference_count": 1,
+        "engineering_reference_result": "PASS",
+        "engineering_closure_sha256": "919418682c24dc4e39320b5b39a5938114819800996a59d6614c8c39c71ce782",
+        "engineering_score_receipt_sha256": "4cce8d6ff80e5480584a3e08a6cade631ab5837a3e3da9cd9b4a74926432fe6b"
       }
     },
     "R3-HELM-31979": {
@@ -903,6 +915,18 @@
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
+      },
+      "baseline_score_registration_qualification": {
+        "scope": "BASELINE",
+        "synthetic_public_delivery": "PASSED",
+        "rootless_permissions": "PASSED",
+        "score_source_release_version": "v1-ce-v3.3-20261124",
+        "evaluation_adapter": "native-release-score-route-v1",
+        "official_score_calls": 0,
+        "engineering_reference_count": 1,
+        "engineering_reference_result": "PASS",
+        "engineering_closure_sha256": "3f5d521631ebf2adec9f39a57fad6ff60e8c11bbd0178a76b267e5a6b645013a",
+        "engineering_score_receipt_sha256": "955a84dbf26137cd0812c7607a6a6d39678dee5eb6c1c849e9b897a6e68a6881"
       }
     },
     "R4-KEDA-8227": {
