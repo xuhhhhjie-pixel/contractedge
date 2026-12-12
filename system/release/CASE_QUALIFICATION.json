@@ -1284,6 +1284,14 @@
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
+      },
+      "baseline_score_registration_qualification": {
+        "candidate_registered_implementation_only": true,
+        "official_score_calls": 0,
+        "review_required_before_formal_baseline_use": true,
+        "rootless_permissions": "PASSED",
+        "score_source_release_version": "v1-ce-v3.3-20261124",
+        "synthetic_public_delivery": "PASSED"
       }
     },
     "RW-ALERTMANAGER-5040": {
@@ -2188,6 +2196,14 @@
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
+      },
+      "baseline_score_registration_qualification": {
+        "candidate_registered_implementation_only": true,
+        "official_score_calls": 0,
+        "synthetic_public_delivery": "PASSED",
+        "rootless_permissions": "PASSED",
+        "score_source_release_version": "v1-dapr-verified-domain-quorum-20261125",
+        "review_required_before_formal_baseline_use": true
       }
     },
     "RW-DAPR-9612": {
@@ -2535,6 +2551,14 @@
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
+      },
+      "baseline_score_registration_qualification": {
+        "candidate_registered_implementation_only": true,
+        "official_score_calls": 0,
+        "synthetic_public_delivery": "PASSED",
+        "rootless_permissions": "PASSED",
+        "score_source_release_version": "v1-ce-v3.3-20261124",
+        "review_required_before_formal_baseline_use": true
       }
     },
     "RW-KUBE-STATE-METRICS-2955": {
