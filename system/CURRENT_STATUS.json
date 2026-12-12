@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-baseline150-native-score-20261212.snapshot.json",
-    "snapshot_id": "develop-system-baseline150-native-score-20261212",
-    "scope": "Native score adapters, scoped score timeout, and CRI-O qualification.",
+    "snapshot": "docs/development/develop-system-baseline150-category-modes-20261212.snapshot.json",
+    "snapshot_id": "develop-system-baseline150-category-modes-20261212",
+    "scope": "Category score registration and exact physical mode preservation.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

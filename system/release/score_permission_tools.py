@@ -4,6 +4,7 @@ from types import SimpleNamespace
 import json
 import re
 import sys
+import tarfile
 
 NATIVE_CONTRACT = 'contractedge.case_score.v2'
 RELEASE_ROUTE_SCHEMAS = frozenset({
@@ -39,6 +40,31 @@ def native_adapter(path, data=None):
         adapter_path=path.resolve())
 
 
+def locked_category_modes(root, adapter_record, files):
+    binding_path = (root/adapter_record['binding']['path']).resolve(strict=True)
+    if not binding_path.is_relative_to(root) or files.get(str(binding_path)) != adapter_record['binding']['sha256']:
+        raise ValueError('Category mode source is outside the frozen binding')
+    binding = json.loads(binding_path.read_bytes())
+    source = (binding_path.parent/binding['public']['name']).resolve(strict=True)
+    if source.parent != binding_path.parent or files.get(str(source)) != binding['public']['sha256']:
+        raise ValueError('Category mode source archive is not frozen')
+    from contractedge.dataset.benchmark import file_sha
+    if file_sha(binding_path) != adapter_record['binding']['sha256'] or file_sha(source) != binding['public']['sha256']:
+        raise ValueError('Category mode source differs from its frozen assets')
+    with tarfile.open(source, 'r:gz') as archive:
+        member = archive.getmember(binding['manifest']['name'])
+        if not member.isfile() or member.size > 1024**2:
+            raise ValueError('Invalid category mode manifest')
+        raw = archive.extractfile(member).read()
+    from hashlib import sha256
+    if sha256(raw).hexdigest() != binding['manifest']['sha256']:
+        raise ValueError('Category mode manifest digest differs')
+    metadata = json.loads(raw)
+    if metadata['case_id'] != adapter_record['case_id'] or metadata['version'] != adapter_record['version']:
+        raise ValueError('Category mode manifest belongs to another route')
+    return metadata.get('source_file_mode_overrides', {})
+
+
 def tools():
     plan=json.loads(Path(sys.argv[1]).read_bytes())
     entry=Path(plan['argv'][1]).resolve(strict=True)
@@ -70,6 +96,9 @@ def tools():
                     raise ValueError('Native permission probe mount is not a bound read-only archive')
         view = native_adapter(mount_index, permissions)
         view.image = view.image.split('@', 1)[0]
+        if adapter_record['schema_version'] == 'contractedge.category_release_score_route.v1':
+            view.source_file_mode_overrides = locked_category_modes(Path(plan['argv'][3]).resolve(strict=True),
+                                                                    adapter_record, plan['files'])
         return view, executor, isolation, patches, model
     if plan.get('result_contract') is None:
         from scorer import artifact_adapter

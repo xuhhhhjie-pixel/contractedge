@@ -38,6 +38,16 @@ for file in "$@"; do
 done'''
 
 
+def registered_source_modes(expected, overrides):
+    result = expected.copy()
+    for name, mode in overrides.items():
+        entry = result.get(name)
+        if entry is None or entry['type'] != 'file' or mode not in ('0644', '0664', '0755', '644', '664', '755', 0o644, 0o664, 0o755):
+            raise ValueError(f'Unregistered source mode or file: {name}')
+        result[name] = {**entry, 'mode': int(mode, 8) if isinstance(mode, str) else mode}
+    return result
+
+
 def verify_candidate_sources(staged, sealed, expected):
     # Use the same source-only projection as the Live delivery receipt.
     values={'B': source_tree_sha(staged), 'C': source_tree_sha(sealed)}
@@ -134,8 +144,14 @@ def stage(plan, scratch, *, reuse=None):
         a=reuse/'original-broken'/'source'
         a_scratch.mkdir(mode=0o700)
     expected=archive_inventory(broken)
+    overrides=getattr(adapter, 'source_file_mode_overrides', {})
+    normalized=registered_source_modes(expected, overrides)
+    if reuse is None and overrides:
+        require_identity(expected,inventory(a),'A: signed and normalized archive before published mode overrides')
+        for name in overrides:
+            (a/name).chmod(normalized[name]['mode'])
     original=inventory(a)
-    require_identity(expected,original,'A: signed and normalized Broken')
+    require_identity(normalized,original,'A: signed and normalized Broken')
     original_permissions=executor.source_tree_sha256(a)
     if original_permissions!=plan['broken_source_sha256_with_permissions']:
         raise ValueError(f'A: prepared Broken physical SHA mismatch {original_permissions}')
@@ -161,6 +177,12 @@ def stage(plan, scratch, *, reuse=None):
         shutil.copytree(a,b,symlinks=True)
         require_identity(original,inventory(b),'B: independent pristine copy')
         changed=patches.apply_patch(b,sealed)
+        for name in changed:
+            if name in overrides:
+                path=b/name
+                if path.is_symlink() or not path.is_file():
+                    raise ValueError('Replayed published mode target is not a regular file')
+                path.chmod(normalized[name]['mode'])
         patch_applications=1
     else:
         existing=reuse/'candidate-stage'/'source'
