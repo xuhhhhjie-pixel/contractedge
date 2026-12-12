@@ -47,12 +47,16 @@ def main():
     adapter=str(indexed_asset(evaluation_assets,cfg['score_identity']['adapter_sha256']))
     argv=[sys.executable,str(paths['tools'][lock['entry']]),'--evaluation-root',str(evaluation),'--case-id',
           args.case,'--patch','<sealed-patch>','--output','<private-score-output>']
+    timeout = lock.get('scorer_timeout_seconds')
+    if timeout is not None and (type(timeout) is not int or not 900 <= timeout <= 3600):
+        raise ValueError('Invalid registered scorer timeout')
     binding={'case_id':args.case,'release':cfg['score_published_release'],
              'files':files,'images':cfg['score_images'],**cfg['score_identity'],
              'adapter_path':adapter,'broken':{'path':broken,'sha256':files[broken]},
              'runtime':{'non_root_uid_gid':[os.getuid(),os.getgid()],
                          **{k:lock[k] for k in ('source_mount_mode','runtime_resources')}},
              'sample':lock['sample'],'argv_template':argv,
+             **({'score_timeout_seconds':timeout} if timeout is not None else {}),
              **({'result_contract':lock['result_contract']} if 'result_contract' in lock else {})}
     if os.getuid()==0:
         raise ValueError('Use the unprivileged local rootless launcher account')

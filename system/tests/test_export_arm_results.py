@@ -54,6 +54,10 @@ def test_unstarted_arm_retains_plan(evidence):
     scores = statistics_for([row], 150)
     assert scores['planned'] == 150
     assert scores['independent_pass'] == 0
+    assert scores['rates_over_planned']['independent_pass'] == 0
+    assert scores['empty_patch'] == {
+        'count': 0, 'observed_sealed_patches': 0, 'missing_from_plan': 150, 'rate_over_observed': None,
+    }
     assert scores['observations']['f1']['missing_from_plan'] == 150
 
 
