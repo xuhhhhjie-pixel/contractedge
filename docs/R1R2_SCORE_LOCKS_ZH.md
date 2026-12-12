@@ -26,9 +26,10 @@
   --overlay-dir system/release/public-assets/r2-v2.1-overlay/RW-CERTMANAGER-9128
 ```
 
-**评分侧**：受控评分交接包 `r1r2-score-restricted-20261204` 含隐藏判据，不进入 Git，由数据集维护者私下提供。
+**评分侧**：评分交接包 `r1r2-score-restricted-20261210`（R1 v4.3 与 R2 v2.2 各 30 案，含隐藏判据与 GT）不进入 Git，2026-12-12 起作为 [Release r1r2-score-20261210](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r1r2-score-20261210) 公开发布。下载全部分卷，按 Release 的 `SHA256SUMS` 核对，再按顺序拼接解包（`cat *.part-* | tar -xzf -`），得到目录 `r1r2-score-restricted-20261210/`，记为 `$RESTRICTED`。早期的 `r1r2-score-restricted-20261204` 不含 166，已被取代。
 - 包内有 `R1/`、`R2/` 两个子目录，各含 `evaluation/`（只有锁内文件和对应的 `manifest.jsonl` 行）和 `tools/`。
-- 顶层 `SHA256SUMS` 逐文件给出摘要，共约 5.1 GiB。
+- 顶层 `SHA256SUMS` 逐文件给出 454 个文件的摘要，解包后约 6.1 GiB；解包后用 `sha256sum -c SHA256SUMS` 核对。
+- 评分包公开后，评估材料可能进入模型训练数据。用它报告结果时应注明这一点，必要时只报告发布前的运行。
 
 绑定示例：
 
@@ -95,7 +96,7 @@ R1 冻结版升至 `R1-quality30-full-20261019-v4.3-frozen-20261210`（GitHub ma
   --task-dir "$CE_WORK/r1-public/RW-CAND-166"
 ```
 
-- **评分侧**：受控评分交接包 `r1r2-score-restricted-20261204` 不含 166。需要把冻结包 `evaluation/R1/RW-CAND-166/` 下 4 个锁内文件（`adapter.json`、`broken-source.tar.gz`、`evaluator.tar.gz`、`public-inputs.tar.gz`）和 `manifest.jsonl` 中 166 的一行补入交接包的 `R1/evaluation/`，并更新交接包的 `SHA256SUMS`；工具与 v4.2 相同，不用补。
+- **评分侧**（已在 `r1r2-score-restricted-20261210` 中补齐，下述为当时的做法）：受控评分交接包 `r1r2-score-restricted-20261204` 不含 166。需要把冻结包 `evaluation/R1/RW-CAND-166/` 下 4 个锁内文件（`adapter.json`、`broken-source.tar.gz`、`evaluator.tar.gz`、`public-inputs.tar.gz`）和 `manifest.jsonl` 中 166 的一行补入交接包的 `R1/evaluation/`，并更新交接包的 `SHA256SUMS`；工具与 v4.2 相同，不用补。
 - **生成**：[r1_v43_score_locks.spec.json](../system/release/r1_v43_score_locks.spec.json) 经同一生成器得到 166 的锁行，逐案来源追加到 [report](../system/release/r1r2_score_locks.report.json)。
 
 ### 验证（2026-12-10，无模型请求，无正式评分）

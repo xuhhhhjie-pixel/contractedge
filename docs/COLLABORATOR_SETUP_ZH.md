@@ -84,7 +84,7 @@ sha256sum "$CE_WORK/m2-parser-local"
 - 五个原发布案例和 parser 可用 [资产锁](../system/release/assets.json) 自动获取。R1 沿用的 29 案公开输入随本分支交付，按上例逐案装配；v4.3 新增的 `RW-CAND-166` 在 `system/release/public-assets/r1-v4.3-added-public-tasks.zip` 中，解压和装配方式相同。每案使用自己登记的镜像。
 - R1/R2 公开输入也可直接取自 [R1 v4.3 Release](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r1-v4.3-20261210)（完整公开任务包，任务目录在 `public/R1/tasks/<case>/`）和 [R2 v2.2 Release](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r2-v2.2-20261210)（应用于 v1 R2 包的 3 文件覆盖层），与本分支随附的公开输入装配结果相同。
 - R2 公开任务沿用同身份的 v1 文件；`RW-CERTMANAGER-9128` 另传 `--overlay-dir system/release/public-assets/r2-v2.1-overlay/RW-CERTMANAGER-9128`。R2 的 `--task-dir` 按 `public/manifest.jsonl` 中该案的 `task_path` 取，部分目录名带后缀（如 `RW-ARGO-ROLLOUTS-4604-public-assets-v1`），不能按案例名拼接。R3 使用相应的公开增量，R4/R5 按有效版本选择增量或重建包。普通目录传给 `--task-dir`，已登记的分离增量同时传 `--overlay-dir`，重建专用依赖用 `--rebuilt-dependencies`。历史整包由管理员在独立区域处理，生成侧只读实际公开白名单。 [发行资产索引](DEVELOP_ASSET_INDEX_ZH.md)
-- 管理员按 [内置案例锁](../system/release/cases.json) 或 [新增评分锁](../system/release/main140_score_locks.json) 装配受控 `evaluation`、评分工具与镜像。R1/R2 的受控评分包与镜像见 [R1/R2 评分登记](R1R2_SCORE_LOCKS_ZH.md)。用 `bind_score_assets.py` 登记到私有目录。对应资产缺失时仍可做无付费公开资格。正式配对准备会拒绝。 [评分交接合同](SCORE_HANDOFF_ZH.md)
+- 管理员按 [内置案例锁](../system/release/cases.json) 或 [新增评分锁](../system/release/main140_score_locks.json) 装配受控 `evaluation`、评分工具与镜像。R1/R2 的评分交接包已公开发布（[Release r1r2-score-20261210](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r1r2-score-20261210)），取用方式与镜像见 [R1/R2 评分登记](R1R2_SCORE_LOCKS_ZH.md)。用 `bind_score_assets.py` 登记到私有目录。对应资产缺失时仍可做无付费公开资格。正式配对准备会拒绝。 [评分交接合同](SCORE_HANDOFF_ZH.md)
 
 管理员资产装配后可准备普通和研究双组。以下命令只冻结、预检和描述资产。
 
