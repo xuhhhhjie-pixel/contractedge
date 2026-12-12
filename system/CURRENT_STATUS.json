@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-baseline-score-and-result-export-20261212.snapshot.json",
-    "snapshot_id": "develop-system-baseline-score-and-result-export-20261212",
-    "scope": "BASELINE case-specific score registration and read-only ordinary arm export.",
+    "snapshot": "docs/development/develop-system-baseline150-adopted-registrations-20261212.snapshot.json",
+    "snapshot_id": "develop-system-baseline150-adopted-registrations-20261212",
+    "scope": "BASELINE case-specific score and resource registrations, with ordinary arm export.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
