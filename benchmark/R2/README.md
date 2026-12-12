@@ -10,7 +10,7 @@
 python3 tools/download_benchmark.py --class R2 --dest ./datasets --extract
 ```
 
-上面的下载工具取的是 v1 完整包（`benchmark-v1-20261019`，5 个分卷，含历史评分材料与 `runtime/` 镜像归档）。v2.2 的公开任务是在 v1 包的新副本上应用 [Release r2-v2.2-20261210](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r2-v2.2-20261210) 的 3 文件覆盖层，按覆盖层 `ASSETS.json` 先核对原摘要再替换；该 Release 没有 `BENCHMARK_ASSETS.json`，不能用 `--tag` 交给下载工具。装配时 `--task-dir` 按 `public/manifest.jsonl` 的 `task_path` 取。镜像归档用 v1 包内 `tools/load_images.py` 载入，要求 Docker 启用 containerd 镜像库。
+上面的下载工具取的是 v1 完整包（`benchmark-v1-20261019`，5 个分卷，含历史评分材料与 `runtime/` 镜像归档）。v2.2 的公开任务是在 v1 包的新副本上应用 [Release r2-v2.2-20261210](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r2-v2.2-20261210) 的 3 文件覆盖层，按覆盖层 `ASSETS.json` 先核对原摘要再替换；该 Release 没有 `BENCHMARK_ASSETS.json`，不能用 `--tag` 交给下载工具。装配时 `--task-dir` 按 `public/manifest.jsonl` 的 `task_path` 取。镜像归档用 v1 包内 `tools/load_images.py` 载入，要求 Docker 启用 containerd 镜像库。v4.3 与 v2.2 各 30 案的评分材料（评估归档、隐藏判据、GT 与评分工具）已于 2026-12-12 作为 [Release r1r2-score-20261210](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r1r2-score-20261210) 公开发布，R1、R2 共用一个分卷包；按 Release 的 `SHA256SUMS` 核对分卷，拼接解包后再用包内 `SHA256SUMS` 逐文件核对。
 
 模型仅可见公开白名单任务与Broken工作区，不能读取完整包中的evaluation/、GT和历史修复。支持Linux/amd64；各案例实际观察边界和资源要求见包内README、task.yaml及运行契约。
 
