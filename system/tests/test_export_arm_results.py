@@ -92,6 +92,8 @@ def test_verified_delivery_and_score_preserve_raw_outcome(evidence, outcome):
     assert row['state']['score_status_raw'] == outcome
     assert row['state']['behavior'] == ('UNKNOWN' if outcome == 'BUILD_FAIL' else outcome)
     assert row['state']['legal_delivery']
+    assert row['state']['score_receipt_verified'] is True
+    assert statistics_for([export(qualification=False)], 1)['score_result_coverage'] == 1
     assert row['time']['controller_seconds'] == 19
     assert row['time']['public_execution_seconds'] == 4
     assert row['time']['score_seconds'] == 11
@@ -153,3 +155,46 @@ def test_corrupt_receipt_keeps_planned_arm_unknown(evidence):
     row=export()
     assert row['state']['execution']=='UNKNOWN'
     assert row['null_reasons']['accounting.model_requests_dispatched']=='EVIDENCE_READ_FAILED'
+
+
+def test_process_uses_dispatched_wire_and_final_seal_identity(evidence, tmp_path):
+    from export_arm_results import export_files
+
+    batch, live, _, export = evidence
+    observation = json.dumps({'source_sha256': DIGEST})
+    action = {'sequence': 1, 'system_observation': observation, 'start_monotonic': 2, 'end_monotonic': 3}
+    write(live/'tools.jsonl', action)
+    write(live/'candidate-checks/actions.jsonl', {
+        'action': 1, 'status': 'EXECUTED', 'source_sha256': DIGEST, 'closure_confirmed': True,
+        'observation': {'source_sha256': DIGEST},
+    })
+    write(live/'writer_closure.json', {'dispatch_closed': True, 'remaining': []})
+    live.joinpath('candidate.patch').write_bytes(b'')
+    delivery = {'status': 'EMPTY_PATCH', 'candidate_tree': 'd'*40, 'replay_tree': 'd'*40,
+                'patch_sha256': sha256(b'').hexdigest(), 'paths': [], 'final_source_sha256': DIGEST}
+    write(live/'delivery.json', delivery)
+    for index, instant, messages in [
+            (1, 1, [{'role': 'user', 'content': 'initial task'}]),
+            (2, 4, [{'role': 'user', 'content': f'<public_candidate_check>\n{observation}\n</public_candidate_check>'}])]:
+        attempt = live/'provider-attempts'/f'{index:02}'
+        body = attempt/'request.body'
+        write(body, {'messages': messages})
+        write(attempt/'transport_entry.json', {'body_sha256': sha256(body.read_bytes()).hexdigest(),
+                                                'start_monotonic': instant})
+    write(live/'generation_closed.json', {'closed': True, 'transport_entries': 2})
+    row = export(qualification=False)
+    assert row['process']['first_edit_after_request'] == 1
+    assert row['process']['substantive_change_count'] == 1
+    assert row['process']['public_feedback_dispatched'] is True
+    assert row['process']['final_candidate_publicly_checked'] is True
+    write(live/'delivery.json', {**delivery, 'final_source_sha256': 'e'*64})
+    assert export()['process']['final_candidate_publicly_checked'] is False
+    write(live/'provider-attempts/02/request.body', {'messages': []})
+    assert export()['process']['public_feedback_dispatched'] is None
+    report = {'arms': [row], 'statistics': statistics_for([row], 150)}
+    out = tmp_path/'output'
+    export_files(out, report, batch)
+    assert 'process.first_edit_after_request' in (out/'arms.csv').read_text()
+    assert json.loads((out/'statistics.json').read_text())['planned'] == 150
+    with pytest.raises(ValueError, match='outside'):
+        export_files(batch/'output', report, batch)

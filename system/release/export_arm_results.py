@@ -1,16 +1,20 @@
 """Export ordinary-arm receipts and planned-denominator statistics without launching work."""
 import argparse
 from collections import Counter
+import csv
 from datetime import datetime
 from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import re
 from statistics import mean, median
 
 from assets import HERE, read
 from benchmark_index import INDEX, SCORE_LOCK
 from compare_contracts import export as compare_contract
+from contractedge.graph_repair.harness.common_checks import source_tree_sha
+from contractedge.source.snapshot import compute_snapshot
 from patch_line_prf import METRIC, changes
 from round_guard import unit_batch
 
@@ -163,6 +167,122 @@ def public_checks(live, complete):
     return len(measurements) if complete else None, total(measurements) if complete else None
 
 
+def process_view(live, started, generation, run, admission, delivery):
+    """Read recorded action and wire evidence without inferring edits from shell text."""
+    keys = ('first_edit_after_request', 'substantive_change_count', 'public_feedback_dispatched',
+            'final_candidate_publicly_checked', 'context_limit', 'request_budget_exhausted', 'tool_stop')
+    value = dict.fromkeys(keys)
+    reasons = dict.fromkeys(keys, 'NOT_STARTED' if not started else 'NOT_COLLECTED')
+    if not started:
+        return {**value, 'missing': reasons}
+
+    stop = generation.get('run_status') or run.get('run_status')
+    if stop is not None:
+        value['tool_stop'] = stop == 'ToolStop'
+        value['context_limit'] = admission.get('reason') == 'CONTEXT_LIMIT'
+        value['request_budget_exhausted'] = (
+            stop == 'BudgetStop' and (run.get('detail') or '').startswith('Global model calls budget exhausted:'))
+    by_action = {row['sequence']: row for row in lines(live/'tools.jsonl')}
+    action_path = live/'candidate-checks/actions.jsonl'
+    changes = [row for row in lines(action_path) if row.get('status') in {'EXECUTED', 'REUSED_IDENTICAL'}]
+    if generation.get('closed') is True and action_path.is_file():
+        value['substantive_change_count'] = len(changes)
+        if not changes:
+            reasons['first_edit_after_request'] = 'NOT_APPLICABLE'
+
+    requests = []
+    complete = generation.get('closed') is True
+    for entry in sorted((live/'provider-attempts').glob('*/transport_entry.json')):
+        transport = read(entry)
+        body = entry.parent/'request.body'
+        if not body.is_file() or digest(body) != transport.get('body_sha256'):
+            complete = False
+            continue
+        requests.append((int(entry.parent.name), transport.get('start_monotonic'), read(body)['messages']))
+    complete = complete and len(requests) == generation.get('transport_entries')
+    if changes and complete:
+        first = by_action.get(changes[0]['action'], {}).get('start_monotonic')
+        if number(first):
+            before = [index for index, when, _ in requests if number(when) and when <= first]
+            if before:
+                value['first_edit_after_request'] = max(before)
+
+    visible = {(row['system_observation'], row.get('end_monotonic')) for row in by_action.values()
+               if isinstance(row.get('system_observation'), str)}
+    explicit = [(row.get('public_execution_receipt'), row.get('end_monotonic')) for row in by_action.values()
+                if isinstance(row.get('public_execution_receipt'), dict)]
+    projection = maybe(live/'automatic-public-delivery.json')
+    sent = False
+    for index, when, messages in requests:
+        if not number(when):
+            complete = False
+            continue
+        for msg in messages:
+            if msg.get('role') not in {'user', 'tool'} or not isinstance(msg.get('content'), str):
+                continue
+            text = msg['content']
+            if index == projection.get('next_request') and sha256(text.encode()).hexdigest() == projection.get('content_sha256'):
+                sent = True
+            candidates = re.findall(r'<public_candidate_check>\s*(.*?)\s*</public_candidate_check>', text, re.S)
+            if any(note in candidates and number(end) and end <= when for note, end in visible):
+                sent = True
+            for receipt in re.findall(r'<public_execution_receipt>\s*(.*?)\s*</public_execution_receipt>', text, re.S):
+                try:
+                    content = json.loads(receipt)
+                except ValueError:
+                    continue
+                if any(content == note and number(end) and end <= when for note, end in explicit):
+                    sent = True
+    if sent or complete:
+        value['public_feedback_dispatched'] = sent
+
+    final = delivery.get('final_source_sha256')
+    if final:
+        matched = any(
+            row.get('source_sha256') == final and row.get('closure_confirmed') is True
+            and row.get('observation', {}).get('source_sha256') == final
+            and not row.get('observation', {}).get('status', '').startswith('INFRA')
+            for row in changes)
+        explicit_snapshots = {note.get('snapshot_id') for note, _ in explicit
+                              if note.get('execution_status') in {'EXECUTION_PASS', 'EXECUTION_FAILED'}}
+        if not matched and explicit_snapshots:
+            replay = live/'clean-broken/source'
+            if replay.is_dir() and not replay.is_symlink() and source_tree_sha(replay) == final:
+                matched = compute_snapshot(replay).snapshot_id in explicit_snapshots
+                if not projection:
+                    value['final_candidate_publicly_checked'] = matched
+            else:
+                reasons['final_candidate_publicly_checked'] = 'SEALED_REPLAY_UNAVAILABLE'
+        if matched or (action_path.is_file() and not explicit_snapshots and not projection):
+            value['final_candidate_publicly_checked'] = matched
+    elif delivery.get('status') in {'SEALED', 'EMPTY_PATCH'}:
+        reasons['final_candidate_publicly_checked'] = 'SEALED_SNAPSHOT_BINDING_NOT_RECORDED'
+    return {**value, 'missing': {key: reasons[key] for key in keys if value[key] is None}}
+
+
+def flattened(row):
+    for key in ('schema', 'qualification_only'):
+        yield key, row[key]
+    for group, record in row.items():
+        if isinstance(record, dict):
+            for key, value in record.items():
+                yield f'{group}.{key}', json.dumps(value, ensure_ascii=False, sort_keys=True) if isinstance(value, (dict,list)) else value
+
+
+def export_files(output_dir, report, round_root):
+    if output_dir.resolve().is_relative_to(round_root.resolve()):
+        raise ValueError('Export outputs must be outside the immutable round')
+    output_dir.mkdir(mode=0o700)
+    (output_dir/'arms.json').write_text(json.dumps(report['arms'], indent=2, allow_nan=False) + '\n')
+    (output_dir/'statistics.json').write_text(json.dumps(report['statistics'], indent=2, allow_nan=False) + '\n')
+    rows = [dict(flattened(row)) for row in report['arms']]
+    with (output_dir/'arms.csv').open('w', newline='', encoding='utf-8') as stream:
+        names = sorted({key for row in rows for key in row})
+        writer = csv.DictWriter(stream, fieldnames=names)
+        if names:
+            writer.writeheader()
+            writer.writerows(rows)
+
 def retained(*roots):
     present = [p for p in roots if p.is_dir()]
     if not present:
@@ -261,6 +381,7 @@ def arm_result(*, plan, tag, batch, identity, reference=None, qualification=Fals
              'score_status_raw':status,'score_reason_raw':grade.get('reason'),
              'score_calls_confirmed':known_calls,'behavior':behavior,
              'pass':behavior == 'PASS' if behavior != 'UNKNOWN' else None,
+             'score_receipt_verified':trusted_score if grade else None,
              'reason':('SCORE_RECEIPT_NOT_VERIFIED' if status in {'PASS','SEMANTIC_FAIL'} and not trusted_score else
                        terminal.get('detail') or run.get('detail') or admission.get('reason'))}
     usage = accounting(live,started,generation,admission)
@@ -288,8 +409,12 @@ def arm_result(*, plan, tag, batch, identity, reference=None, qualification=Fals
               'score_adapter_sha256':slot['score_assets']['adapter_sha256']}
     grouped = {'identity':actual,'state':state,'accounting':usage,'time':time,'patch':patch,
                'resources':resources,'gt':gt}
+    try:
+        process = process_view(live,started,generation,run,admission,delivery if legal else {})
+    except (ValueError, TypeError, KeyError, OSError):
+        process = {'missing': {'process_evidence': 'EVIDENCE_READ_FAILED'}}
     return {'schema':'contractedge.ordinary_arm_result.v2','qualification_only':qualification,
-            **grouped,'null_reasons':missing_reasons(grouped,started=started,scored=bool(known_calls),gt=gt)}
+            **grouped,'process':process, 'null_reasons':missing_reasons(grouped,started=started,scored=bool(known_calls),gt=gt)}
 
 
 def collect_arm(*, plan, tag, batch, identity, reference=None, qualification=False):
@@ -339,7 +464,8 @@ def statistics_for(rows, planned):
     return {'planned':planned,'official_rows':len(official),'observed_run_window_seconds':window,'independent_pass':sum(s['pass'] is True for s in states),
             'legal_delivery_and_pass':sum(s['pass'] is True and s['legal_delivery'] for s in states),
             'legal_delivery':sum(s['legal_delivery'] is True for s in states),
-            'score_result_coverage':sum(s['behavior'] != 'UNKNOWN' for s in states),
+            'score_result_coverage':sum(s.get('score_receipt_verified') is True for s in states),
+            'behavior_result_coverage':sum(s['behavior'] != 'UNKNOWN' for s in states),
             'score_call_coverage':sum(number(s['score_calls_confirmed']) and s['score_calls_confirmed']>0 for s in states),
             'execution_status_counts':dict(Counter(s['execution'] for s in states)),
             'behavior_status_counts':dict(Counter(s['behavior'] for s in states)),
@@ -353,6 +479,7 @@ def main():
     cli.add_argument('--round',type=Path,required=True)
     cli.add_argument('--round-sha256',required=True)
     cli.add_argument('--gt-index',type=Path,help='Private post-seal metric results indexed by run_id')
+    cli.add_argument('--output-dir', type=Path, help='New directory outside the run for JSON and CSV exports')
     args=cli.parse_args()
     round_ = checked(args.round/'ROUND.json',args.round_sha256)
     if round_.get('mode','pairs') not in {'baseline','pairs'}:
@@ -388,9 +515,11 @@ def main():
             rows.append(collect_arm(plan=plan,tag=tag,batch=batch,identity=identity,
                                    reference=gt.get(Path(slot['live_out']).name),
                                    qualification=bool(plan.get('qualification_only'))))
-    print(json.dumps({'schema':'contractedge.ordinary_round_results.v2','round_sha256':args.round_sha256,
-                      'arms':rows,'statistics':statistics_for(rows,sum(len(u['slots']) for u in round_['units']))},
-                     indent=2,allow_nan=False))
+    report = {'schema':'contractedge.ordinary_round_results.v2','round_sha256':args.round_sha256,
+              'arms':rows,'statistics':statistics_for(rows,sum(len(u['slots']) for u in round_['units']))}
+    if args.output_dir:
+        export_files(args.output_dir, report, args.round)
+    print(json.dumps(report, indent=2, allow_nan=False))
 
 
 if __name__=='__main__':
