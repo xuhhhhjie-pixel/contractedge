@@ -11273,6 +11273,103 @@
     },
     "score_published_release": "r5-v3.4-rebuilt-20261126"
   },
+  "RW-OPENCLAW-111511": {
+    "case_version": "r5-v3.4-rebuilt-20261126",
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 11725939802,
+          "inodes": 143735
+        },
+        "post_score_retained": {
+          "bytes": 2085708871,
+          "inodes": 86241
+        },
+        "score_required_free": {
+          "bytes": 10177101843,
+          "inodes": 131132
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1548837959,
+          "inodes": 57494
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "native_release_score.py",
+      "evaluation": {
+        "native-release-routes/RW-OPENCLAW-111511.json": "80494b5fc3863166b2d267982fcac5579c5d6ebed77032af9fd6731534736358",
+        "native/NATIVE.json": "2d6e8675a85d4f0d84f044f40d1294240c92e5c6011c539cd234438eb027cac4",
+        "native/files/adapter-v1.json": "a8e927da05de9981e76fd4e1d9cce58465a5782d3becbcb5414b2d821c7f58fb",
+        "native/files/broken-source.tar.gz": "de126a583b7fcab0ceea84f6db390373696b1316602c1b4c8c8b960b5704dd85",
+        "native/files/calibrate.py": "c3727e3a09fa3329ef358feb35c550242fd7909ce1b3a31406a4e409cb10ce3f",
+        "native/files/managed_dependency_cleanup.py": "f00972162b230c5892326a821a9bc68263f8c2f472d1f276d8ddc0a1e9054f79",
+        "native/files/offline-collection-metadata-v3-explicit-selection/result.json": "d39aab9219bc99ea72e1c38b0e5fc01fe0c62f774a856b67bbd821dd4249f66c",
+        "native/files/patch-preflight-v1.json": "af5773e99e31feee4ab2674557f8c994d39742bb951f7440da7c1f30a52ffef9",
+        "native/files/patches/empty.patch": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "native/files/patches/historical.patch": "11e4cf641a8ab214b743d4290edcf63e91903853d9fe87cc109ed61ae3f36167",
+        "native/files/patches/oracle-tamper.patch": "2eaeb0bd682376954b078ebba9b15fd17ba8e2bdc8f1514fe8c6c781fe80332f",
+        "native/files/patches/unrelated.patch": "5c021ca4a6b55b6631424255854f01aa83f00735b1c5950e1d2f7143bef3f87b",
+        "native/files/private-oracle/verify.py": "b97fff49a07f37d7279606d9b91a657db12070ba68c0792454c9f1a8e8b77edc",
+        "native/files/private-protocol-checks-v1.json": "2cf2021eb1f25b8ba09819975f1aedb926abb6480ea3862857656ffe0fd0e142",
+        "native/files/public-observer-v2/contractedge-r5-kubernetes-deployment.json": "6179781971b626c3d212aeb2b841bbfa4185331532059907207a980785e3b3e9",
+        "native/files/public-observer-v2/r5-contractedge-raw.test.ts": "ecc9c47ab64c976b441de688178409cc2af81bfd86b3fa934408ef453fac5207",
+        "native/files/raw-observer-v2-derivation.json": "34d12a7aeb6daa628a2f67e24184960c31bd15cdd529cb56a37581de65d7cb61",
+        "native/files/runner-entry-v1.json": "1eef88f52c70dee4ca23db6ca6f962270325d00869112e0333a2411d09c65664",
+        "native/files/runner-freeze.json": "867ce0adb8983d7718b5f730c5d3cd968ad310c98af9595aca71b7db83dd7436",
+        "native/files/runner.py": "6b3e4fc803a3140071a4b7562bdc02c54a30e69bd30c62f7d319cb2cc7cfee98",
+        "native/files/runtime-modules-identity-v1.json": "2550c2db960bedfeb87e8806fb1e2aeb4a3e1d31ae030adf1b7148afd6af0570",
+        "native/files/runtime-modules-roundtrip-v1.json": "282c1a030ac8fb5d711fdbe2b41313547a5750be393711466e84cfd5c7bd3fb1",
+        "native/files/runtime-modules-v1.tar.gz": "f852432508682b97286eb506db0abcd6e22db8938a59ae93a23bed426783b938",
+        "native/files/toolchain/node-v22.23.3-linux-x64.tar.xz": "df450af89261115ef9f9e3830c3eeb2cc9213b63c720b1af623cb5dcbe2e02de",
+        "native/files/vendor/scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "native/files/vendor/scorer/artifact_adapter.py": "7fc39d98b0e1a6eef8c12bd8f5a93a8a0b05c4984558b64604636b3a7f0334a9",
+        "native/files/vendor/scorer/artifact_cli.py": "90cd32c695289c3b70f552bc9f408d97279480dd0490fa01719f5ed124515130",
+        "native/files/vendor/scorer/artifact_scoring.py": "1bf4d0b5c3d20d32f32aca94fbab804aa65e3a779d6a61a602e45da579f8ee34",
+        "native/files/vendor/scorer/cli.py": "5838f51c43da71f32b9b57636ca850bb02112aa7659f76a814d8c4286c1d0529",
+        "native/files/vendor/scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "native/files/vendor/scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "native/files/vendor/scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "native/files/vendor/scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48",
+        "native/files/vendor/scorer/scoring.py": "78c73083ab54a17fe78334e097cc19b583d5974f2dc7575eee907a3cf9fd60a2",
+        "native/run_native_release.py": "7d3984565448a4db0904a188f80b6712b4413397f641e2d93fdc1e01bbd79233"
+      },
+      "runtime_resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 512
+      },
+      "sample": "src/cli/fleet-cli.ts",
+      "scorer_timeout_seconds": 1080,
+      "source_mount_mode": "readonly",
+      "tools": {
+        "native_release_score.py": "c0fb76fb3f4c7acf07f181f935bd35e879954b45b19c4c14a155f8ced2ea9072",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "80494b5fc3863166b2d267982fcac5579c5d6ebed77032af9fd6731534736358",
+      "baseline_tree": "6ff72d86ad3ea4239389a6d6aaaf5cecdce69d1a",
+      "broken_source_sha256_with_permissions": "b07b347956ab802dc1c64645eafd90a7f19edac93cf1eed17b68518bfe9a90d3"
+    },
+    "score_images": {
+      "node:20@sha256:8f693eaa7e0a8e71560c9a82b55fd54c2ae920a2ba5d2cde28bac7d1c01c9ba5": "sha256:8f693eaa7e0a8e71560c9a82b55fd54c2ae920a2ba5d2cde28bac7d1c01c9ba5",
+      "python@sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b": "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b"
+    },
+    "score_public_identity": {
+      "RW-OPENCLAW-111511.json": "80494b5fc3863166b2d267982fcac5579c5d6ebed77032af9fd6731534736358",
+      "broken-source.tar.gz": "de126a583b7fcab0ceea84f6db390373696b1316602c1b4c8c8b960b5704dd85"
+    },
+    "score_published_release": "r5-v3.4-rebuilt-20261126"
+  },
   "RW-OTEL-COLLECTOR-15572": {
     "case_version": "r5-v3.4-rebuilt-20261126",
     "resource_floors": {

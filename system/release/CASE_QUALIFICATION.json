@@ -2891,6 +2891,17 @@
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
+      },
+      "baseline_score_registration_qualification": {
+        "scope": "BASELINE",
+        "synthetic_public_delivery": "PASSED",
+        "rootless_permissions": "PASSED",
+        "evaluation_adapter": "native-release-score-route-v1",
+        "official_score_calls": 0,
+        "engineering_reference_count": 1,
+        "engineering_reference_result": "PASS",
+        "engineering_score_receipt_sha256": "b60ac34a39ae17b0572815e4d2dfa5ecc84e5dfbf478088fa59d13fb2115ea2c",
+        "engineering_closure_sha256": "8d67d5523688f11485b91a7feee29e52a1b490cfeaa5989ad9faab42adc5f8da"
       }
     },
     "RW-OTEL-COLLECTOR-10795": {
