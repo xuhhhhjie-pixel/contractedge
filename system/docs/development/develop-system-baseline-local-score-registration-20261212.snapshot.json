@@ -35,11 +35,11 @@
       "release/examples/ordinary-pair.selection.example.json": "5df8154fab465e87483fbe651caf3dc7ae1d63a96de0ac17141df5f79bfe396a",
       "release/examples/research-qualified-options.selection.example.json": "d891852e8d1d039b003508ac29ac9b2db145d3bf506ab4d489cc79cf2d51afa9",
       "requirements-dev.lock": "123c8f0052c8028cab74da800512309339282b42a97d240f7cd168f15f82635f",
-      "configs/trial-isolation-develop-system-baseline-local-score-registration-20261212.example.json": "15ccd9ec229d92298d2c7ae75e98cd4dddfb904fe59372711d8febb5601322ae"
+      "configs/trial-isolation-develop-system-baseline-local-score-registration-20261212.example.json": "704e4a03af1a23c34e682e6080d153d0f811091baa47fe700b5a7e51704376da"
     },
     "validation_scope": "Maintained defaults, optional validation and Kubebuilder development comparisons."
   },
-  "configuration_sha256": "56019c4f4e7c16c532ffad74a04d3122fdc7e44d544492783df8e0d16862c829",
+  "configuration_sha256": "8621e81d0fe0ef1e67722edc33dd6cf731bfac302bac65c33744d7aceeb87b7d",
   "development_snapshot_id": "develop-system-baseline-local-score-registration-20261212",
   "files": {
     "contractedge/__init__.py": "9f1fc927380d6b1bf6bcbe1d14e3c7ae984c9bbfaa73052b5c62fa1d517639c2",
