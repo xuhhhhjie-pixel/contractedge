@@ -2872,6 +2872,86 @@
     },
     "score_published_release": "r4-v3.4-rebuilt-20261126"
   },
+  "R4-CERTMANAGER-9204": {
+    "case_version": "r4-v3.4-rebuilt-20261126",
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 5368709120,
+          "inodes": 120000
+        },
+        "post_score_retained": {
+          "bytes": 1610612736,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 4294967296,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "category_release_score.py",
+      "evaluation": {
+        "broken-source.tar.gz": "b46868036aa2fd56b897ffd1db2d25d18c43868a969c88e140dd6073496a771d",
+        "category-release-routes/R4-CERTMANAGER-9204.json": "4bb65ca87e7da7f05a7adc48347596b83ad7115572d5bd8d887e8970d8a27624",
+        "publisher/CASES.private.json": "4788bcd9e26e8f35f82e588b889c7264d4804dd5606e4d7414c47b72cb6d59a7",
+        "publisher/R4-CERTMANAGER-9204/BINDING.json": "b45ef860fedc5a231231325ffcaceeeb80d41e0c7e9c752567e5acf3593169a6",
+        "publisher/R4-CERTMANAGER-9204/dependencies/gomod-v2.tar.gz": "893c8ce5e855e88970bcd9d9dba1eaeb3a0592ff86d0decbd7b81bccaa09708d",
+        "publisher/R4-CERTMANAGER-9204/public-inputs.tar.gz": "826a0c4d715d5a0a03db68b9cf128d1c248e2e4390ae709207e502dc89560ee3",
+        "publisher/rebuilt_release_judges.py": "83b99a5e3b72715472bc36332731a17de74c606a5b5b9d6c997810fff4bfc133",
+        "publisher/score_rebuilt_release.py": "fd7d117b8e9fad753e4821b54dfa3474d785c8d4873d0200d91d8a955c0d8d2c",
+        "publisher/scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "publisher/scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "publisher/scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "publisher/scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "publisher/scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48"
+      },
+      "result_contract": "contractedge.case_score.v2",
+      "runtime_resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 512
+      },
+      "sample": "pkg/issuer/acme/dns/route53/route53.go",
+      "scorer_timeout_seconds": 1500,
+      "source_mount_mode": "readonly",
+      "tools": {
+        "category_release_score.py": "93333446072f79e88e0c3304ba2d7fdc93d7f4292ce3e4483ed7e83d810af5f9",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/artifact_adapter.py": "7fc39d98b0e1a6eef8c12bd8f5a93a8a0b05c4984558b64604636b3a7f0334a9",
+        "scorer/artifact_cli.py": "90cd32c695289c3b70f552bc9f408d97279480dd0490fa01719f5ed124515130",
+        "scorer/artifact_scoring.py": "23b7a6f5427044c5f55f67ee1a0fec558006026374c243c13dffb82f258302df",
+        "scorer/cli.py": "5838f51c43da71f32b9b57636ca850bb02112aa7659f76a814d8c4286c1d0529",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48",
+        "scorer/scoring.py": "78c73083ab54a17fe78334e097cc19b583d5974f2dc7575eee907a3cf9fd60a2"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "4bb65ca87e7da7f05a7adc48347596b83ad7115572d5bd8d887e8970d8a27624",
+      "baseline_tree": "998c4332fc47785cce71ba8efd38a1156429fc26",
+      "broken_source_sha256_with_permissions": "f3875fc3f492d9c9eadd7ed9d21fc801283716bb9654a1aab5136c38a14da4a1"
+    },
+    "score_images": {
+      "golang:1.26.8-bookworm@sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d"
+    },
+    "score_public_identity": {
+      "R4-CERTMANAGER-9204.json": "4bb65ca87e7da7f05a7adc48347596b83ad7115572d5bd8d887e8970d8a27624",
+      "broken-source.tar.gz": "b46868036aa2fd56b897ffd1db2d25d18c43868a969c88e140dd6073496a771d"
+    },
+    "score_published_release": "r4-v3.4-rebuilt-20261126"
+  },
   "R4-CLUSTER-API-OPENSTACK-3319": {
     "case_version": "v1-ce-v3.3-20261124",
     "resource_floors": {
@@ -3250,6 +3330,86 @@
     "score_public_identity": {
       "adapter-v2.json": "392caa757ece2db3dde25c5fc2cd8d146ca7ffd439fb2a4e59d45c6fe267c041",
       "broken-source.tar.gz": "3a99a75a6797533fe709da41088c502e8a9c8eddbd974f36041574e3eb7aa557"
+    },
+    "score_published_release": "r4-v3.4-rebuilt-20261126"
+  },
+  "R4-EXTERNAL-SECRETS-6821": {
+    "case_version": "r4-v3.4-rebuilt-20261126",
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 5368709120,
+          "inodes": 120000
+        },
+        "post_score_retained": {
+          "bytes": 1610612736,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 4294967296,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "category_release_score.py",
+      "evaluation": {
+        "broken-source.tar.gz": "d45d0413950e1eb5a121152da400a52da360eba443e839f95d680aa9d8376fdb",
+        "category-release-routes/R4-EXTERNAL-SECRETS-6821.json": "05ff09847d37b3ae9ee8387e4769e7b51f273c1305a073dba1bc23eb938cf8bd",
+        "publisher/CASES.private.json": "4788bcd9e26e8f35f82e588b889c7264d4804dd5606e4d7414c47b72cb6d59a7",
+        "publisher/R4-EXTERNAL-SECRETS-6821/BINDING.json": "cec2141fdbfdd6e39a0934ed5ee1b37cc3d8e78c019973280183cf392776faae",
+        "publisher/R4-EXTERNAL-SECRETS-6821/dependencies/gomod-v2.tar.gz": "13f91a95022c36bbf3c9ea30bd55a116081f4b5c49bd8cc5152f6ca470297014",
+        "publisher/R4-EXTERNAL-SECRETS-6821/public-inputs.tar.gz": "cee97418833f471665e24f45e7c2900f5c05ed179ca743225e4e913d4ac6a2d5",
+        "publisher/rebuilt_release_judges.py": "83b99a5e3b72715472bc36332731a17de74c606a5b5b9d6c997810fff4bfc133",
+        "publisher/score_rebuilt_release.py": "fd7d117b8e9fad753e4821b54dfa3474d785c8d4873d0200d91d8a955c0d8d2c",
+        "publisher/scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "publisher/scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "publisher/scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "publisher/scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "publisher/scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48"
+      },
+      "result_contract": "contractedge.case_score.v2",
+      "runtime_resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 512
+      },
+      "sample": "providers/v1/infisical/client.go",
+      "scorer_timeout_seconds": 1500,
+      "source_mount_mode": "readonly",
+      "tools": {
+        "category_release_score.py": "93333446072f79e88e0c3304ba2d7fdc93d7f4292ce3e4483ed7e83d810af5f9",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/artifact_adapter.py": "7fc39d98b0e1a6eef8c12bd8f5a93a8a0b05c4984558b64604636b3a7f0334a9",
+        "scorer/artifact_cli.py": "90cd32c695289c3b70f552bc9f408d97279480dd0490fa01719f5ed124515130",
+        "scorer/artifact_scoring.py": "23b7a6f5427044c5f55f67ee1a0fec558006026374c243c13dffb82f258302df",
+        "scorer/cli.py": "5838f51c43da71f32b9b57636ca850bb02112aa7659f76a814d8c4286c1d0529",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48",
+        "scorer/scoring.py": "78c73083ab54a17fe78334e097cc19b583d5974f2dc7575eee907a3cf9fd60a2"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "05ff09847d37b3ae9ee8387e4769e7b51f273c1305a073dba1bc23eb938cf8bd",
+      "baseline_tree": "406dffc3d9c9d42999dd7762ff71301057fb60b2",
+      "broken_source_sha256_with_permissions": "630da5140cbd508780549e431127801f9d6dc933bada0394703c263f9e1f737e"
+    },
+    "score_images": {
+      "golang:1.26.8-bookworm@sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d"
+    },
+    "score_public_identity": {
+      "R4-EXTERNAL-SECRETS-6821.json": "05ff09847d37b3ae9ee8387e4769e7b51f273c1305a073dba1bc23eb938cf8bd",
+      "broken-source.tar.gz": "d45d0413950e1eb5a121152da400a52da360eba443e839f95d680aa9d8376fdb"
     },
     "score_published_release": "r4-v3.4-rebuilt-20261126"
   },
@@ -4631,6 +4791,88 @@
     "score_public_identity": {
       "adapter-v2.json": "2798cb8086ff45977445961f56553e06cf8e9e244ae730aa32b0678a4c461607",
       "broken-source.tar.gz": "e7fd2b11eec3a9220b4ea5ceaf67063ec675ed7cd25f67a5b030b320ec89d8db"
+    },
+    "score_published_release": "r4-v3.4-rebuilt-20261126"
+  },
+  "R4-PROVIDER-UPJET-GCP-1015": {
+    "case_version": "r4-v3.4-rebuilt-20261126",
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 5368709120,
+          "inodes": 120000
+        },
+        "post_score_retained": {
+          "bytes": 1610612736,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 4294967296,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "category_release_score.py",
+      "evaluation": {
+        "broken-source.tar.gz": "a65947fa357d998c2d01a1e159c35bed695e8372e1bf3ebdb543762babfe6051",
+        "category-release-routes/R4-PROVIDER-UPJET-GCP-1015.json": "b79ee37aa996b995b87ccc7f6cb038a47832b0e92852a0cf6e249ee58b4cc6ad",
+        "publisher/CASES.private.json": "4788bcd9e26e8f35f82e588b889c7264d4804dd5606e4d7414c47b72cb6d59a7",
+        "publisher/R4-PROVIDER-UPJET-GCP-1015/BINDING.json": "c5a1194b5e940e35cb1ff1dced008d93a6b538f07fd0d45227c3b1086a69c498",
+        "publisher/R4-PROVIDER-UPJET-GCP-1015/dependencies/gomod.tar.gz": "e298fa844f74d110b6d7e555e60fbc76e86c6d9b6e8f20945addefba2e9899df",
+        "publisher/R4-PROVIDER-UPJET-GCP-1015/dependencies/locked-supplement.tar.gz": "a111c4ea51593d3de328b2552b1e33fcd5b73bf55a30dcb9337bbdd6f2192ecf",
+        "publisher/R4-PROVIDER-UPJET-GCP-1015/dependencies/setup.tar.gz": "eb5fc478672a908c6bcf649d488f5d7754b55690f51cc65fc0b886b2f870a831",
+        "publisher/R4-PROVIDER-UPJET-GCP-1015/public-inputs.tar.gz": "cd432285782d39f8f5ee8e6cdc241bc569b21c933d425558f60ae0547aed7e06",
+        "publisher/rebuilt_release_judges.py": "83b99a5e3b72715472bc36332731a17de74c606a5b5b9d6c997810fff4bfc133",
+        "publisher/score_rebuilt_release.py": "fd7d117b8e9fad753e4821b54dfa3474d785c8d4873d0200d91d8a955c0d8d2c",
+        "publisher/scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "publisher/scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "publisher/scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "publisher/scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "publisher/scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48"
+      },
+      "result_contract": "contractedge.case_score.v2",
+      "runtime_resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 512
+      },
+      "sample": "config/cluster/cloudplatform/config.go",
+      "scorer_timeout_seconds": 1500,
+      "source_mount_mode": "readonly",
+      "tools": {
+        "category_release_score.py": "93333446072f79e88e0c3304ba2d7fdc93d7f4292ce3e4483ed7e83d810af5f9",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/artifact_adapter.py": "7fc39d98b0e1a6eef8c12bd8f5a93a8a0b05c4984558b64604636b3a7f0334a9",
+        "scorer/artifact_cli.py": "90cd32c695289c3b70f552bc9f408d97279480dd0490fa01719f5ed124515130",
+        "scorer/artifact_scoring.py": "23b7a6f5427044c5f55f67ee1a0fec558006026374c243c13dffb82f258302df",
+        "scorer/cli.py": "5838f51c43da71f32b9b57636ca850bb02112aa7659f76a814d8c4286c1d0529",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48",
+        "scorer/scoring.py": "78c73083ab54a17fe78334e097cc19b583d5974f2dc7575eee907a3cf9fd60a2"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "b79ee37aa996b995b87ccc7f6cb038a47832b0e92852a0cf6e249ee58b4cc6ad",
+      "baseline_tree": "c934d3b29e7c8b78f3e845f3db25466cdd19ea9c",
+      "broken_source_sha256_with_permissions": "777648eae463c526b64e3e494cf5ffd90c99b64ac8659dfa52b2aa9d03586c5a"
+    },
+    "score_images": {
+      "golang:1.26.6-bookworm@sha256:116d58cbd88c1297624acc6e967a060012422bacf9930927e23fb719189c6f36": "sha256:116d58cbd88c1297624acc6e967a060012422bacf9930927e23fb719189c6f36"
+    },
+    "score_public_identity": {
+      "R4-PROVIDER-UPJET-GCP-1015.json": "b79ee37aa996b995b87ccc7f6cb038a47832b0e92852a0cf6e249ee58b4cc6ad",
+      "broken-source.tar.gz": "a65947fa357d998c2d01a1e159c35bed695e8372e1bf3ebdb543762babfe6051"
     },
     "score_published_release": "r4-v3.4-rebuilt-20261126"
   },
@@ -8559,6 +8801,87 @@
     },
     "score_published_release": "r2-v2"
   },
+  "RW-COREDNS-7562": {
+    "case_version": "r5-v3.4-rebuilt-20261126",
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 5368709120,
+          "inodes": 120000
+        },
+        "post_score_retained": {
+          "bytes": 1610612736,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 4294967296,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "category_release_score.py",
+      "evaluation": {
+        "broken-source.tar.gz": "cf958bfa835025875e0b092377fb199c42f29d048b2c31b6f48d817cdb90ce74",
+        "category-release-routes/RW-COREDNS-7562.json": "9c9cdc7d2009e5f4e0311f30a3e47071bd24a25e2cf13455dc3eccccf53e031e",
+        "publisher/CASES.private.json": "d76bc6d7d21500cdad3a47c68fc1648bd8651884df3be584969ae772acd8d5c2",
+        "publisher/RW-COREDNS-7562/BINDING.json": "10f0a3650e70331ca51a61acd01ab9256d09b99cc0ee26e20d8a552a780dccf7",
+        "publisher/RW-COREDNS-7562/dependencies/gomod.tar.gz": "4bb221a7febd7f3d0e9e0c481a78bdd457ce1ac8608da3dccbd452d2b51ad148",
+        "publisher/RW-COREDNS-7562/dependencies/locked-supplement.tar.gz": "98dd741c312c015eaadb2b67700d7176916e8df08810e7521a98207c96d7f92f",
+        "publisher/RW-COREDNS-7562/public-inputs.tar.gz": "fe6e4f383eb2df079b2c991ad1022c3ecc37c4cb6a42faa52ff3c1d5d9d014cf",
+        "publisher/rebuilt_release_judges.py": "83b99a5e3b72715472bc36332731a17de74c606a5b5b9d6c997810fff4bfc133",
+        "publisher/score_rebuilt_release.py": "fd7d117b8e9fad753e4821b54dfa3474d785c8d4873d0200d91d8a955c0d8d2c",
+        "publisher/scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "publisher/scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "publisher/scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "publisher/scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "publisher/scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48"
+      },
+      "result_contract": "contractedge.case_score.v2",
+      "runtime_resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 512
+      },
+      "sample": "plugin/reload/reload.go",
+      "scorer_timeout_seconds": 1500,
+      "source_mount_mode": "readonly",
+      "tools": {
+        "category_release_score.py": "93333446072f79e88e0c3304ba2d7fdc93d7f4292ce3e4483ed7e83d810af5f9",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/artifact_adapter.py": "7fc39d98b0e1a6eef8c12bd8f5a93a8a0b05c4984558b64604636b3a7f0334a9",
+        "scorer/artifact_cli.py": "90cd32c695289c3b70f552bc9f408d97279480dd0490fa01719f5ed124515130",
+        "scorer/artifact_scoring.py": "23b7a6f5427044c5f55f67ee1a0fec558006026374c243c13dffb82f258302df",
+        "scorer/cli.py": "5838f51c43da71f32b9b57636ca850bb02112aa7659f76a814d8c4286c1d0529",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48",
+        "scorer/scoring.py": "78c73083ab54a17fe78334e097cc19b583d5974f2dc7575eee907a3cf9fd60a2"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "9c9cdc7d2009e5f4e0311f30a3e47071bd24a25e2cf13455dc3eccccf53e031e",
+      "baseline_tree": "5a99517737b587007300b089171dd335df202df3",
+      "broken_source_sha256_with_permissions": "00fa814c14df2725c2eb029fba7285f3beab2f7e580797b8aeedc4d8e9f624ff"
+    },
+    "score_images": {
+      "golang:1.26.8-bookworm@sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d"
+    },
+    "score_public_identity": {
+      "RW-COREDNS-7562.json": "9c9cdc7d2009e5f4e0311f30a3e47071bd24a25e2cf13455dc3eccccf53e031e",
+      "broken-source.tar.gz": "cf958bfa835025875e0b092377fb199c42f29d048b2c31b6f48d817cdb90ce74"
+    },
+    "score_published_release": "r5-v3.4-rebuilt-20261126"
+  },
   "RW-CROSSPLANE-7523": {
     "case_version": "r3-v3.3-20261125",
     "resource_floors": {
@@ -10515,6 +10838,86 @@
       "broken-source.tar.gz": "d8e054cd5031f56b4c82cffad3e9a9e1317f8236a761d2dc09159fab195ccda3"
     },
     "score_published_release": "r2-v2"
+  },
+  "RW-KYVERNO-17310": {
+    "case_version": "r5-v3.4-rebuilt-20261126",
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 5368709120,
+          "inodes": 120000
+        },
+        "post_score_retained": {
+          "bytes": 1610612736,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 4294967296,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "category_release_score.py",
+      "evaluation": {
+        "broken-source.tar.gz": "e49e69e2bf4f76b2daeb5e0dc74e36c5e558d7ab5cb06d9d1b448cb3452c2715",
+        "category-release-routes/RW-KYVERNO-17310.json": "2b54900dd2fae51124d851c5dfc598e0727c313a12ec6f7bf23f9dc27ff3859a",
+        "publisher/CASES.private.json": "d76bc6d7d21500cdad3a47c68fc1648bd8651884df3be584969ae772acd8d5c2",
+        "publisher/RW-KYVERNO-17310/BINDING.json": "7b1599b07ed1fcab4a120e672b121b1c71b71cac6e75c25ad305babcb657cb82",
+        "publisher/RW-KYVERNO-17310/dependencies/gomod-v1.tar.gz": "b458c44324637dc3c3d31edaf313ba21032ccb59a2b697aff082966ab0243273",
+        "publisher/RW-KYVERNO-17310/public-inputs.tar.gz": "8929d471cd5f4c57d08bdb17af9609b425345d26af71b89621bca4d48fe52a0c",
+        "publisher/rebuilt_release_judges.py": "83b99a5e3b72715472bc36332731a17de74c606a5b5b9d6c997810fff4bfc133",
+        "publisher/score_rebuilt_release.py": "fd7d117b8e9fad753e4821b54dfa3474d785c8d4873d0200d91d8a955c0d8d2c",
+        "publisher/scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "publisher/scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "publisher/scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "publisher/scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "publisher/scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48"
+      },
+      "result_contract": "contractedge.case_score.v2",
+      "runtime_resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 512
+      },
+      "sample": "pkg/config/metricsconfig.go",
+      "scorer_timeout_seconds": 1920,
+      "source_mount_mode": "readonly",
+      "tools": {
+        "category_release_score.py": "93333446072f79e88e0c3304ba2d7fdc93d7f4292ce3e4483ed7e83d810af5f9",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/artifact_adapter.py": "7fc39d98b0e1a6eef8c12bd8f5a93a8a0b05c4984558b64604636b3a7f0334a9",
+        "scorer/artifact_cli.py": "90cd32c695289c3b70f552bc9f408d97279480dd0490fa01719f5ed124515130",
+        "scorer/artifact_scoring.py": "23b7a6f5427044c5f55f67ee1a0fec558006026374c243c13dffb82f258302df",
+        "scorer/cli.py": "5838f51c43da71f32b9b57636ca850bb02112aa7659f76a814d8c4286c1d0529",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48",
+        "scorer/scoring.py": "78c73083ab54a17fe78334e097cc19b583d5974f2dc7575eee907a3cf9fd60a2"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "2b54900dd2fae51124d851c5dfc598e0727c313a12ec6f7bf23f9dc27ff3859a",
+      "baseline_tree": "6078d020299e4db925584bcab415c3196a064917",
+      "broken_source_sha256_with_permissions": "09a9d2ce7f76c41d3fad3c9fb88c8896cd637244b6502e7485d8b97cd1c8a285"
+    },
+    "score_images": {
+      "golang:1.26.8-bookworm@sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d"
+    },
+    "score_public_identity": {
+      "RW-KYVERNO-17310.json": "2b54900dd2fae51124d851c5dfc598e0727c313a12ec6f7bf23f9dc27ff3859a",
+      "broken-source.tar.gz": "e49e69e2bf4f76b2daeb5e0dc74e36c5e558d7ab5cb06d9d1b448cb3452c2715"
+    },
+    "score_published_release": "r5-v3.4-rebuilt-20261126"
   },
   "RW-KYVERNO-17395": {
     "case_version": "R2-v2-frozen-20261126",

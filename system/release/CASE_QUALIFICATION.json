@@ -728,6 +728,19 @@
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
+      },
+      "baseline_score_registration_qualification": {
+        "scope": "BASELINE",
+        "evaluation_adapter": "category-release-score-route-v1",
+        "score_source_release_version": "r4-v3.4-rebuilt-20261126",
+        "rootless_permissions": "PASSED",
+        "synthetic_public_delivery": "PASSED",
+        "original_result_contract_statuses": [
+          "PASS",
+          "SEMANTIC_FAIL"
+        ],
+        "shared_category_real_calibration_case": "R4-CERTMANAGER-9204",
+        "official_score_calls": 0
       }
     },
     "R4-CLUSTER-API-OPENSTACK-3319": {
@@ -834,6 +847,19 @@
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
+      },
+      "baseline_score_registration_qualification": {
+        "scope": "BASELINE",
+        "evaluation_adapter": "category-release-score-route-v1",
+        "score_source_release_version": "r4-v3.4-rebuilt-20261126",
+        "rootless_permissions": "PASSED",
+        "synthetic_public_delivery": "PASSED",
+        "original_result_contract_statuses": [
+          "PASS",
+          "SEMANTIC_FAIL"
+        ],
+        "shared_category_real_calibration_case": "R4-CERTMANAGER-9204",
+        "official_score_calls": 0
       }
     },
     "R4-EXTERNAL-SECRETS-6933": {
@@ -1181,6 +1207,19 @@
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
+      },
+      "baseline_score_registration_qualification": {
+        "scope": "BASELINE",
+        "evaluation_adapter": "category-release-score-route-v1",
+        "score_source_release_version": "r4-v3.4-rebuilt-20261126",
+        "rootless_permissions": "PASSED",
+        "synthetic_public_delivery": "PASSED",
+        "original_result_contract_statuses": [
+          "PASS",
+          "SEMANTIC_FAIL"
+        ],
+        "shared_category_real_calibration_case": "R4-CERTMANAGER-9204",
+        "official_score_calls": 0
       }
     },
     "R4-PROVIDER-UPJET-GCP-875": {
@@ -2069,6 +2108,19 @@
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
+      },
+      "baseline_score_registration_qualification": {
+        "scope": "BASELINE",
+        "evaluation_adapter": "category-release-score-route-v1",
+        "score_source_release_version": "r5-v3.4-rebuilt-20261126",
+        "rootless_permissions": "PASSED",
+        "synthetic_public_delivery": "PASSED",
+        "original_result_contract_statuses": [
+          "PASS",
+          "SEMANTIC_FAIL"
+        ],
+        "shared_category_real_calibration_case": "R4-CERTMANAGER-9204",
+        "official_score_calls": 0
       }
     },
     "RW-CROSSPLANE-7523": {
@@ -2729,6 +2781,19 @@
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
+      },
+      "baseline_score_registration_qualification": {
+        "scope": "BASELINE",
+        "evaluation_adapter": "category-release-score-route-v1",
+        "score_source_release_version": "r5-v3.4-rebuilt-20261126",
+        "rootless_permissions": "PASSED",
+        "synthetic_public_delivery": "PASSED",
+        "original_result_contract_statuses": [
+          "PASS",
+          "SEMANTIC_FAIL"
+        ],
+        "shared_category_real_calibration_case": "R4-CERTMANAGER-9204",
+        "official_score_calls": 0
       }
     },
     "RW-KYVERNO-17395": {

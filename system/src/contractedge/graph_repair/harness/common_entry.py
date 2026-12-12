@@ -469,6 +469,26 @@ def verify_quarantined_scratch(live, receipt):
     return manifest
 
 
+def apply_clean_replay(source, patch, deadline):
+    # Git only represents the executable bit. Some published Broken files
+    # additionally carry group-write mode. Keep the permissions of existing
+    # regular files for the validated content-only patch.
+    source = Path(source).resolve(strict=True)
+    modes = {}
+    for name in patch.changed_paths:
+        candidate = source / name
+        if candidate.resolve() != candidate:
+            raise ValueError('Validated replay path traverses a symlink')
+        if candidate.is_file() and not candidate.is_symlink():
+            modes[candidate] = candidate.stat().st_mode & 0o777
+    git(source, deadline, 'apply', '--index', '--whitespace=nowarn', '-', data=patch.raw)
+    for candidate, mode in modes.items():
+        if (not candidate.is_symlink() and candidate.is_file()
+                and (candidate.stat().st_mode & 0o111) == (mode & 0o111)
+                and (candidate.stat().st_mode & 0o777) != mode):
+            candidate.chmod(mode)
+
+
 def seal(out, runner, prepared, workspace, tools, policy, deadline, closed, *, isolate_local=False):
     if (closed.get('status') != 'CONFIRMED' or closed.get('dispatch_closed') is not True
             or closed.get('remaining') != [] or type(closed.get('confirmed_at_monotonic')) not in (float, int)
@@ -513,7 +533,7 @@ def seal(out, runner, prepared, workspace, tools, policy, deadline, closed, *, i
     if git(replay_source, deadline, 'rev-parse', 'HEAD^{tree}').decode().strip() != base_tree:
         raise ValueError('Replay is not the frozen Broken tree')
     if validated.raw:
-        git(replay_source, deadline, 'apply', '--index', '--whitespace=nowarn', '-', data=validated.raw)
+        apply_clean_replay(replay_source, validated, deadline)
     replayed_tree = git(replay_source, deadline, 'write-tree').decode().strip()
     if replayed_tree != candidate or current_tree(source, index, base, deadline) != candidate:
         raise ValueError('Final candidate or replay tree mismatch')
