@@ -163,9 +163,9 @@ def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, singl
                             'version':'deepseek-qualified-conservative-cny-2-8',
                             'usage_kind':'SYNTHETIC_LOCAL' if synthetic else 'PROVIDER_REPORTED'},
                    budget={'calls':calls,'tokens':1_600_000,'wall_seconds':3600,'finalization_seconds':180})
-    if not synthetic and 'resource_floors' not in config:
-        raise ValueError(f'{cid}: no pinned administrator scoring and phase-resource lock')
     floors = config.get('resource_floors', {}).get(underlying_arm)
+    if not synthetic and floors is None:
+        raise ValueError(f'{cid}: no pinned administrator scoring and phase-resource lock for {underlying_arm}')
     if bridge_pair and arm == 'TREATMENT':
         # At most 24 new launches (calibration plus edits). Full streams and
         # bounded derived records are kept. Only one isolated build is live.
