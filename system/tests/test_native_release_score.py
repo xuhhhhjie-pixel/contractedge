@@ -142,3 +142,23 @@ def test_managed_closure_requires_complete_owned_container_receipts(tmp_path):
     records = [{'state': str(state), 'status':'ALREADY_REMOVED'}]
     tool.write_text(f'print({json.dumps(json.dumps({"reports": records, "failures": []}))})')
     assert entry.verify_managed_cleanup(tool, target, other) == records
+
+
+def test_named_native_runtime_checks_patch_bound_evidence(tmp_path, monkeypatch):
+    prefix = 'published-'
+    name = prefix + 'f'*32
+    evidence = tmp_path / ('evidence-' + name)
+    evidence.mkdir()
+    patch = evidence/'candidate.patch'
+    patch.write_bytes(b'bound patch')
+    calls = []
+    def docker(argv, **kwargs):
+        calls.append(argv)
+        return ''
+    monkeypatch.setattr(entry.subprocess,'check_output',docker)
+    closure = entry.named_runtime_closure(tmp_path,prefix,entry.file_sha(patch))
+    assert closure == [{'run_id':name, 'evidence_dir':str(evidence), 'closed':True,'removed_after_delegate':False}]
+    assert calls == [['docker','ps','-aq','--no-trunc','--filter',f'name=^/{name}$']]
+    with pytest.raises(ValueError, match='submitted patch'):
+        entry.named_runtime_closure(tmp_path,prefix,'a'*64)
+    assert len(calls)==1

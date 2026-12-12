@@ -134,6 +134,42 @@ def verify_managed_cleanup(entry, target, output):
     return records
 
 
+def named_runtime_closure(output, prefix, patch_sha256):
+    """Reconcile the native scorer's exact published per-run Docker name."""
+    if not re.fullmatch(r'[a-z0-9]+-', prefix):
+        raise ValueError('Invalid native runtime name contract')
+    owned = [directory for directory in output.glob(f'evidence-{prefix}*')
+             if directory.is_dir() and not directory.is_symlink()]
+    if len(owned) > 1:
+        raise ValueError('More than one native runtime identity')
+    records = []
+    for directory in owned:
+        name = directory.name.removeprefix('evidence-')
+        patch = directory/'candidate.patch'
+        if (not re.fullmatch(re.escape(prefix)+r'[a-f0-9]{32}', name)
+                or not patch.is_file() or patch.is_symlink() or file_sha(patch) != patch_sha256):
+            raise ValueError('Native runtime evidence does not match the submitted patch')
+        query = ['docker','ps','-aq','--no-trunc','--filter',f'name=^/{name}$']
+        remaining = subprocess.check_output(query,text=True,timeout=15).splitlines()
+        if remaining:
+            if len(remaining)!=1 or not DIGEST.fullmatch(remaining[0]):
+                raise ValueError('Unexpected number or identity of native runtime containers')
+            receipt = json.loads(subprocess.check_output(['docker','inspect',remaining[0]],timeout=15))[0]
+            mounts = [Path(item['Source']) for item in receipt.get('Mounts', []) if item.get('Type')=='bind']
+            if (receipt['Id']!=remaining[0] or receipt['Name']!='/'+name
+                    or not any(source.is_absolute() and source.is_relative_to(directory) for source in mounts)):
+                raise ValueError('Native score cannot establish ownership of the running container')
+            subprocess.run(['docker','rm','-f',remaining[0]], check=True, timeout=30, capture_output=True)
+            if subprocess.check_output(query,text=True,timeout=15).strip():
+                raise ValueError('Native runtime container remains after exact cleanup')
+        records.append({'run_id':name,'evidence_dir':str(directory),'closed':True,
+                        'removed_after_delegate':bool(remaining)})
+    with (output/'named-native-closure.json').open('x') as stream:
+        json.dump({'records':records},stream)
+        stream.write('\n')
+    return records
+
+
 def run(evaluation, case, patch, output):
     if not CASE_ID.fullmatch(case):
         raise ValueError('Invalid native score case identity')
@@ -154,6 +190,9 @@ def run(evaluation, case, patch, output):
         if bound != wrapper.with_name('NATIVE.json'):
             raise ValueError('Native score runner binding is not its registered sibling')
     cleanup = checked_asset(evaluation, route['managed_cleanup']) if 'managed_cleanup' in route else None
+    runtime_prefix = route.get('named_runtime_prefix')
+    if cleanup is not None and runtime_prefix is not None:
+        raise ValueError('Multiple native closure contracts')
     kind = route['output_kind']
     timeout = route['timeout_seconds']
     if (kind not in ('file', 'directory')
@@ -176,13 +215,20 @@ def run(evaluation, case, patch, output):
             if target.is_symlink():
                 raise ValueError('Native score output escapes the cleanup root')
             closures = verify_managed_cleanup(cleanup, target, output)
+        elif runtime_prefix is not None:
+            closures = named_runtime_closure(output,runtime_prefix,patch_sha)
     if target.is_symlink() or not (target.is_file() if kind == 'file' else target.is_dir()):
         raise ValueError('Native score output is not the registered file or directory')
     result_path = target if kind == 'file' else target / 'score.json'
     raw_wire = read_regular_result(result_path)
     identities = {'case': case, 'patch': patch_sha, 'broken': route['broken']['sha256'],
                   'adapter': route['native_adapter']['sha256']}
-    result, status = interpret(json.loads(raw_wire), route['result'], identities=identities, returncode=code)
+    raw = json.loads(raw_wire)
+    result, status = interpret(raw, route['result'], identities=identities, returncode=code)
+    if runtime_prefix is not None and result['status'] in ('PASS','SEMANTIC_FAIL','BUILD_FAIL'):
+        if (not closures or closures[0]['removed_after_delegate'] or raw.get('run_id')!=closures[0]['run_id']
+                or raw.get('evidence_dir')!=closures[0]['evidence_dir']):
+            raise ValueError('Native output does not bind its closed runtime')
     if cleanup is not None and result['status'] in ('PASS','SEMANTIC_FAIL','BUILD_FAIL') and not closures:
         raise ValueError('No native runtime closure receipts cover the classification')
     if file_sha(patch) != patch_sha or route_path.read_bytes() != route_wire:
