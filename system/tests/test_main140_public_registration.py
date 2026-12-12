@@ -49,9 +49,12 @@ def test_inline_bridge_keeps_declared_offline_scenario(tmp_path):
                                            {**inline, 'execution_contract': 'other.json'}, binding)
 
 
-def test_case_without_score_lock_fails_before_preparation(tmp_path):
+def test_case_without_score_lock_fails_before_preparation(tmp_path, monkeypatch):
     import live
 
+    lock = tmp_path / 'unregistered_cases.json'
+    lock.write_text('{}')
+    monkeypatch.setattr(live, 'SCORE_LOCK', lock)
     batch = tmp_path / 'unbound'
     with pytest.raises(ValueError, match='scoring and phase-resource lock'):
         live.prepare_batch(tmp_path, batch, ['CRI-O-7954'], 1, tmp_path, 'pairs')

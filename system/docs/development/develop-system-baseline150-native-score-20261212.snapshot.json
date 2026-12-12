@@ -427,7 +427,7 @@
     "tests/test_lossless_stage_context.py": "a1dd47027c08e441d16822d93104bde022e0cf80035b4a8685b73a46306245fd",
     "tests/test_m1_experiment_entry.py": "5c31f77e4f493f72c4fc02cd246de6d11580bf1e482b9f057b4b63d1f2441268",
     "tests/test_m1_live_projection.py": "afa170eb3ad7a26edf2b771769bfeb203070458a88060c31072cf0a6b25a2c4c",
-    "tests/test_main140_public_registration.py": "a8c95231f9e73007b8bc57e52d721b401947f30084bd0a16c7f908085af6960c",
+    "tests/test_main140_public_registration.py": "f68d8d1b6a550ccdade7db128ea7a739ad47fe641d339470c7f9804d75e1171a",
     "tests/test_main140_published_native.py": "6f8c1e19039031beb88a23982278a4b5b6da38ede7e5dc0c48c36b925d5c03d4",
     "tests/test_main140_rebuilt_projection.py": "af5ab0a90154c5c7b240d7ce515c274d8a09c9620d75b97ca4b79fc91b70c0a7",
     "tests/test_main140_score_assets.py": "9eef0201248ac5bd624d31f2485f72e259393ddc720774e965e44d4b3dab5e58",
