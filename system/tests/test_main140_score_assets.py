@@ -100,3 +100,13 @@ def test_permission_probe_only_grants_write_to_disposable_registered_scratch(tmp
     adapter.public_mounts[1]['target']='/work/private'
     with pytest.raises(ValueError,match='writable dependency'):
         stage_probe_mounts(adapter,SimpleNamespace(safe_extract_archive=extract),tmp_path)
+
+
+
+def test_case_with_baseline_only_lock_refuses_formal_research_arm(tmp_path, monkeypatch):
+    import live
+
+    config = {'resource_floors': {'BASELINE': {}}}
+    monkeypatch.setattr(live, 'case_assets', lambda *args: (config, {}, tmp_path, {}, '', '', {}))
+    with pytest.raises(ValueError, match='phase-resource lock for RESEARCH'):
+        live.render_configs(tmp_path, tmp_path, 'case-a', 'RESEARCH', 'case-a.RESEARCH', '0')
