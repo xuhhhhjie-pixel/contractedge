@@ -1,5 +1,6 @@
 """Prove that a newer BASELINE round preserves its predecessors' release contract."""
 from functools import lru_cache
+from hashlib import sha256
 import json
 import re
 import subprocess
@@ -7,6 +8,11 @@ import subprocess
 POLICY = 'append-only-score-registrations-v1'
 LOCKS = 'system/release/main140_score_locks.json'
 ROSTER = 'system/release/main140_cases.json'
+PERMISSION_PROBE = 'system/scripts/supplemental_score_preflight.py'
+HELM_SHELL_PROBE_UPDATE = (
+    '7f3d852cccd6aa6705478ae9f8ffcb1cf88b1e0bc010ddfa73092e848bcba549',
+    'ca927f1618529e9b0f850b9a319b22cd3aeb469831ef1d40202fb6bf38ad5244',
+)
 
 # A versioned transition needs its own review if runtime, prompt, provider,
 # score interpretation, or authorization code changes beyond this bridge.
@@ -23,6 +29,7 @@ COMPATIBILITY_FILES = frozenset({
     'system/release/round_guard.py',
     'system/docs/development/baseline-score-successors.md',
     'system/tests/test_baseline_score_successor.py',
+    'system/tests/test_score_probe_entrypoint.py',
 })
 
 
@@ -46,6 +53,11 @@ def verified_score_successor(repo, previous, current):
         changed = git(repo, 'diff', '--name-only', '--no-renames', '-z', previous, current)
         changed_paths = changed.decode().strip('\x00').split('\x00') if changed else []
         for path in changed_paths:
+            if path == PERMISSION_PROBE:
+                actual = tuple(sha256(git(repo, 'show', f'{oid}:{path}')).hexdigest()
+                               for oid in (previous, current))
+                if actual == HELM_SHELL_PROBE_UPDATE:
+                    continue
             if not allowed_path(path):
                 raise ValueError(f'BASELINE version transition changes a protected path: {path}')
         old, new = (json.loads(git(repo, 'show', f'{oid}:{LOCKS}')) for oid in (previous, current))

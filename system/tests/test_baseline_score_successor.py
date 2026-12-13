@@ -1,4 +1,5 @@
 """Verify a BASELINE score-only transition using actual Git snapshots."""
+from hashlib import sha256
 import importlib.util
 import json
 from pathlib import Path
@@ -43,7 +44,7 @@ def two_releases(tmp_path, monkeypatch):
     initial={'BOTH': {'source':'old', 'adapter': 'old'}}
     added = {**initial,'LATER':{'source':'new','adapter':'new'}}
     prior=advance(tmp_path,{LOCKS:initial,ROSTER:{'cases':{'BOTH':{},'LATER':{}}},
-                           'system/release/live.py':['original']})
+                           'system/release/live.py':['original'],succession.PERMISSION_PROBE:['initial probe']})
     successor=advance(tmp_path,{LOCKS:added})
     return tmp_path,prior,successor,added
 
@@ -57,6 +58,7 @@ def test_capsule_accepts_only_additions(two_releases):
 
 @pytest.mark.parametrize(('change','reason'), [
     ({'system/release/live.py':['modified']}, 'protected path'),
+    ({succession.PERMISSION_PROBE:['arbitrary probe edit']}, 'protected path'),
     ({'system/src/contractedge/model/provider.py':['modified']}, 'protected path'),
     ({LOCKS:{'BOTH':{'adapter':'changed'},'LATER':{'adapter':'new'}}}, 'previously published'),
     ({LOCKS:{'LATER':{'adapter':'new'}}}, 'previously published'),
@@ -67,3 +69,13 @@ def test_rejects_changed_contract(two_releases, change, reason):
     candidate=advance(repo,change)
     with pytest.raises(ValueError, match=reason):
         verified_score_successor(repo,prior,candidate)
+
+
+
+def test_known_score_probe_change_is_a_digest_pair(two_releases, monkeypatch):
+    repo, prior, _, _ = two_releases
+    patched = advance(repo, {succession.PERMISSION_PROBE: ['reviewed successor fixture']})
+    fingerprints = tuple(sha256(succession.git(repo,'show',f'{oid}:{succession.PERMISSION_PROBE}')).hexdigest()
+                         for oid in (prior, patched))
+    monkeypatch.setattr(succession, 'HELM_SHELL_PROBE_UPDATE', fingerprints)
+    assert verified_score_successor(repo,prior,patched) == ('LATER',)

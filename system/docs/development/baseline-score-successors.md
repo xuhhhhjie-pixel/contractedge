@@ -20,3 +20,7 @@ technically stopped predecessor cannot be replaced with a synthetic receipt.
 New scoring tools can be supplied as digest-bound assets for a new case.
 Any shared execution change outside this narrow policy requires its own
 review and version transition.
+
+The approved permission-probe-only Helm shell transition is verified by exact
+old and new source SHA-256. The independent scorer and ordinary generation
+are unaffected. Other probe changes still fail the protected path check.
