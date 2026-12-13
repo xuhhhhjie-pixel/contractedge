@@ -20,7 +20,9 @@ def inspect(name, invoke):
     if answer.returncode:
         exact = {f'Error: No such container: {name}', f'Error response from daemon: No such container: {name}',
                  f'Error: No such object: {name}'}
-        if answer.returncode == 1 and not answer.stdout.strip() and answer.stderr.strip() in exact:
+        # Docker may emit the empty result array on stdout for a missing container.
+        if (answer.returncode == 1 and answer.stdout.strip() in {'', '[]'}
+                and answer.stderr.strip() in exact):
             return None
         raise ValueError('Docker inspection failed without proving absence')
     rows = json.loads(answer.stdout)

@@ -7,7 +7,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "release"))
 
-from owned_score_runtime_cleanup import cleanup
+from owned_score_runtime_cleanup import cleanup, inspect as inspect_owned
 
 
 @pytest.fixture
@@ -87,3 +87,31 @@ def test_absent_name_cannot_hide_a_container_with_the_same_cid(scope):
 
     with pytest.raises(ValueError,match='losing its registered name'):
         cleanup(marker,invoke)
+
+
+@pytest.mark.parametrize("stdout", ["", "\n", "[]\n"])
+def test_inspect_exact_not_found(stdout):
+    def invoke(*args):
+        error = f"Error response from daemon: No such container: {args[-1]}\n"
+        return CompletedProcess(args, 1, stdout, error)
+
+    assert inspect_owned("one", invoke) is None
+
+
+@pytest.mark.parametrize("code,stdout,stderr", [
+    (1, "[]", "Error: No such container: other"),
+    (1, "{}", "Error: No such container: one"),
+    (1, "[{}]", "Error: No such container: one"),
+    (2, "[]", "Error: No such container: one"),
+    (1, "[]", "Error: No such container: one\ntransport error"),
+    (1, "[]", "Daemon unavailable"),
+    (0, "[]", ""),
+    (1, "[]", ""),
+    (1, "[]\n[]", "Error: No such container: one"),
+])
+def test_inspect_requires_unambiguous_absence(code, stdout, stderr):
+    def invoke(*args):
+        return CompletedProcess(args, code, stdout, stderr)
+
+    with pytest.raises(ValueError):
+        inspect_owned("one", invoke)
