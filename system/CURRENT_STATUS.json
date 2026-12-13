@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-baseline-batch2-qualifications-20261214.snapshot.json",
-    "snapshot_id": "develop-system-baseline-batch2-qualifications-20261214",
-    "scope": "Register the measured BASELINE score routes for AWS LBC 4876 and Pulumi Kubernetes 4426.",
+    "snapshot": "docs/development/develop-system-scored-build-stop-20261214.snapshot.json",
+    "snapshot_id": "develop-system-scored-build-stop-20261214",
+    "scope": "Verify an immutable scored build failure before an ordered BASELINE suffix.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
