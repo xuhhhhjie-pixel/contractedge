@@ -31,5 +31,16 @@
     "qualification_receipt_sha256": "0c08e35738528190929a3b21995bd40eeb010aa6edcb534e1cd8ea38f6cec6e8",
     "round_sha256": "8d5b5972bf778aeafa75962d09d36cd10cccc3239443f65c3f89d241bcf5f2d9",
     "source_sha256_with_permissions": "34b93887472f01ac6683bfd8605d0bc6965a68cde76cf26dca5250febf9a47a2"
+  },
+  "RW-CAND-067.BASELINE": {
+    "round_sha256": "5442131e3597c333f9710eb432e1afb7267ffddf26443479e650146643752949",
+    "original_unit_sha256": "8b1c5ca472727eb04a7acc7cc1538cd04464512603e8a4a3bac0879227bf6f9f",
+    "original_execution_lock_sha256": "f78e991d8b837176c1f0d18a05f986e7291c998f948acca899d5c5e80ba159ef",
+    "original_live_id": "live-main140-06ef1b9761cd4abd8ff464580b3fe984-RW-CAND-067.BASELINE",
+    "original_score_id": "score-main140-06ef1b9761cd4abd8ff464580b3fe984-RW-CAND-067.BASELINE",
+    "candidate_tree": "f0940ef2cbce640875641eefb1fcfbaa4babae7b",
+    "patch_sha256": "b3bc1e92f6be6b371ce74cfdfe44c0d497ed123a548e3d9cddc1cf0639032123",
+    "qualification_receipt_sha256": "f8bb34df634f8a152fa4db08276a824a2ae4573ddbbd1ff7a492b6511d4cab8a",
+    "historical_delivery": "SEALED_PREFLIGHT_FAILED_ZERO_SCORE"
   }
 }

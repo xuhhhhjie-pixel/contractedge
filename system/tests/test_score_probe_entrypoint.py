@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import tarfile
 from types import SimpleNamespace
 
 import pytest
@@ -50,3 +51,71 @@ def test_helm_cli_image_can_run_the_read_only_probe(tmp_path, probe):
     new=probe.permission_probe_argv(isolation,adapter,tmp_path,command)
     actual=subprocess.run(new,capture_output=True,text=True,check=True,timeout=20)
     assert 'SHA ' in actual.stdout and '/work/source' in actual.stdout
+
+
+def test_verify_legacy_locked_broken_directory_modes(tmp_path, probe):
+    source = tmp_path/'source'
+    files = source/'package'
+    files.mkdir(parents=True)
+    files.chmod(0o755)
+    script = files/'build.sh'
+    script.write_text('#!/bin/sh\n')
+    script.chmod(0o755)
+    expected = probe.inventory(source)
+    archive = tmp_path/'signed.tar'
+    with tarfile.open(archive,'w') as handle:
+        handle.add(script, arcname='checkout/package/build.sh')
+    executor = SimpleNamespace(source_tree_sha256=probe.source_tree_sha)
+    canonical = executor.source_tree_sha256(source)
+    assert probe.verify_registered_broken_source(source, expected, canonical, executor, tmp_path, archive) == (
+        canonical, 'canonical-022')
+    files.chmod(0o775)
+    legacy = executor.source_tree_sha256(source)
+    files.chmod(0o755)
+    assert probe.verify_registered_broken_source(source, expected, legacy, executor, tmp_path, archive) == (
+        canonical, 'legacy-002-directory-projection')
+    assert probe.inventory(source) == expected
+    with tarfile.open(archive, 'a') as handle:
+        handle.add(files, arcname='checkout/package', recursive=False)
+    with pytest.raises(ValueError, match='physical SHA mismatch'):
+        probe.verify_registered_broken_source(source, expected, legacy, executor, tmp_path, archive)
+
+
+def test_legacy_locked_broken_does_not_accept_file_or_directory_drift(tmp_path, probe):
+    source = tmp_path/'source'
+    files = source/'package'
+    files.mkdir(parents=True)
+    files.chmod(0o755)
+    script = files/'build.sh'
+    script.write_text('#!/bin/sh\n')
+    script.chmod(0o644)
+    expected = probe.inventory(source)
+    archive = tmp_path/'signed.tar'
+    with tarfile.open(archive,'w') as handle:
+        handle.add(script, arcname='checkout/package/build.sh')
+    executor = SimpleNamespace(source_tree_sha256=probe.source_tree_sha)
+    files.chmod(0o775)
+    script.chmod(0o664)
+    unbound_file_projection = executor.source_tree_sha256(source)
+    files.chmod(0o755)
+    script.chmod(0o644)
+    with pytest.raises(ValueError, match='physical SHA mismatch'):
+        probe.verify_registered_broken_source(source, expected, unbound_file_projection, executor, tmp_path, archive)
+    files.chmod(0o775)
+    with pytest.raises(ValueError, match='signed and normalized Broken'):
+        probe.verify_registered_broken_source(source, expected, unbound_file_projection, executor, tmp_path, archive)
+
+
+def test_permission_probe_accepts_consistent_pinned_image_and_rejects_conflicts(probe, tmp_path):
+    digest = 'sha256:' + 'a'*64
+    command = ['sh', '-c', 'true']
+    for supplied in (digest, 'sha256:' + 'b'*64):
+        adapter = SimpleNamespace(image='golang@'+supplied, image_digest=digest)
+        built = ['docker', 'run', f'{adapter.image}@{digest}', *command]
+        isolation = SimpleNamespace(build_candidate_docker_argv=lambda *a, **kw: built)
+        if supplied == digest:
+            assert probe.permission_probe_argv(isolation, adapter, tmp_path, command)[3] == 'golang@'+digest
+            assert built[2].count('@') == 2
+        else:
+            with pytest.raises(ValueError, match='Conflicting'):
+                probe.permission_probe_argv(isolation, adapter, tmp_path, command)
