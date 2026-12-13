@@ -1,0 +1,62 @@
+"""Verify a BASELINE score-only transition using actual Git snapshots."""
+import json
+import subprocess
+
+import pytest
+
+from baseline_score_successor import LOCKS, ROSTER, verified_score_successor
+
+
+def commit(repo, values):
+    for name, value in values.items():
+        path = repo / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(value))
+    subprocess.run(['git', '-C', str(repo), 'add', '.'], check=True)
+    return subprocess.check_output(['git', '-C', str(repo), 'commit-tree',
+                                    subprocess.check_output(['git', '-C', str(repo), 'write-tree'], text=True).strip(),
+                                    '-m', 'qualification fixture',
+                                    *(['-p', (repo/'.git/refs/heads/fixture').read_text().strip()]
+                                      if (repo/'.git/refs/heads/fixture').exists() else [])], text=True).strip()
+
+
+def advance(repo, values):
+    result = commit(repo, values)
+    subprocess.run(['git','-C',str(repo),'update-ref','refs/heads/fixture',result],check=True)
+    return result
+
+
+@pytest.fixture
+def two_releases(tmp_path, monkeypatch):
+    monkeypatch.setenv('GIT_AUTHOR_NAME','qualification')
+    monkeypatch.setenv('GIT_AUTHOR_EMAIL','qualification@example.invalid')
+    monkeypatch.setenv('GIT_COMMITTER_NAME','qualification')
+    monkeypatch.setenv('GIT_COMMITTER_EMAIL','qualification@example.invalid')
+    subprocess.run(['git', '-C', str(tmp_path), 'init', '-q'], check=True)
+    initial={'BOTH': {'source':'old', 'adapter': 'old'}}
+    added = {**initial,'LATER':{'source':'new','adapter':'new'}}
+    prior=advance(tmp_path,{LOCKS:initial,ROSTER:{'cases':{'BOTH':{},'LATER':{}}},
+                           'system/release/live.py':['original']})
+    successor=advance(tmp_path,{LOCKS:added})
+    return tmp_path,prior,successor,added
+
+
+def test_capsule_accepts_only_additions(two_releases):
+    repo, prior, successor, _ = two_releases
+    assert verified_score_successor(repo,prior,successor)==('LATER',)
+    with pytest.raises(ValueError,match='history'):
+        verified_score_successor(repo,successor,prior)
+
+
+@pytest.mark.parametrize(('change','reason'), [
+    ({'system/release/live.py':['modified']}, 'protected path'),
+    ({'system/src/contractedge/model/provider.py':['modified']}, 'protected path'),
+    ({LOCKS:{'BOTH':{'adapter':'changed'},'LATER':{'adapter':'new'}}}, 'previously published'),
+    ({LOCKS:{'LATER':{'adapter':'new'}}}, 'previously published'),
+    ({LOCKS:{'BOTH':{'source':'old','adapter':'old'},'NOT-IN-ROSTER':{'adapter':'bad'}}}, 'outside the pinned roster'),
+])
+def test_rejects_changed_contract(two_releases, change, reason):
+    repo, prior, _, _ = two_releases
+    candidate=advance(repo,change)
+    with pytest.raises(ValueError, match=reason):
+        verified_score_successor(repo,prior,candidate)

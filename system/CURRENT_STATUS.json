@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-baseline-batch-series-20261213.snapshot.json",
-    "snapshot_id": "develop-system-baseline-batch-series-20261213",
-    "scope": "Ordered BASELINE inter-round predecessor closure",
+    "snapshot": "docs/development/develop-system-baseline-score-successors-20261213.snapshot.json",
+    "snapshot_id": "develop-system-baseline-score-successors-20261213",
+    "scope": "Prove append-only scoring transitions without changing predecessor freeze",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
