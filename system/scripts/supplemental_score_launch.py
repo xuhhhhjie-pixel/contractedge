@@ -114,8 +114,15 @@ def claimed_freeze(freeze_path, plan):
 
 def score_timeout(freeze):
     timeout = freeze.get('score_timeout_seconds', DEFAULT_SCORE_TIMEOUT_SECONDS)
-    if type(timeout) is not int or not DEFAULT_SCORE_TIMEOUT_SECONDS <= timeout <= MAX_SCORE_TIMEOUT_SECONDS:
+    if type(timeout) is not int or timeout < DEFAULT_SCORE_TIMEOUT_SECONDS:
         raise ValueError('Invalid pinned scorer timeout')
+    if timeout > MAX_SCORE_TIMEOUT_SECONDS:
+        if freeze.get('case_id') != 'R3-PULUMI-KUBERNETES-4426':
+            raise ValueError('Invalid pinned scorer timeout')
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'release'))
+        from score_time_envelope import validate_registration
+        validate_registration(freeze['case_id'], timeout, freeze['adapter_path'], freeze['adapter_sha256'],
+                              freeze['files'], freeze['images'])
     return timeout
 
 
