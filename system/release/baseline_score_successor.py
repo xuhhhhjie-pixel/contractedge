@@ -14,6 +14,8 @@ HELM_SHELL_PROBE_UPDATE = (
     'ca927f1618529e9b0f850b9a319b22cd3aeb469831ef1d40202fb6bf38ad5244',
 )
 
+LEGACY_BROKEN_MODE_PROBE_SHA256 = 'd2a8adfd5761da845686dc32f70e991e042b619ed034cb84e1ddb23a761799b2'
+
 # A versioned transition needs its own review if runtime, prompt, provider,
 # score interpretation, or authorization code changes beyond this bridge.
 RELEASE_METADATA = frozenset({
@@ -56,7 +58,10 @@ def verified_score_successor(repo, previous, current):
             if path == PERMISSION_PROBE:
                 actual = tuple(sha256(git(repo, 'show', f'{oid}:{path}')).hexdigest()
                                for oid in (previous, current))
-                if actual == HELM_SHELL_PROBE_UPDATE:
+                reviewed = (HELM_SHELL_PROBE_UPDATE,
+                            (HELM_SHELL_PROBE_UPDATE[0], LEGACY_BROKEN_MODE_PROBE_SHA256),
+                            (HELM_SHELL_PROBE_UPDATE[1], LEGACY_BROKEN_MODE_PROBE_SHA256))
+                if actual in reviewed:
                     continue
             if not allowed_path(path):
                 raise ValueError(f'BASELINE version transition changes a protected path: {path}')

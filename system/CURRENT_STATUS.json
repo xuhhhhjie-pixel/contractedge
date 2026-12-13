@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-native-file-score-envelope-20261213.snapshot.json",
-    "snapshot_id": "develop-system-native-file-score-envelope-20261213",
-    "scope": "Native file score receipt and managed-runtime envelope, unregistered",
+    "snapshot": "docs/development/develop-system-native-file-envelope-with-recovery-20261213.snapshot.json",
+    "snapshot_id": "develop-system-native-file-envelope-with-recovery-20261213",
+    "scope": "Integrate the native file score envelope with proof of execution closure and the maintained recovery protocol. No case is enabled by this file envelope.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
