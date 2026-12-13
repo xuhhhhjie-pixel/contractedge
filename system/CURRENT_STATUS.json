@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-native-file-envelope-with-recovery-20261213.snapshot.json",
-    "snapshot_id": "develop-system-native-file-envelope-with-recovery-20261213",
-    "scope": "Integrate the native file score envelope with proof of execution closure and the maintained recovery protocol. No case is enabled by this file envelope.",
+    "snapshot": "docs/development/develop-system-kustomize5940-score-read-sample-20261213.snapshot.json",
+    "snapshot_id": "develop-system-kustomize5940-score-read-sample-20261213",
+    "scope": "Review the registered Kustomize 5940 scoring permission sample against the pinned public archive. Preserve score assets, runner and model method.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
