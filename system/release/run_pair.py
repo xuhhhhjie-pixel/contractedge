@@ -202,12 +202,22 @@ def run(lock_path, lock_digest, provider):
     if 'scratch_root' in round_plan:
         frozen_scratch.bind(round_plan['scratch_root'])
     index = round_guard.verify(round_plan, batch, freeze, round_digest)
+    technical = None
     if index is not None:
         whole = Path(round_plan['round_unit']['root'])
         approval_sha = round_guard.verify_approval(whole, index, round_digest, source)
         require(lock['files'].get(str(whole/round_guard.INDEX)) == round_digest
                 and lock['files'].get(str(whole/round_guard.APPROVAL)) == approval_sha,
                 'Unit execution lock must bind the authorized ordered round')
+        from technical_stop_continuation import KEY as TECHNICAL_KEY, claim_continuation
+        technical = load(whole/'SELECTION.json').get(TECHNICAL_KEY)
+        if technical is not None:
+            require(all(lock['files'].get(str(path))==digest(path) for path in (
+                whole/'SELECTION.json',HERE/'technical_stop_continuation.py',HERE/'host_admission.py',
+                Path(technical['stop_path']))),'Execution lock lacks the technical continuation and resource gate')
+            from host_admission import check_slot
+            write(log/'host-before-unit.json',check_slot(round_plan['slots'][order[0]]))
+            claim_continuation(technical,whole,round_digest,round_plan['round_unit']['number'],write_exact)
         round_guard.exclusive_claim(root/round_guard.CLAIM, write_exact, freeze, round_digest, lock_digest)
         round_guard.verify(round_plan, batch, freeze, round_digest)
     write(log / 'BATCH_STARTED.json', {'pid': os.getpid(), 'lock_sha256': lock_digest,
@@ -222,6 +232,8 @@ def run(lock_path, lock_digest, provider):
         if round_digest is not None:
             ident += ['--round-sha256', round_digest]
         try:
+            if technical is not None:
+                write(log/f'{slot}.host-before-live.json',check_slot(round_plan['slots'][slot]))
             preflight = load(required(log, slot, 'preflight', prefix + ['preflight', *ident]))
             require(preflight['status'] == 'PASS' and not preflight['shortfalls'], 'Failed current site gate')
             draft, approval = (approvals / f'{slot}.{suffix}.json' for suffix in ('draft', 'live'))
@@ -240,6 +252,8 @@ def run(lock_path, lock_digest, provider):
             require(code == 0, f'{slot} live exited {code}')
             if index is not None:
                 round_guard.verify(round_plan, batch, freeze, round_digest, resources=False)
+            if technical is not None:
+                write(log/f'{slot}.host-before-score.json',check_slot(round_plan['slots'][slot]))
             state[slot] = score_sealed_slot(batch, log, freeze, slot, bound_source)
         except Exception as exc:
             state[slot] = {'status': 'EXCEPTION_STOP', 'detail': str(exc)}
@@ -263,5 +277,11 @@ if __name__ == '__main__':
         activity = exclusive_activity(Path(unit['root']))
     else:
         activity = nullcontext()
-    with activity:
+    coordination = nullcontext()
+    if unit:
+        from technical_stop_continuation import KEY as TECHNICAL_KEY
+        if TECHNICAL_KEY in load(Path(unit['root'])/'SELECTION.json'):
+            from host_admission import exclusive_heavy_slot
+            coordination = exclusive_heavy_slot()
+    with activity, coordination:
         run(lock, args.lock_sha256, private(args.provider))
