@@ -8,7 +8,10 @@ from contractedge.retrieval import live_source
 FIELD = 'research_investigation'
 VERSION = 'investigation-window-v1'
 EFFICIENT = 'investigation-window-v2'
-VERSIONS = (VERSION, EFFICIENT)
+ADAPTIVE = 'investigation-window-v3'
+VERSIONS = (VERSION, EFFICIENT, ADAPTIVE)
+PUBLIC_WIRE_BYTES = 3072
+PUBLIC_TAIL = 320
 PAGE = live_source.READ_PRESENTATION_BYTES
 COMMAND = 'ce-page'
 GUIDE = (
@@ -25,6 +28,13 @@ EFFICIENT_GUIDE = (
     'Use ce-page alone for omitted shell bytes or ce-m2 with next_read for source. '
     'Each page costs a turn. Once grounded, make a minimal complete edit, preserve unrelated '
     'lines and interfaces, verify the latest diff and stop when done.'
+)
+
+
+ADAPTIVE_GUIDE = (
+    '\n\nTrace change and control narrowly. Try text after a symbol miss. '
+    'Use unique anchors for a minimal complete ce-edit. Review the diff and recheck. '
+    'Pages cost turns. Use ce-page alone for shell/logs or ce-m2 with next_read for source.'
 )
 
 
@@ -73,8 +83,34 @@ def search_view(response):
     return {**response, 'material': view}
 
 
-def tail_text(raw):
-    return raw[-640:].decode('utf-8', errors='ignore')
+def index_view(response):
+    """Factor repeated metadata without losing any hit, order or native continuation."""
+    hits = response.get('hits')
+    if (response.get('op') != 'uses' or not hits or len(hits) < 2 or 'hit_groups' in response):
+        return response
+    groups = []
+    previous = None
+    for hit in hits:
+        if (set(hit) != {'path', 'file_sha256', 'parser', 'start_line', 'end_line'}
+                or type(hit['start_line']) is not int or type(hit['end_line']) is not int
+                or hit['start_line'] != hit['end_line']):
+            return response
+        shared = {k: hit[k] for k in ('path', 'file_sha256', 'parser')}
+        if shared != previous:
+            groups.append({**shared, 'lines': []})
+            previous = shared
+        groups[-1]['lines'].append(hit['start_line'])
+    view = {k: v for k, v in response.items() if k != 'hits'}
+    view['hit_groups'] = groups
+    return view if len(live_source.encode(view).encode()) < len(live_source.encode(response).encode()) else response
+
+
+def wire_bytes(text):
+    return len(json.dumps(text, ensure_ascii=False).encode()) - 2
+
+
+def tail_text(raw, count=640):
+    return raw[-count:].decode('utf-8', errors='ignore')
 
 
 def part(raw, start, end, size):
@@ -82,32 +118,98 @@ def part(raw, start, end, size):
     return raw[start:min(end, start + size)].decode('utf-8', errors='ignore')
 
 
-def shell_view(raw, key, start=0, limit=PAGE):
-    tail = tail_text(raw)
+def shell_view(raw, key, start=0, limit=PAGE, *, public=False):
+    tail = tail_text(raw, PUBLIC_TAIL if public else 640)
     stop = len(raw) - len(tail.encode())
     text = part(raw, start, stop, limit - 900)
     end = start + len(text.encode())
     more = f' Next: {COMMAND} {key} {end}' if end < stop else ''
-    label = f'[Shell bytes {start}:{end} of {len(raw)}.{more}]\n'
+    kind = 'Public log' if public else 'Shell'
+    label = f'[{kind} bytes {start}:{end} of {len(raw)}.{more}]\n'
     if start == 0:
         return label + text + f'\n[Tail bytes {stop}:{len(raw)}]\n' + tail
     return label + text
 
 
-class Window:
-    """Index only paged shell actions in this run's private append-only tool journal."""
+def public_view(raw, key, start=0):
+    # Bound both the UTF-8 context estimate and the escaped provider wire.
+    # The first 320 tail bytes fit even at six wire bytes per character.
+    limit = PUBLIC_WIRE_BYTES
+    while limit > 900:
+        view = shell_view(raw, key, start=start, limit=limit, public=True)
+        if wire_bytes(view) <= PUBLIC_WIRE_BYTES:
+            return view
+        limit = 900 + (limit - 900) // 2
+    raise ValueError('Public log page exceeds the reserved wire budget')
 
-    def __init__(self, journal, *, efficient=False):
+
+class Window:
+    """Index only paged actions in this run's private append-only tool journal."""
+
+    def __init__(self, journal, *, efficient=False, adaptive=False):
         self.journal = journal
         self.refs = {}
-        self.efficient = efficient
+        self.efficient = efficient or adaptive
+        self.adaptive = adaptive
         self.shown = {}
         self.has_edit = False
         self.prompts = set()
+        self.recent = {}
 
     def edited(self):
         self.has_edit = True
         self.shown.clear()
+        self.recent.clear()
+
+    def remember(self, response):
+        """Only recall coordinates already delivered for this candidate."""
+        if not self.adaptive:
+            return
+        source = response.get('source')
+        if not isinstance(source, str) or not re.fullmatch('[0-9a-f]{64}', source):
+            return
+        rows = list(response.get('hits', ()))
+        if response.get('status') == 'TEXT_RANGE':
+            rows.append(response)
+        elif response.get('material'):
+            rows.append(response['material'])
+        coordinates = {}
+        for hit in rows:
+            path, sha = hit.get('path'), hit.get('file_sha256')
+            line, end = hit.get('start_line'), hit.get('end_line')
+            if (not isinstance(path, str) or not re.fullmatch(r'[a-zA-Z0-9_.+/-]{1,180}', path)
+                    or not isinstance(sha, str) or not re.fullmatch('[0-9a-f]{64}', sha)
+                    or type(line) is not int or type(end) is not int or not 1 <= line <= end):
+                continue
+            coordinates.setdefault(path, set()).add((sha, line, end))
+        for path, locations in coordinates.items():
+            if len(locations) == 1:
+                self.recent[source, path] = locations.pop()
+
+    def rejection(self, record, source):
+        verdict = record['literal']
+        if (not self.adaptive or verdict.get('status') != 'DELIVERY_LITERAL_REJECTED'
+                or verdict.get('edits_applied') is not False or not verdict.get('errors')):
+            return ''
+        match = re.fullmatch(
+            r'MODIFY old_text must occur exactly once in the current file; change_id=[^,\n]+, '
+            r'path=([^,\n]+), edit_index=[0-9]+, matches=([0-9]+)\. '
+            r'Copy a unique literal anchor from current_target_files; no source was changed\.',
+            verdict['errors'][0].get('problem', ''))
+        if not match:
+            return ''
+        if match[2] != '0':
+            return 'Extend old_text with adjacent unchanged lines to identify one occurrence.'
+        hint = 'Check exact spacing and earlier edits in this plan.'
+        location = self.recent.get((source, match[1]))
+        if location:
+            sha, start, end = location
+            query = dict(op='read', source=source, path=match[1], file_sha256=sha,
+                         start=max(1, start - 3), end=min(start + 8, end))
+            suggestion = hint + ' Prior location: ce-m2 ' + live_source.encode(query)
+            if len(suggestion.encode()) <= 480:
+                return suggestion
+        return hint
 
     def note(self, record, calls, space):
         if not self.efficient:
@@ -115,6 +217,8 @@ class Window:
         # Advisory only. Never execute, deny a read, or force a submission here.
         left = max(0, space - len(record.get('model_output', record['output']).encode()))
         base = f"#{record['sequence']} calls left {calls}, pre-result {space} B."
+        if self.adaptive:
+            base = f"#{record['sequence']} left {calls}, ~{left // 1000}kB before markup."
         pressure = left < 16000
         if calls <= 2 or left < 5000:
             action = 'finish'
@@ -148,19 +252,55 @@ class Window:
         record['same_output_as'] = self.shown[key]
         return f"Already shown at action {self.shown[key]} (same command, output and source)."
 
+    def limit(self, space):
+        if space < 16000:
+            return 2000
+        return 3000 if self.adaptive and space < 36000 else PAGE
+
+    def _bind(self, record, source, raw, field):
+        digest = sha256(raw).hexdigest()
+        key = f"{record['sequence']}-{digest[:16]}"
+        offset = self.journal.stat().st_size if self.journal.exists() else 0
+        self.refs[key] = (source, offset, digest, record['sequence'], field)
+        meta = 'shell_page' if field == 'shell' else 'public_log_page'
+        record[meta] = {'key': key, 'sha256': digest, 'source': source, 'bytes': len(raw)}
+        return key
+
+    def public(self, record, source, result, *, automatic):
+        if not self.adaptive:
+            return result
+        text = result['output']
+        if automatic:
+            record['automatic_public_output'] = text
+        if wire_bytes(text) <= PUBLIC_WIRE_BYTES:
+            if automatic:
+                return result
+            # Public output can contain user-controlled strings including the
+            # shell's submission sentinel. Only a shell action may submit.
+            from contractedge.graph_repair.agent import ContractGraphAgent
+            if not ContractGraphAgent._marked(result):
+                return result
+            labelled = '[Public log]\n' + text
+            if wire_bytes(labelled) <= PUBLIC_WIRE_BYTES:
+                record['model_output'] = labelled
+                return {**result, 'output': labelled}
+        raw = text.encode()
+        key = self._bind(record, source, raw, 'automatic' if automatic else 'explicit')
+        view = public_view(raw, key)
+        record['public_log_view'] = view
+        if not automatic:
+            record['model_output'] = view
+        return {**result, 'output': view}
+
     def shell(self, record, source, space):
         raw = record['output'].encode()
         repeated = self._repeat(record, source, raw)
         if repeated:
             return repeated
-        limit = 2000 if space < 16000 else PAGE
+        limit = self.limit(space)
         if len(raw) <= limit:
             return record['output']
-        digest = sha256(raw).hexdigest()
-        key = f"{record['sequence']}-{digest[:16]}"
-        offset = self.journal.stat().st_size if self.journal.exists() else 0
-        self.refs[key] = (source, offset, digest, record['sequence'])
-        record['shell_page'] = {'key': key, 'sha256': digest, 'source': source, 'bytes': len(raw)}
+        key = self._bind(record, source, raw, 'shell')
         return shell_view(raw, key, limit=limit)
 
     def read(self, command, source):
@@ -168,20 +308,24 @@ class Window:
         if not match or match[1] not in self.refs:
             return {'output': 'INVALID_PAGE_REFERENCE', 'returncode': 1}
         key, start = match[1], int(match[2])
-        original, offset, digest, sequence = self.refs[key]
+        original, offset, digest, sequence, field = self.refs[key]
+        public = field != 'shell'
+        output = 'automatic_public_output' if field == 'automatic' else 'output'
+        meta = 'public_log_page' if public else 'shell_page'
         if original != source:
             return {'output': 'STALE_PAGE_REPEAT_ON_CURRENT_CANDIDATE', 'returncode': 1}
         with self.journal.open('rb') as stream:
             stream.seek(offset)
             row = json.loads(stream.readline())
-        if not isinstance(row, dict) or not isinstance(row.get('output'), str):
+        if not isinstance(row, dict) or not isinstance(row.get(output), str):
             raise ValueError('Invalid investigation receipt')
-        raw = row['output'].encode()
+        raw = row[output].encode()
         expected = {'key': key, 'sha256': digest, 'source': original, 'bytes': len(raw)}
-        if (row.get('sequence') != sequence or row.get('shell_page') != expected
+        if (row.get('sequence') != sequence or row.get(meta) != expected
                 or sha256(raw).hexdigest() != digest):
             raise ValueError('Investigation receipt identity changed')
-        stop = len(raw) - len(tail_text(raw).encode())
+        stop = len(raw) - len(tail_text(raw, PUBLIC_TAIL if public else 640).encode())
         if start >= stop or raw[start] & 0xc0 == 0x80:
             return {'output': 'INVALID_PAGE_UTF8_OFFSET', 'returncode': 1}
-        return {'output': shell_view(raw, key, start), 'returncode': 0}
+        view = public_view(raw, key, start) if public else shell_view(raw, key, start)
+        return {'output': view, 'returncode': 0}

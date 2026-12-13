@@ -200,7 +200,15 @@ def verify_paid_freeze(profile, profile_path, out, freeze_path, authorization):
                     or selection_call_limit(json.loads(selection.read_bytes())) != profile['budget']['calls']
                     or authorization['max_calls'] != profile['budget']['calls']):
                 raise ValueError('Product follow-up authorization differs from the frozen request limit')
-    if (frozen['mode'] != ('pairs' if research_opt_in else MODE)
+    allowed_modes = ('pairs', 'research') if research_opt_in else (MODE,)
+    if frozen['mode'] == 'research':
+        # The serial release has one independently approved research slot per case.
+        selection = Path(frozen['round_unit']['root'])/'SELECTION.json'
+        if (frozen['files'].get(str(selection)) != file_sha(selection)
+                or json.loads(selection.read_bytes())['research_case_options'].get(
+                    profile['case']['id'], {}).get(OPTION) != POLICY):
+            raise ValueError('Unregistered research-only automatic validation')
+    if (frozen['mode'] not in allowed_modes
             or (not research_opt_in and frozen.get(MARKER) != policy)
             or frozen.get('qualification_only', False)
             or not frozen.get('round_unit') or frozen['round_unit'] != profile.get('round_unit')

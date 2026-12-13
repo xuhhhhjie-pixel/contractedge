@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-research-efficiency-20261214.snapshot.json",
-    "snapshot_id": "develop-system-research-efficiency-20261214",
-    "scope": "Optional typed render checks and efficient investigation for new ordered pairs",
+    "snapshot": "docs/development/develop-system-research-candidate-20261214.snapshot.json",
+    "snapshot_id": "develop-system-research-candidate-20261214",
+    "scope": "Opt-in research-only serial rounds, bounded evidence and diagnostic feedback with read-only cross-version parity review.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

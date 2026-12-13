@@ -537,11 +537,13 @@ def identify_excerpt(row, start, end, body_sha):
     return key
 
 
-def present_read(response, offset=0):
+def present_read(response, offset=0, *, max_bytes=READ_PRESENTATION_BYTES):
     # Keep the retrieval result intact in the action log. Only the excerpt
     # going to the model changes, with its own material identity.
+    if type(max_bytes) is not int or not 2000 <= max_bytes <= READ_PRESENTATION_BYTES:
+        raise ValueError('Invalid source presentation budget')
     if (response.get('op') != 'read' or response.get('status') != 'TEXT_RANGE'
-            or len(encode(response).encode()) <= READ_PRESENTATION_BYTES):
+            or len(encode(response).encode()) <= max_bytes):
         return response
     page = dict(response)
     page.pop('repeat', None)  # The retrieval repeat flag referred to the larger excerpt.
@@ -569,9 +571,14 @@ def present_read(response, offset=0):
     while left < right:
         middle = (left + right + 1) // 2
         fill(middle)
-        if len(encode(page).encode()) <= READ_PRESENTATION_BYTES:
+        if len(encode(page).encode()) <= max_bytes:
             left = middle
         else:
             right = middle - 1
+    if left == 0 and max_bytes < READ_PRESENTATION_BYTES:
+        # Long paths can consume the smaller budget. Never emit a non-advancing cursor.
+        return present_read(response, offset)
     fill(left)
+    if left == 0:
+        return response
     return page

@@ -257,6 +257,11 @@ class ContractGraphAgent(DefaultAgent):
                 'candidate_build_failure_observed': True,
             },
         }
+        if getattr(getattr(self.env, 'window', None), 'adaptive', False):
+            # This view is bounded *after* JSON escaping. Padding with ASCII covers
+            # the context estimate and wire cost, including control-heavy logs.
+            from contractedge.graph_repair.harness.investigation import PUBLIC_WIRE_BYTES
+            envelope['output'] = '0' * PUBLIC_WIRE_BYTES
         observation = self.render_template(self.config.action_observation_template, output=edit)
         if getattr(self.env, 'public_feedback', None):
             observation += '0' * self.env.public_feedback.preview_bytes

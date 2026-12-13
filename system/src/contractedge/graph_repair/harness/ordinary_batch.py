@@ -17,6 +17,8 @@ SCHEMA = 'contractedge.ordinary_live_score_batch.v1'
 PAIR_SCHEMA = 'contractedge.ordinary_same_case_live_score_pair.v1'
 FUSION_PAIR_SCHEMA = 'contractedge.fusion_same_case_live_score_pair.v1'
 BASELINE_MODE = 'baseline'
+RESEARCH_MODE = 'research'
+RESEARCH_SERIAL_SCHEMA = 'contractedge.research_serial_live_score_batch.v1'
 BASELINE_SERIAL_SCHEMA = 'contractedge.baseline_serial_live_score_batch.v1'
 FUSION_SERIAL_SCHEMA = 'contractedge.fusion_serial_live_score_batch.v1'
 BRIDGE_PAIR_SCHEMA = 'contractedge.public_bridge_live_score_pair.v1'
@@ -348,17 +350,19 @@ def check(profile, profile_path, out, *, round_digest=None, unit_digest=None, qu
     if manifest.get('scratch_root') != profile.get('scratch_root'):
         raise ValueError('Batch scratch binding differs from its profile')
     schema=manifest['schema']
-    schemas = ({FUSION_PAIR_SCHEMA, FUSION_SERIAL_SCHEMA, BASELINE_SERIAL_SCHEMA, BRIDGE_PAIR_SCHEMA, post_edit_public_pair.SCHEMA}
+    schemas = ({FUSION_PAIR_SCHEMA, FUSION_SERIAL_SCHEMA, BASELINE_SERIAL_SCHEMA,
+                RESEARCH_SERIAL_SCHEMA, BRIDGE_PAIR_SCHEMA, post_edit_public_pair.SCHEMA}
                if fusion else {SCHEMA, PAIR_SCHEMA})
     if schema not in schemas or manifest['dataset_main']!=profile['case']['dataset_main']:
         raise ValueError('The batch data identity differs from the paid profile')
     serial_fusion = schema == FUSION_SERIAL_SCHEMA
     baseline_serial = schema == BASELINE_SERIAL_SCHEMA
+    research_serial = schema == RESEARCH_SERIAL_SCHEMA
     bridge_pair = schema == BRIDGE_PAIR_SCHEMA
     auto_pair = schema == post_edit_public_pair.SCHEMA
     auto_policy = post_edit_public_pair.policy_for(profile)
     research_auto = auto_policy == post_edit_public_pair.RESEARCH_OPT_IN
-    if (research_auto and not serial_fusion) or (not research_auto and auto_pair != (auto_policy is not None)):
+    if (research_auto and not (serial_fusion or research_serial)) or (not research_auto and auto_pair != (auto_policy is not None)):
         raise ValueError('The post-edit public validation profile and manifest must use the same comparison')
     pair = fusion or schema == PAIR_SCHEMA
     cases=manifest['cases']
@@ -368,6 +372,10 @@ def check(profile, profile_path, out, *, round_digest=None, unit_digest=None, qu
         basis_policy = validate_bridge_pair(cases, manifest.get('public_bridge'))
     elif auto_pair:
         pair_policy = post_edit_public_pair.verify_slots(cases)
+    elif research_serial:
+        if (not 1 <= len(cases) == len(case_ids) <= 2 or not profile.get('round_unit')
+                or not profile.get('research_fusion') or qualification):
+            raise ValueError('A research batch needs one or two distinct cases in a frozen round')
     elif baseline_serial:
         if not 1 <= len(cases) == len(case_ids) <= 2 or not profile.get('round_unit'):
             raise ValueError('A baseline batch needs one or two distinct cases in a frozen round')
@@ -392,7 +400,8 @@ def check(profile, profile_path, out, *, round_digest=None, unit_digest=None, qu
     if position is None:
         raise ValueError('The batch authorization applies to a different case or output')
     allowed_arms = (bridge_checks.ARMS if bridge_pair or auto_pair else
-                    {'BASELINE'} if baseline_serial else {'BASELINE', 'RESEARCH'})
+                    {'BASELINE'} if baseline_serial else
+                    {'RESEARCH'} if research_serial else {'BASELINE', 'RESEARCH'})
     if fusion and ({slot.get('arm') for slot in cases} != allowed_arms
                    or cases[position].get('arm') != cfg['arm']):
         raise ValueError('Fusion pair profile and slot arm do not match')
@@ -407,11 +416,14 @@ def check(profile, profile_path, out, *, round_digest=None, unit_digest=None, qu
     if (post_edit_public_pair.policy_for(slot) != auto_policy
             or slot.get(post_edit_public_pair.MARKER) != profile.get(post_edit_public_pair.MARKER)):
         raise ValueError('The slot and profile disagree on automatic public validation')
+    if research_serial and (Path(slot['profile']) != profile_path.resolve()
+                            or slot['case_binding'] != profile['case']):
+        raise ValueError('The research-only slot does not bind the supplied profile')
     if auto_pair or research_auto:
         post_edit_public_pair.verify_profile(profile, slot['arm'], marker=pair_policy if auto_pair else auto_policy)
         if Path(slot['profile']) != profile_path.resolve() or not profile.get('round_unit'):
             raise ValueError('The post-edit public validation profile does not belong to the frozen round slot')
-    if fusion and (bridge_pair or auto_pair or serial_fusion or 'shared_public' in profile):
+    if fusion and (bridge_pair or auto_pair or serial_fusion or research_serial or 'shared_public' in profile):
         slot = cases[position]
         if (slot.get('shared_public') != profile.get('shared_public') or not slot.get('case_binding')
                 or any(profile['case'].get(key) != value for key, value in slot['case_binding'].items())):

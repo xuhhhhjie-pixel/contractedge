@@ -91,7 +91,7 @@ def main():
         raise ValueError('Freeze digest does not match')
     plan = read(path)
     members = read(INDEX)
-    if plan['dataset'] != members['dataset_commit'] or plan['mode'] not in ('baseline', 'pairs'):
+    if plan['dataset'] != members['dataset_commit'] or plan['mode'] not in ('baseline', 'pairs', 'research'):
         raise ValueError('A frozen ordinary round for the current roster is required')
     scores = {**read(SCORE_LOCK), **read(HERE / 'cases.json')}
     rows = []

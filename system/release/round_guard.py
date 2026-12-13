@@ -5,6 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import research_selection
 from baseline_score_successor import POLICY as SUCCESSOR_POLICY, POLICIES, REVIEWED_POLICY, verified_score_successor
 from contractedge.dataset.benchmark import file_sha
 from contractedge.execution import frozen_scratch
@@ -45,6 +46,10 @@ def ordered_round(root, batches, selection_sha256, commit, *, delivery_policy=No
     if wait_policy not in (None,WAIT_POLICY):
         raise ValueError('Unsupported resource admission policy')
     calls = post_edit_public_pair.selection_call_limit(selection)
+    if mode == ordinary_batch.RESEARCH_MODE:
+        research_selection.validate(selection)
+        if len(selection['units']) != len(batches):
+            raise ValueError('Research units missing from plan')
 
     for number, (batch, digest, order) in enumerate(batches, 1):
         if batch != unit_batch(root, number):
@@ -67,7 +72,7 @@ def ordered_round(root, batches, selection_sha256, commit, *, delivery_policy=No
                 if option.FIELD not in selection and option.FIELD not in profile:
                     continue
                 expected = selection.get(option.FIELD) if row['arm'] == 'RESEARCH' else None
-                if (mode != 'pairs' or selection.get(option.FIELD) not in option.VERSIONS
+                if (mode not in ('pairs', ordinary_batch.RESEARCH_MODE) or selection.get(option.FIELD) not in option.VERSIONS
                         or profile.get(option.FIELD) != expected):
                     raise ValueError('Research option differs from ordered selection')
                 option.validate(profile)
@@ -77,6 +82,8 @@ def ordered_round(root, batches, selection_sha256, commit, *, delivery_policy=No
             phases.append(row['phases'])
         units.append({'number': number, 'freeze_sha256': digest, 'slots': slot_identities(plan)})
     reference = 'CONTROL' if mode == post_edit_public_pair.MODE else 'BASELINE'
+    if mode == ordinary_batch.RESEARCH_MODE:
+        reference = 'RESEARCH'
     cases = [row['case'] for unit in units for row in unit['slots'] if row['arm'] == reference]
     identities = [row[key] for unit in units for row in unit['slots'] for key in ('live_id', 'score_id')]
     if not units or len(cases) != len(set(cases)) or len(identities) != len(set(identities)):

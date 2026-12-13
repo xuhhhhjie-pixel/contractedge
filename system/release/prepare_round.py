@@ -1,6 +1,7 @@
 """Prepare and check an ordered ordinary or comparison round without model access or funding."""
 import argparse
 import json
+
 import os
 from pathlib import Path
 import subprocess
@@ -9,6 +10,7 @@ import sys
 from contractedge.dataset.benchmark import file_sha
 from contractedge.execution import frozen_scratch
 from contractedge.graph_repair.harness import investigation, public_feedback, ordinary_batch, post_edit_public_pair
+import research_selection
 from live import HERE, SYSTEM, private, verified_plan, write
 from round_guard import INDEX, baseline_series, ordered_round, unit_batch
 
@@ -34,8 +36,13 @@ def assemble(selection, root, assets, admin):
     data = json.loads(selection.read_bytes())
     delivery_policy = data.get('delivery_policy')
     mode = data.get('mode', 'pairs')
-    if mode not in ('pairs', ordinary_batch.BASELINE_MODE, post_edit_public_pair.MODE):
+    if mode not in ('pairs', ordinary_batch.BASELINE_MODE, ordinary_batch.RESEARCH_MODE, post_edit_public_pair.MODE):
         raise ValueError('Unknown ordered comparison mode')
+    if mode == ordinary_batch.RESEARCH_MODE:
+        data = research_selection.read(selection)
+        research_selection.validate(data)
+    elif research_selection.FIELD in data:
+        raise ValueError('Per-case options require a research-only selection')
     series = baseline_series(data, mode)
     locator = data.get(post_edit_public_pair.LOCATOR_FIELD)
     product = data.get('public_product_check')
@@ -49,7 +56,8 @@ def assemble(selection, root, assets, admin):
         raise ValueError('Invalid research public feedback version')
     if investigation.FIELD in data and data[investigation.FIELD] not in investigation.VERSIONS:
         raise ValueError('Invalid research investigation version')
-    if research_options and (mode != 'pairs' or locator is not None or any(v is None for v in research_options.values())):
+    if research_options and (mode not in ('pairs', ordinary_batch.RESEARCH_MODE)
+                             or locator is not None or any(v is None for v in research_options.values())):
         raise ValueError('Research-only options require a fresh ordinary/research selection')
     if mode == ordinary_batch.BASELINE_MODE and (
             locator is not None or any(item['arm_order'] != [
@@ -77,7 +85,7 @@ def assemble(selection, root, assets, admin):
         command = [sys.executable, str(LIVE), 'prepare', '--root', str(assets), '--admin', str(admin),
                    '--batch', str(batch), '--seed', str(item['planning_seed_only']),
                    '--scratch-root', str(work), '--round-root', str(root),'--round-unit',str(number)]
-        if mode == ordinary_batch.BASELINE_MODE:
+        if mode in (ordinary_batch.BASELINE_MODE, ordinary_batch.RESEARCH_MODE):
             command.extend(['--mode', mode])
         if mode == post_edit_public_pair.MODE:
             command.extend(['--mode', mode, '--preregistration', str(root/'SELECTION.json')])

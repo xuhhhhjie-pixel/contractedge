@@ -54,6 +54,37 @@ def final_check(live, events):
                  and event['status'] != 'NOT_CHECKED'), 'NOT_CHECKED')
 
 
+def investigation_metrics(rows):
+    """Count tool actions only. Emitting a page is separate from requesting another one."""
+    result = dict(m2_read_ranges=0, m2_paged_ranges=0, m2_read_continuations=0, shell_paged=0,
+                  public_logs_paged=0, page_requests=0, page_rejections=0, rejected_edits=0,
+                  first_read_action=None)
+    previous = 0
+    for row in rows:
+        sequence = row['sequence']
+        if type(sequence) is not int or sequence <= previous:
+            raise ValueError('Invalid investigation action order')
+        previous = sequence
+        if row.get('m2', {}).get('status') == 'TEXT_RANGE':
+            result['m2_read_ranges'] += 1
+            if result['first_read_action'] is None:
+                result['first_read_action'] = sequence
+            query = json.loads(row['command'].strip().partition(' ')[2])
+            if query.get('byte_offset', 0) > 0:
+                result['m2_read_continuations'] += 1
+            if row.get('model_output'):
+                view = json.loads(row['model_output'])
+                if view.get('presentation', {}).get('status') == 'PARTIAL_SOURCE_RANGE':
+                    result['m2_paged_ranges'] += 1
+        result['shell_paged'] += int('shell_page' in row)
+        result['public_logs_paged'] += int('public_log_page' in row)
+        if row.get('page_request') is True:
+            result['page_requests'] += 1
+            result['page_rejections'] += int(row.get('returncode') == 1)
+        result['rejected_edits'] += int(row.get('literal', {}).get('edits_applied') is False)
+    return result
+
+
 def export(live):
     selection = read(live / 'public-feedback-selection.json')
     if selection['version'] not in VERSIONS:
@@ -63,7 +94,8 @@ def export(live):
     if len(projected) != len(projections):
         raise ValueError('Duplicate feedback projection')
     edits, events, hints, repeats = [], [], [], []
-    for row in lines(live / 'tools.jsonl'):
+    rows = lines(live / 'tools.jsonl')
+    for row in rows:
         if 'decision_hint' in row:
             hints.append({'action': row['sequence'], 'hint': row['decision_hint']})
         if 'same_output_as' in row:
@@ -100,6 +132,7 @@ def export(live):
                        'recheck': recheck['action'] if recheck else None,
                        'recheck_status': recheck['status'] if recheck else None})
     return {'selection': selection, 'events': events, 'diagnostics': chains,
+            'investigation': investigation_metrics(rows) if (live/'tools.jsonl').is_file() else None,
             'decision_hints': hints, 'repeated_shell_outputs': repeats,
             'first_changed_edit': edits[0][0] if edits else None,
             'final_public_status': final_check(live, events)}
