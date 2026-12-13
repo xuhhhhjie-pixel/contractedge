@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-aws-managed-score-adapter-20261214.snapshot.json",
-    "snapshot_id": "develop-system-aws-managed-score-adapter-20261214",
-    "scope": "Add the inactive AWS case managed directory adapter, exact runtime cleanup and registration review generator.",
+    "snapshot": "docs/development/develop-system-aws-managed-score-with-pulumi-20261214.snapshot.json",
+    "snapshot_id": "develop-system-aws-managed-score-with-pulumi-20261214",
+    "scope": "Integrate independent AWS managed ownership with the reviewed Pulumi score-time envelope.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
