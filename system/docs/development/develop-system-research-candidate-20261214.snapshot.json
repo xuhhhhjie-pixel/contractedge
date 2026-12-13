@@ -30,7 +30,7 @@
       "configs/trial-isolation-develop-system-integrated-mechanisms-20261211.example.json": "6a392b247e91d7297811c377dc29a8f5fc4fdc33e14349977bdca30877b85a9f",
       "configs/trial-isolation-develop-system-optional-public-validation-and-dependencies-20261207.example.json": "f8f13c32fb5618bda7d7670061c71bddce503c8219fe8a1f9aec5956969241c6",
       "pyproject.toml": "eb21cbdd9e91178699c04ef78e0512c3f46105697396c32447d24d5b28de0ffd",
-      "release/VERSION.json": "988937ae9285bb22762d644ce980623c35a46146ea8597377417a1aa3d7a7c5c",
+      "release/VERSION.json": "3460425a394f9eae2ed8660ebd0f4f3c85ce8b014b7bb1824e503739894e22c6",
       "release/examples/baseline.selection.example.json": "524e463e370cdd7b74042baafa795a67ccb44d49a1126f4ebd03a2e6932201c5",
       "release/examples/kubebuilder-pagination.selection.example.json": "6952a80ab25ed71685622453a74fc027e5cc7b67d82f2a102b22a6bebe3a5f4c",
       "release/examples/kubebuilder-product.selection.example.json": "01ae93dd3e802aee3cd7bf78dbde8d88e78f874fee16f4d16bdf44fddfaa45ac",
@@ -52,11 +52,11 @@
       "configs/trial-isolation-develop-system-research-investigation-20261214.example.json": "24ab7f30560aed67dffbcdb3dafc54ca7b4a75e1145077352678b493c014534a",
       "configs/trial-isolation-develop-system-research-feedback-20261214.example.json": "55ca633ea152f91d474e4c0a3c7e39cd22b5019eed6198482d80e26c8f3939ed",
       "configs/trial-isolation-develop-system-research-efficiency-20261214.example.json": "6784801850a4a76deb32125bb6834a4bff21263b5616a23703c5eb258cc5ff25",
-      "configs/trial-isolation-develop-system-research-candidate-20261214.example.json": "1f887561d61469238e41d66f6e02ff579b640c56d8efb371b6ea9cc68b5136b5"
+      "configs/trial-isolation-develop-system-research-candidate-20261214.example.json": "4512fd128b1949788edaefced34c47514ee79d256172396fa3e0e42e07a5a1c0"
     },
     "validation_scope": "Maintained defaults, optional validation and Kubebuilder development comparisons."
   },
-  "configuration_sha256": "48e5127c93ac54a75c9ec8dc6a02623c7c6d0ac2485678cf5b3a2c8e7e880ae0",
+  "configuration_sha256": "6e4e61855887fc59f88a43fe4ae60fde31a492d4770005aa550517271984296f",
   "development_snapshot_id": "develop-system-research-candidate-20261214",
   "files": {
     "contractedge/__init__.py": "9f1fc927380d6b1bf6bcbe1d14e3c7ae984c9bbfaa73052b5c62fa1d517639c2",
@@ -189,7 +189,7 @@
     "contractedge/graph_repair/harness/investigation.py": "6fe341b6d406b0def65b0bbaafed2fd6dda5aaa6d702dc7cef2b9e8805e12735",
     "contractedge/graph_repair/harness/live_score_resources.py": "2901c1ee02fb7195d7aca84d07893be7178b8ceb660659f67a307f378b585e97",
     "contractedge/graph_repair/harness/native_score_result.py": "31b52c0d7b318689e169cb264be0beba0b61a2f9663d1e5f721bdcaf23e4aee5",
-    "contractedge/graph_repair/harness/ordinary_batch.py": "0cffae56849a094bf6e504d05d8d12d4806dfad3b8be75b9a225a747706d20a7",
+    "contractedge/graph_repair/harness/ordinary_batch.py": "b87e4a03a1701a76dc7c93364336cf55c64749d54112958b8933094a2d460803",
     "contractedge/graph_repair/harness/package_tools.py": "4914dcb1a8b4f66b63a83b5ef80b9641f628369252e45419c81f8c62e982620f",
     "contractedge/graph_repair/harness/post_edit_public.py": "4f56d98bf8f245390b2a50e8f08025352b39d5494fcd44ae7be5d8c5cfe9266f",
     "contractedge/graph_repair/harness/post_edit_public_pair.py": "52e6bb87a63bfe69a435a10c7ae281f040cfc3543cea2e9842c925d3637519b3",
@@ -478,7 +478,7 @@
     "tests/test_optional_state_mapping.py": "ff235d5f6577a23befeef52af44fddfdfbf2bc2b9e88b588cdba07c1e29580f3",
     "tests/test_options_requirement_alias.py": "3df719fdb951d29944740f804f1947a41722f1a9ac2b5ea8e06acddcac61bc4b",
     "tests/test_orchestration.py": "464eb13910eaa82fa4f13f167d6c6204eb43c1e38a8b5ceae4b060840916eee5",
-    "tests/test_ordinary_batch_preflight.py": "11c1a074778f2fb434ce21f27654b92bc50b177454dce110b7326e7114426e0a",
+    "tests/test_ordinary_batch_preflight.py": "2f4c34084d9447d6aa45ed3726b23f44934b358ef7e3d43d7e6b74379eb6a6be",
     "tests/test_original_requirement_delivery.py": "d364fd1cf583307a0c93110ce06d5cfa5ad24e71c214648536cb9e8bbd505c8c",
     "tests/test_packaging_dependency_consistency.py": "a4506f0b75424a6a6918253e82566b1fe7b076e513b05107e0fb8471b8d0194c",
     "tests/test_panel_scoring_amendment.py": "5e959b5b0706213d7e959cbba6df94bd7cea0ad32f91b6dfa523443b6accba80",
@@ -1050,7 +1050,7 @@
   },
   "repository_files_sha256": "7b7b50a18791e91a34c26d82b6fe225d323ee01972e06c6f656207ca441329ab",
   "schema_version": "ce.development_snapshot.v1",
-  "source_sha256": "afb6d2c61c25b2ce10b12221d6d3980b2df03a8216d1a7efa0f69b05199d5152",
+  "source_sha256": "d110f4f944c14c7cfd97724c3f9cc847c17a6418e1b292d5438d0c15fb17a34e",
   "tooling_files": {
     "README.md": "76f9d1236a5753ca0b76efd6063fd7719522820a66a59a47d625c1994ac97a66",
     "docs/development/2026-10-23-architecture-a-delivery-admission.md": "9b3b58a14804b8a715c0123f2628a3ff24fd8f70913777bf7d789a6bb66f01d7",
@@ -1087,7 +1087,7 @@
     "examples/public-repair/two-consumers/source/config.yaml": "9f22158796cbfa90f474fbaab986a9c062f6b05de67bd0a8af35d0ed7e9e734e",
     "release/KUBEBUILDER_PRODUCT_CHECK_ZH.md": "eb3aebcac8b16c90b4aaab9cc7924eb7824b304a8e1ca02785d1b7d12ad5608b",
     "release/KUBEBUILDER_READ_PRESENTATION_ZH.md": "073d65d5ea2727028d73bc94d9453a0295141fc66fe1c82fe4c616aa09f3ca2e",
-    "release/VERSION.json": "988937ae9285bb22762d644ce980623c35a46146ea8597377417a1aa3d7a7c5c",
+    "release/VERSION.json": "3460425a394f9eae2ed8660ebd0f4f3c85ce8b014b7bb1824e503739894e22c6",
     "release/assets.py": "17857275c3f4e453a167cb607d85446c3329d872d324764fe3e26324d1a8cd07",
     "release/benchmark_index.py": "59bacdb78a79ad8b5d7304bbd6c618bd4ffea6f721bd14f38a4fec96df279897",
     "release/bind_score_assets.py": "6806a2e9595a7e6d9c1a65359b8144dfecfa5e398ea87f4ff4913dd9a2d1767a",
@@ -1196,6 +1196,6 @@
     "release/audit_research_compatibility.py": "941b76377c9c89e564f0ebef223e808ec056323a96a4569a84b380c7121b4fe2",
     "release/research_selection.py": "61e80adbe788ce10ff582654c7ec58e1f3d75a13cb4da8beeef9b918fb35e5b8"
   },
-  "tooling_files_sha256": "e604a999d67a57d2d6ff2c12fef8bf161022b4f8fe27f436c1d693242e0eb00f",
+  "tooling_files_sha256": "c831906cf6172d167722149c6bb45e7b7ec6f05d18df2139954b735b862c9d35",
   "upstream_snapshot": "docs/development/develop-system-research-efficiency-20261214.snapshot.json"
 }

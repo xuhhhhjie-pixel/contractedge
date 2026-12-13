@@ -182,7 +182,12 @@ def require_predecessor(case, batch_digest, *, bind_run=False, fusion=False):
             raise ValueError('unconfirmed completion or shared infrastructure failure')
         actions = live / 'candidate-checks/actions.jsonl'
         status = FUSION_PUBLIC_OUTCOMES if fusion else {'EXECUTION_PASS','EXECUTION_FAILED'}
-        if fusion and case.get('shared_public', {}).get('kind') == 'published-build':
+        # A registered local observer has no shared launcher. Its frozen slot
+        # carries an explicit null even though the profile omits the key.
+        route = case.get('shared_public')
+        if fusion and route is not None and not isinstance(route, dict):
+            raise ValueError('Invalid frozen public route')
+        if fusion and route is not None and route.get('kind') == 'published-build':
             status = {'EXECUTION_PASS','EXECUTION_FAILED'}
         if 'bridge_pair' in case:
             require_bridge_public_closure(live, case)
