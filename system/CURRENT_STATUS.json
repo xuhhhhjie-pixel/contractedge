@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-later-baseline-managed-score-hooks-20261214-r2.snapshot.json",
-    "snapshot_id": "develop-system-later-baseline-managed-score-hooks-20261214-r2",
-    "scope": "Add an isolated Pulumi managed engineering entry with exact assets and final closure.",
+    "snapshot": "docs/development/develop-system-later-baseline-managed-score-hooks-20261214-r3.snapshot.json",
+    "snapshot_id": "develop-system-later-baseline-managed-score-hooks-20261214-r3",
+    "scope": "Validate the four-role HAProxy directory result in the audit-only release candidate.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

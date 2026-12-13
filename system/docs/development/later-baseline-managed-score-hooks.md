@@ -13,3 +13,7 @@ The Pulumi engineering entry verifies the private stage manifest and frozen
 inputs before loading the native wrapper. Its interrupt path reconciles owned
 containers and writes a separate closure receipt. The manifest, reference and
 stage are supplied through the controlled evaluation side.
+
+The HAProxy directory receipt binds the relative delegate result and confirms
+all four natural closures. It checks source extraction, build, control and
+trigger against their separate receipt roles and pinned image assignments.
