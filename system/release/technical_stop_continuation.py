@@ -242,6 +242,18 @@ def old_context(cfg):
     return root,index,selection
 
 
+def method_profile(plan, row):
+    """Compare method fields while separately authenticating new round paths."""
+    resource=canonical(plan['resources'])
+    expected=plan['files'][str(resource)]
+    profile=read(canonical(row['slot']['profile']))
+    fusion=dict(profile['fusion_pair'])
+    require(row['inputs']['fusion_pair']==str(resource)
+            and file_sha(resource)==fusion.pop('sha256')==expected
+            and fusion.get('manifest')==resource.name,'Ordered resource binding changed')
+    profile['fusion_pair']=fusion
+    return {k:v for k,v in profile.items() if k not in DROPPED_PROFILE_KEYS}
+
 def verify(index, selection, root, *, predecessor):
     cfg = selection.get(KEY)
     if cfg is None: return
@@ -285,14 +297,53 @@ def verify(index, selection, root, *, predecessor):
             require(all(a['slot'][key]==b['slot'][key] for key in ('case_binding','shared_public','score_assets','phases'))
                     and file_sha(Path(a['body']))==file_sha(Path(b['body'])),
                     'Public/scoring identity, request bytes or stage resources changed')
-            pa,pb = (read(Path(x['slot']['profile'])) for x in (a,b))
-            require({k:v for k,v in pa.items() if k not in DROPPED_PROFILE_KEYS}==
-                    {k:v for k,v in pb.items() if k not in DROPPED_PROFILE_KEYS},'Method profile changed')
+            require(method_profile(old,a)==method_profile(new,b),'Method profile changed')
     n = sum(len(unit['slots']) for unit in index['units'])
     require(index['limits']=={'calls_per_arm':24,'reservation_micro_cny':300000,'arm_micro_cny':7200000,
                               'total_calls':24*n,'total_micro_cny':7200000*n,'scores':n},
             'Suffix limits changed')
 
+
+def validate_series_reference(ref):
+    require(isinstance(ref,dict) and set(ref)=={'policy','root','round_sha256'} and ref['policy']==POLICY
+            and isinstance(ref['root'],str) and Path(ref['root']).is_absolute()
+            and isinstance(ref['round_sha256'],str) and HEX.fullmatch(ref['round_sha256']),
+            'Invalid technical predecessor reference')
+
+
+def closed_series_predecessor(original, digest, ref, *, qualification):
+    """Read a complete exact successor without rewriting its strict predecessor."""
+    from baseline_first_batch_continuation import KEY as FIRST_SCORE_TAIL
+    from round_guard import BaselinePredecessorPending, CLAIM, check_prior_unit, unit_batch
+
+    validate_series_reference(ref)
+    require(not qualification,'Formal continuation proof is not a qualification predecessor')
+    child = canonical(ref['root'])
+    child_index = bound(child/'ROUND.json',ref['round_sha256'])
+    selection = bound(child/'SELECTION.json',child_index['selection_sha256'])
+    cfg = selection[KEY]
+    parent, parent_index, parent_selection = old_context(cfg)
+    # The existing first-score bridge covers the original first arm.
+    # Otherwise the technical source must be the exact series predecessor.
+    first = parent_selection.get(FIRST_SCORE_TAIL)
+    if first is None:
+        require(parent==original and cfg['original_round_sha256']==digest,
+                'Technical suffix is unrelated to this series predecessor')
+    else:
+        require(Path(first['original_root'])==original and first['original_round_sha256']==digest,
+                'First-score tail belongs to another series predecessor')
+    verify(child_index,selection,child,predecessor=True)
+    accepted = read(parent.parent.parent/'technical-stop-continuation-claims'/f"{cfg['original_round_sha256']}.json")
+    require(accepted=={'root':str(child),'round_sha256':ref['round_sha256'],'stop_sha256':cfg['stop_sha256']},
+            'Technical suffix lacks its original exclusive claim')
+    ids=set()
+    for unit in child_index['units']:
+        batch=unit_batch(child,unit['number'])
+        if not (batch.parent/CLAIM).exists() and not (batch.parent/CLAIM).is_symlink():
+            raise BaselinePredecessorPending(f'Baseline batch predecessor 1 is awaiting unit {unit["number"]}')
+        check_prior_unit(batch,unit,ref['round_sha256'],qualification=False,completed_only=True)
+        ids.update(row[k] for row in unit['slots'] for k in ('live_id','score_id'))
+    return child_index['system_commit'],ids
 
 def claim_continuation(cfg, root, digest, unit, write_exact):
     """A second round cannot consume the same stopped predecessor."""

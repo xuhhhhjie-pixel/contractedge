@@ -150,11 +150,15 @@ def baseline_series(selection, mode):
             or any(len(unit['case_order']) != 2 for unit in selection['units'])):
         raise ValueError('Invalid BASELINE batch series selection')
     for prior in series['predecessors']:
-        if (not isinstance(prior, dict) or set(prior) != {'root','round_sha256'}
+        if (not isinstance(prior, dict) or set(prior)-{'root','round_sha256','technical_completion'}
+                or not {'root','round_sha256'}<=set(prior)
                 or not isinstance(prior['root'], str) or not Path(prior['root']).is_absolute()
                 or not isinstance(prior['round_sha256'], str)
                 or not re.fullmatch('[a-f0-9]{64}', prior['round_sha256'])):
             raise ValueError('Invalid BASELINE predecessor reference')
+        if 'technical_completion' in prior:
+            from technical_stop_continuation import validate_series_reference
+            validate_series_reference(prior['technical_completion'])
     return series
 
 
@@ -195,17 +199,24 @@ def require_baseline_predecessors(root, index, series, *, qualification):
                     or prior_value != wanted
                     or len(prior_index['units']) != 25):
                 raise ValueError('Predecessor disagrees with the frozen series contract')
+            technical = ref.get('technical_completion')
             previous, current = prior_index['system_commit'], index['system_commit']
+            extra_ids = set()
+            if technical is not None:
+                from technical_stop_continuation import closed_series_predecessor
+                previous,extra_ids = closed_series_predecessor(prior_root,digest,technical,qualification=qualification)
             if previous != current:
                 if series.get('score_successor') != SUCCESSOR_POLICY:
                     raise ValueError('Predecessor uses a different system commit without a transition policy')
                 from live import SYSTEM
                 verified_score_successor(SYSTEM.parent, previous, current)
             old_cases, old_ids = identities(prior_index)
-            if cases & old_cases or ids & old_ids:
+            if cases & old_cases or ids & (old_ids | extra_ids) or old_ids & extra_ids:
                 raise ValueError('Duplicate case or run identity across batches')
             cases.update(old_cases)
-            ids.update(old_ids)
+            ids.update(old_ids | extra_ids)
+            if technical is not None:
+                continue
             for pos, prior in enumerate(prior_index['units'], 1):
                 if prior['number'] != pos or len(prior['slots']) != 2:
                     raise ValueError('Predecessor unit order or size differs')

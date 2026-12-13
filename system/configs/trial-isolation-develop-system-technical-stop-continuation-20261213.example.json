@@ -16,7 +16,7 @@
     "system/release/qualify_benchmark.py": "abc96475293bdfb45cd8b57620523a0778334f0bf5e53be2baedb43708450f69",
     "system/release/recover_delivery.py": "44ca23b812afe65a4e630fc61f4a4a66c53ad07a12e81e117a44e7042ab6ab7c",
     "system/release/recovery_score.py": "4bdb9a31308890e4b4f313fc93f60de0280eeb3b763eb271867e0269c8a0b7e3",
-    "system/release/round_guard.py": "d339f7279cd5476f206518c6e79d0c6fca6310119eea39bab5cace5756bbd4eb",
+    "system/release/round_guard.py": "171b285a42e7c2a2030d18106c1dc9160003591bfd9e4b30f02f6a96ab59388f",
     "system/release/run_pair.py": "dd1048b8c96d92ae5ef199ff5e96ba20c7942e7d39059d0622a7230bd4213c82",
     "system/release/score_admin.py": "a3a57e46708f4b964be181c7118975b098f0c0806e7197b8047b415823e02cac",
     "system/release/score_permission_probe.py": "b1d9ddb50c9e287edafb9f31e2cf438f8fbdb553e05e959f6b03e1c14bf99548",
@@ -363,6 +363,6 @@
   "schema_version": "ce.c2_real_isolated_harness_binding.v1",
   "scope": "Same-version synthetic developer isolation, terminal recovery and fixed D2 mode panel; no real model or money ledger access",
   "source_root_at_preparation": "Provided explicitly by --system; relative file identities below are authoritative",
-  "source_scripts_aggregate": "d6631ff161c3f4232622e7c9bf71aa9d28cd85044c365ce62f1a035856252dd1",
+  "source_scripts_aggregate": "055bbd1f645b974b67d8c954f1ec459c69000840546004b587391e83781efe4e",
   "upstream_binding": "configs/trial-isolation-develop-system-baseline-score-and-result-export-20261212.example.json"
 }

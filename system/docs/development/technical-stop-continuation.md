@@ -36,3 +36,11 @@ method memory plus an 8 GiB public-execution allowance. Reserve an additional
 limit is 10% some and 2% full over 10 seconds, or 5%/1% with low swap.
 These launch thresholds are not measured workload peaks. Existing disk,
 inode, runtime and paid-request limits continue to apply.
+
+A later BASELINE batch may explicitly bind a technical completion reference
+inside the ordinary predecessor entry. It identifies the child round and its
+full digest with the same versioned policy. The verifier reads the child's
+exclusive claim and requires all of its real unit receipts to close. A
+missing or stopped child blocks the next batch. This can be used with the
+existing first-score recovery only when its original full batch identity and
+closure are also verified.

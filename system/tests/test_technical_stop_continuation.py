@@ -141,3 +141,67 @@ def test_reject_live_pid_and_tampered_stop(tmp_path):
     path.write_text('{"state":"COMPLETED"}')
     with pytest.raises(ValueError,match='digest changed'):
         bound(path,'0'*64)
+
+
+def test_cross_batch_requires_real_closed_child(tmp_path, monkeypatch):
+    import technical_stop_continuation as protocol
+    import round_guard
+    import json
+    from contractedge.dataset.benchmark import file_sha
+    parent=tmp_path/'parent'/'TAIL'
+    parent.mkdir(parents=True)
+    child=tmp_path/'child'
+    child.mkdir()
+    original=tmp_path/'strict'
+    original.mkdir()
+    plan={'units':[{'number':1,'slots':[{'live_id':'live','score_id':'score'}]}]}
+    fields={'original_round_sha256':'a'*64,'stop_sha256':'b'*64}
+    selection=child/'SELECTION.json'
+    selection.write_text(json.dumps({protocol.KEY:fields}))
+    round_file=child/'ROUND.json'
+    round_file.write_text(json.dumps({**plan,'selection_sha256':file_sha(selection),'system_commit':'e'*40}))
+    ref={'policy':protocol.POLICY,'root':str(child),'round_sha256':file_sha(round_file)}
+    first={'original_root':str(original),'original_round_sha256':'f'*64}
+    monkeypatch.setattr(protocol,'old_context',lambda cfg:(parent,plan,{'baseline_recovery_tail_v1':first}))
+    monkeypatch.setattr(protocol,'verify',lambda *a,**k:None)
+    from run_pair import write_exact
+    protocol.claim_continuation({**fields,'original_root':str(parent)},child,ref['round_sha256'],1,write_exact)
+    with pytest.raises(ValueError,match='another series predecessor'):
+        protocol.closed_series_predecessor(original,'g'*64,ref,qualification=False)
+    with pytest.raises(round_guard.BaselinePredecessorPending):
+        protocol.closed_series_predecessor(original,'f'*64,ref,qualification=False)
+    unit=child/'unit-01'
+    unit.mkdir()
+    (unit/round_guard.CLAIM).touch()
+    def stop(*args,**kwargs):
+        assert kwargs['completed_only']
+        raise ValueError('Predecessor supervisor did not complete normally')
+    monkeypatch.setattr(round_guard,'check_prior_unit',stop)
+    with pytest.raises(ValueError,match='did not complete'):
+        protocol.closed_series_predecessor(original,'f'*64,ref,qualification=False)
+    monkeypatch.setattr(round_guard,'check_prior_unit',lambda *a,**k:None)
+    assert protocol.closed_series_predecessor(original,'f'*64,ref,qualification=False)==('e'*40,{'live','score'})
+
+
+def test_new_round_manifest_digest_is_validated_but_not_a_method_change(tmp_path):
+    import json
+    from contractedge.dataset.benchmark import file_sha
+    from technical_stop_continuation import method_profile
+    def freeze(dirname,payload):
+        root=tmp_path/dirname
+        root.mkdir()
+        resource=root/'resources.json'
+        resource.write_text(json.dumps(payload))
+        digest=file_sha(resource)
+        profile=root/'profile.json'
+        profile.write_text(json.dumps({'round_unit':str(root),'scratch_root':str(root),
+                           'model':{'id':'fixed'},'fusion_pair':{'arm':'BASELINE','manifest':'resources.json',
+                                                               'sha256':digest}}))
+        return {'resources':str(resource),'files':{str(resource):digest}}, {
+            'slot':{'profile':str(profile)},'inputs':{'fusion_pair':str(resource)}}
+    old=freeze('old',{'unit':6})
+    new=freeze('new',{'unit':1})
+    assert method_profile(*old)==method_profile(*new)
+    (tmp_path/'new/resources.json').write_text('{}')
+    with pytest.raises(ValueError,match='resource binding'):
+        method_profile(*new)

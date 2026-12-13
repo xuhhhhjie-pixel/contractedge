@@ -45,11 +45,11 @@
       "configs/trial-isolation-develop-system-score-permission-probe-on-successor-20261213.example.json": "14a99deebc3078ccae523d80ee1574717431b56ddc32939a09fe17e395ffcd5c",
       "configs/trial-isolation-develop-system-score-probe-registration-mode-20261213.example.json": "46d1f7dff0b3b035a9e44e53e29de6409a5a3d3aebb3ecc3e54ec0f6a2416263",
       "configs/trial-isolation-develop-system-baseline-first-score-after-preflight-20261213.example.json": "3b5e5b537baadb7c3b4afd7286fc8b5acffea63494ba0103faac16e68e8efb42",
-      "configs/trial-isolation-develop-system-technical-stop-continuation-20261213.example.json": "4275c6c7ee7c6f351e26ba0446b45aa5ffbedfb1bf36b61f04811c84cf0fff0b"
+      "configs/trial-isolation-develop-system-technical-stop-continuation-20261213.example.json": "7a2be49de8a9824a9df8cb89fe9f47142962afa0b75bff08f648954f1dbfd7ec"
     },
     "validation_scope": "Maintained defaults, optional validation and Kubebuilder development comparisons."
   },
-  "configuration_sha256": "3fee16c8025616e2aebde9973748852c14bae9ea27af06003a51014a84fdfa31",
+  "configuration_sha256": "c1a6776bcd6ffc6f1d2b98bbb33618fbce51a9bb0d74374c087cc152e12c56ad",
   "development_snapshot_id": "develop-system-technical-stop-continuation-20261213",
   "files": {
     "contractedge/__init__.py": "9f1fc927380d6b1bf6bcbe1d14e3c7ae984c9bbfaa73052b5c62fa1d517639c2",
@@ -633,7 +633,7 @@
     "tests/test_score_probe_entrypoint.py": "7f4e74b555cdb163cee0fa082a9fe2348a836cdaa40fbb2247377455290e3590",
     "tests/test_first_score_from_preflight_stop.py": "333932304ed89e67fd67f2399bdfe326cb4adf00d023a46cb4e638c8158a9d9c",
     "tests/test_native_file_envelope.py": "e482818a085faf17c244d0d3f7325412d7826d1a1863d471ba8a8beee5f0089d",
-    "tests/test_technical_stop_continuation.py": "6e9e2229333ea511003cac36f4b76116f6066b29a98286f2aae4da8a8f02024a"
+    "tests/test_technical_stop_continuation.py": "88e347767aa19cd7fcb5ff3ea0c60cd33cab6059fc870d4916905a23712a3f88"
   },
   "fixture_panel": [
     "tests/__init__.py",
@@ -1073,7 +1073,7 @@
     "release/recovery_score.py": "4bdb9a31308890e4b4f313fc93f60de0280eeb3b763eb271867e0269c8a0b7e3",
     "release/result_contract_v1.json": "33400b1e3f03becdf0fbf37afffb9960b642311c3635a9b8ba2ed4ce23a94030",
     "release/result_contract_v2.json": "3023855fda0205dc5ecc35900e2e764a34726cd89c2b7f9ec0706de351ae06db",
-    "release/round_guard.py": "d339f7279cd5476f206518c6e79d0c6fca6310119eea39bab5cace5756bbd4eb",
+    "release/round_guard.py": "171b285a42e7c2a2030d18106c1dc9160003591bfd9e4b30f02f6a96ab59388f",
     "release/run_pair.py": "dd1048b8c96d92ae5ef199ff5e96ba20c7942e7d39059d0622a7230bd4213c82",
     "release/score_admin.py": "a3a57e46708f4b964be181c7118975b098f0c0806e7197b8047b415823e02cac",
     "release/score_permission_probe.py": "b1d9ddb50c9e287edafb9f31e2cf438f8fbdb553e05e959f6b03e1c14bf99548",
@@ -1154,8 +1154,8 @@
     "release/cases.json": "c72c7bf05354bd2d21078e01e654cbb1626b24b731af90f19dbe6134c8294323",
     "release/host_admission.py": "5f2f59f512de69ccf007dab7de070a1d07509b0b1b46b63e780c05feaa2bb727",
     "release/technical_continuation_export.py": "f7a9a5d87499d20feb1565e7e4087fc3127a85a49ed94133e9ff69faa25e9f73",
-    "release/technical_stop_continuation.py": "42cc48c313f9737c7986518aaeebc3dc3b8bfe861b32642bd6cc78887864e7ca"
+    "release/technical_stop_continuation.py": "25276dc8b0d88d2676ec51166da6f309fd0711c01a6cfb85ff90b4c1a0d1e4af"
   },
-  "tooling_files_sha256": "165b5cf12e4bda9b900477b29ed0858a55c9b283a76309e7b6b59fb6612a4cd5",
+  "tooling_files_sha256": "8191f281dc88551d1b3fe77decfd6edb5d65b1dbcbfd0c0f39b0aa717ffccf30",
   "upstream_snapshot": "docs/development/develop-system-kustomize5940-score-read-sample-20261213.snapshot.json"
 }
