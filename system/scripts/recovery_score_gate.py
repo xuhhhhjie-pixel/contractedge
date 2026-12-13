@@ -103,7 +103,9 @@ def verify(plan, freeze_path, *, claimed=None):
     """Recheck frozen provenance and state without reading a private result."""
     if plan['status'] != FREEZE_STATUS:
         raise ValueError('Wrong recovery score freeze')
-    registered(plan)
+    resource=plan.get('historical_delivery')=='SEALED_RESOURCE_ADMISSION_REFUSED_ZERO_SCORE'
+    if not resource:
+        registered(plan)
     original = Path(plan['original_score_path'])
     batch = original.parent
     registry = Path(plan['registry'])
@@ -132,6 +134,28 @@ def verify(plan, freeze_path, *, claimed=None):
         verify_stopped_preflight(plan, row, original, batch)
     else:
         no_original_score(batch, plan['slot'], original, plan['original_bind_rejection'])
+    if resource:
+        from recovery_score import RESOURCE_STOP, require_resource_stop
+        from host_admission import WAIT_POLICY
+        receipt_path=Path(plan['resource_stop_receipt'])
+        witness=read(receipt_path)
+        terminal=batch.parent/'logs/BATCH_TERMINAL.json'
+        source=Path(plan['user_approval_source'])
+        approval=Path(plan['authorization_path'])
+        expected_witness={'historical_delivery':RESOURCE_STOP,'slot':plan['slot'],
+            'original_score_id':plan['original_score_id'],'original_live_id':plan['reference_live_run'],
+            'round_sha256':plan['original_round_sha256'],'original_unit_sha256':plan['original_unit_sha256'],
+            'patch_sha256':plan['patch_sha256'],'candidate_tree':plan['candidate_tree'],
+            'terminal_sha256':digest(terminal)}
+        if (plan['resource_wait_policy']!=WAIT_POLICY or digest(receipt_path)!=plan['qualification_receipt_sha256']
+                or any(witness.get(k)!=v for k,v in expected_witness.items())
+                or witness['score_state']!={'state':'NEVER_STARTED','score_directory':str(original)}
+                or source!=root/'APPROVAL_SOURCE.txt' or source.is_symlink() or digest(source)!=plan['user_approval_sha256']
+                or (approval.exists() and read(approval).get('source')!='sha256:'+plan['user_approval_sha256'])
+                or row['score_assets']['adapter_sha256']!=plan['adapter_sha256']
+                or row['score_assets']['images']!=plan['images']):
+            raise ValueError('Resource recovery proof or scoped approval differs')
+        require_resource_stop(read(terminal),plan['slot'],original)
     import sys
     sys.path.insert(0,str(SYSTEM/'src'))
     from contractedge.graph_repair.harness.common_checks import source_tree_sha

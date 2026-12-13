@@ -155,6 +155,12 @@ def score_sealed_slot(batch, log, freeze, slot, source, *, qualification=False):
                               slot=slot, case=case, source=source)
     code, _ = stage(log, slot, 'score', [sys.executable, str(SCORE_LAUNCH), '--freeze', str(score_freeze),
                                           '--authorization', str(approval), *flag])
+    if code != 0 and not (score/'INVOCATION.json').exists():
+        from host_admission import ResourcePaused
+        for phase in ('before-score-claim','before-scorer-start'):
+            journal=sorted((score_freeze.parent/'resource-wait'/phase).glob('*.json'))
+            if journal and load(journal[-1])['state']=='PAUSED_FOR_RESOURCE':
+                raise ResourcePaused(f'{slot} {phase} paused for resources')
     scored = load(score / 'RESULT.json')
     require(code == PAIR_EXITS.get((scored['status'], scored.get('reason'))) == scored['exit_code'],
             f'{slot} scoring did not return a recognized behavior result (exit {code})')
@@ -201,7 +207,24 @@ def run(lock_path, lock_digest, provider):
     round_plan = ordinary_batch.read(batch/'freeze.json')
     if 'scratch_root' in round_plan:
         frozen_scratch.bind(round_plan['scratch_root'])
-    index = round_guard.verify(round_plan, batch, freeze, round_digest)
+    from host_admission import ResourcePaused, WAIT_POLICY, check_slot, wait
+    whole = Path(round_plan['round_unit']['root']) if round_plan.get('round_unit') else None
+    waiting=whole is not None and load(whole/'SELECTION.json').get('resource_wait_policy')==WAIT_POLICY
+    index = load(whole/'ROUND.json') if waiting else round_guard.verify(round_plan, batch, freeze, round_digest)
+
+    def admission(slot, stage, score=False):
+        row=round_plan['slots'][slot]
+        item=index['units'][round_plan['round_unit']['number']-1]
+        phases=row['slot']['phases']
+        floors=({dev:ordinary_batch.add(value,phases['score_start_margin'].get(dev,ordinary_batch.EMPTY))
+                 for dev,value in phases['score_required_free'].items()} if score else item['required_suffix_by_slot'][slot])
+        topo=load(Path(round_plan['resources']))['topology']
+        layout={role:record['path'] for role,record in topo.items()}
+        return wait(log/'resource-wait'/slot/stage,slot,stage,lambda:check_slot(
+                    row,floors=floors,topology=topo,layout=layout), identity={
+                        'unit_freeze_sha256':freeze,'execution_lock_sha256':lock_digest,
+                        'live_id':Path(row['slot']['live_out']).name,'score_id':Path(row['slot']['score_out']).name})
+
     technical = None
     if index is not None:
         whole = Path(round_plan['round_unit']['root'])
@@ -211,15 +234,27 @@ def run(lock_path, lock_digest, provider):
                 'Unit execution lock must bind the authorized ordered round')
         from technical_stop_continuation import KEY as TECHNICAL_KEY, claim_continuation
         technical = load(whole/'SELECTION.json').get(TECHNICAL_KEY)
+        if waiting:
+            require(lock['files'].get(str(HERE/'host_admission.py'))==digest(HERE/'host_admission.py')
+                    and lock['files'].get(str(whole/'SELECTION.json'))==digest(whole/'SELECTION.json'),
+                    'Unit lock must bind resource waiting')
+            try:
+                admission(order[0],'before-unit')
+            except ResourcePaused as exc:
+                write(log/'BATCH_RESOURCE_PAUSE.json',{'state':'PAUSED_FOR_RESOURCE','slots':state,
+                      'slot':order[0],'detail':str(exc)})
+                raise
+            round_guard.verify(round_plan,batch,freeze,round_digest,resources=False)
         if technical is not None:
             require(all(lock['files'].get(str(path))==digest(path) for path in (
                 whole/'SELECTION.json',HERE/'technical_stop_continuation.py',HERE/'host_admission.py',
                 Path(technical['stop_path']))),'Execution lock lacks the technical continuation and resource gate')
             from host_admission import check_slot
-            write(log/'host-before-unit.json',check_slot(round_plan['slots'][order[0]]))
+            if not waiting:
+                write(log/'host-before-unit.json',check_slot(round_plan['slots'][order[0]]))
             claim_continuation(technical,whole,round_digest,round_plan['round_unit']['number'],write_exact)
         round_guard.exclusive_claim(root/round_guard.CLAIM, write_exact, freeze, round_digest, lock_digest)
-        round_guard.verify(round_plan, batch, freeze, round_digest)
+        round_guard.verify(round_plan, batch, freeze, round_digest,resources=not waiting)
     write(log / 'BATCH_STARTED.json', {'pid': os.getpid(), 'lock_sha256': lock_digest,
                                        'batch_freeze_sha256': freeze, 'order': order})
     approvals = root / 'approvals'
@@ -232,7 +267,9 @@ def run(lock_path, lock_digest, provider):
         if round_digest is not None:
             ident += ['--round-sha256', round_digest]
         try:
-            if technical is not None:
+            if waiting:
+                admission(slot,'before-live')
+            elif technical is not None:
                 write(log/f'{slot}.host-before-live.json',check_slot(round_plan['slots'][slot]))
             preflight = load(required(log, slot, 'preflight', prefix + ['preflight', *ident]))
             require(preflight['status'] == 'PASS' and not preflight['shortfalls'], 'Failed current site gate')
@@ -241,6 +278,8 @@ def run(lock_path, lock_digest, provider):
             register_live(draft, approval, log / f'{slot}.live-approval-receipt.json', slot=slot,
                           item=plan['slots'][slot]['slot'], freeze=freeze, lock=lock_digest, source=bound_source,
                           calls_per_arm=index['limits']['calls_per_arm'] if index else post_edit_public_pair.DEFAULT_CALLS)
+            if waiting:
+                admission(slot,'before-first-dispatch')
             live_argv = prefix + ['execute', *ident, *binding, '--authorized', str(approval)]
             code, _ = stage(log, slot, 'live', live_argv)
             if code == 2 and index is not None and index.get('delivery_policy') == delivery_isolation.POLICY:
@@ -252,9 +291,15 @@ def run(lock_path, lock_digest, provider):
             require(code == 0, f'{slot} live exited {code}')
             if index is not None:
                 round_guard.verify(round_plan, batch, freeze, round_digest, resources=False)
-            if technical is not None:
+            if waiting:
+                admission(slot,'before-score-binding',score=True)
+            elif technical is not None:
                 write(log/f'{slot}.host-before-score.json',check_slot(round_plan['slots'][slot]))
             state[slot] = score_sealed_slot(batch, log, freeze, slot, bound_source)
+        except ResourcePaused as exc:
+            state[slot]={'status':'PAUSED_FOR_RESOURCE','detail':str(exc)}
+            write(log/'BATCH_RESOURCE_PAUSE.json',{'state':'PAUSED_FOR_RESOURCE','slots':state})
+            raise
         except Exception as exc:
             state[slot] = {'status': 'EXCEPTION_STOP', 'detail': str(exc)}
             write(log / 'BATCH_TERMINAL.json', {'state': 'STOPPED', 'slots': state})
@@ -280,7 +325,9 @@ if __name__ == '__main__':
     coordination = nullcontext()
     if unit:
         from technical_stop_continuation import KEY as TECHNICAL_KEY
-        if TECHNICAL_KEY in load(Path(unit['root'])/'SELECTION.json'):
+        from host_admission import WAIT_POLICY
+        selection=load(Path(unit['root'])/'SELECTION.json')
+        if TECHNICAL_KEY in selection or selection.get('resource_wait_policy')==WAIT_POLICY:
             from host_admission import exclusive_heavy_slot
             coordination = exclusive_heavy_slot()
     with activity, coordination:

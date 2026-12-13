@@ -3,9 +3,66 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import time
 
 GIB = 1024**3
 POLICY = 'technical-stop-host-admission-v1'
+
+
+WAIT_POLICY = 'resource-admission-wait-v1'
+
+
+class ResourceUnavailable(ValueError):
+    def __init__(self, message, snapshot, deficits):
+        super().__init__(message)
+        self.snapshot = snapshot
+        self.deficits = deficits
+
+
+class ResourcePaused(RuntimeError):
+    pass
+
+
+def wait(directory, slot, stage, probe, *, clock=time.monotonic, sleep=time.sleep,
+         period=30, timeout=1800, identity=None):
+    """Retry resource observations only. The paid action is outside this loop."""
+    from contractedge.execution.process_receipt import write_receipt
+
+    directory.mkdir(parents=True,exist_ok=True,mode=0o700)
+    prior=sorted(directory.glob('*.json'))
+    number=len(prior)
+    previous=json.loads(prior[-1].read_bytes()) if prior else None
+    if previous and (previous['slot'],previous['stage'],previous.get('identity'))!=(slot,stage,identity):
+        raise ValueError('Resource journal belongs to another action')
+    waiting=bool(previous and previous['state']!='ADMITTED')
+    started=clock()
+    consecutive=0
+    elapsed_prior=previous['total_wait_seconds'] if previous else 0
+    while True:
+        try:
+            sample=probe()
+        except ResourceUnavailable as exc:
+            waiting=True
+            consecutive=0
+            sample=exc.snapshot
+            deficits=exc.deficits
+            state='WAITING_FOR_RESOURCE'
+        else:
+            deficits=[]
+            consecutive+=1
+            state='ADMITTED' if not waiting or consecutive==3 else 'STABILITY_SAMPLE'
+        elapsed=clock()-started
+        if (state!='ADMITTED' or waiting) and elapsed>=timeout:
+            state='PAUSED_FOR_RESOURCE'
+        number+=1
+        write_receipt(directory/f'{number:08d}.json',{'policy':WAIT_POLICY,'slot':slot,'stage':stage,
+            'state':state,'attempt':number,'elapsed_seconds':elapsed,'total_wait_seconds':elapsed+elapsed_prior,
+            'consecutive_healthy':consecutive,'deficits':deficits,'sample':sample,'identity':identity})
+        if state=='ADMITTED':
+            return sample
+        if state=='PAUSED_FOR_RESOURCE':
+            raise ResourcePaused(f'{slot} {stage} paused for resources')
+        sleep(min(period,timeout-elapsed))
 
 
 def pressure(path):
@@ -16,10 +73,20 @@ def pressure(path):
 def memory_snapshot(docker_host):
     env = {**os.environ, 'DOCKER_HOST': docker_host}
     run = lambda *args: subprocess.check_output(args, env=env, text=True, timeout=15).strip()
-    daemon = run('docker', 'info', '--format', '{{.ID}}')
-    group = run('systemctl', '--user', 'show', 'docker.service', '-p', 'ControlGroup', '--value')
+    mem = {key.rstrip(':'):int(value)*1024 for key,value,*_ in
+           (line.split() for line in Path('/proc/meminfo').read_text().splitlines())}
+    snapshot={'policy':POLICY,'available':mem['MemAvailable'],'shared':mem['Shmem'],
+              'swap_free':mem['SwapFree'],'swap_total':mem['SwapTotal'],
+              'host_pressure':pressure(Path('/proc/pressure/memory')),'groups':[]}
+    try:
+        daemon=run('docker','info','--format','{{.ID}}')
+        group=run('systemctl','--user','show','docker.service','-p','ControlGroup','--value')
+        docker_root=run('docker','info','--format','{{.DockerRootDir}}')
+    except (subprocess.CalledProcessError,subprocess.TimeoutExpired) as exc:
+        raise ResourceUnavailable('Docker resource endpoint unavailable',snapshot,
+                                  [{'layer':'docker','signal':type(exc).__name__}]) from exc
     cgroups = Path('/sys/fs/cgroup')
-    if not daemon or not group.startswith('/user.slice/') or '..' in Path(group).parts:
+    if not daemon or not docker_root or not group.startswith('/user.slice/') or '..' in Path(group).parts:
         raise ValueError('Cannot establish the rootless Docker cgroup')
     limits = []
     docker = cgroups.joinpath(group.lstrip('/'))
@@ -28,13 +95,12 @@ def memory_snapshot(docker_host):
         current = int((node/'memory.current').read_text())
         maximum, high = ((node/f'memory.{key}').read_text().strip() for key in ('max','high'))
         limits.append({'path':str(node.relative_to(cgroups)), 'current':current,
+                       'max':maximum, 'high':high,
+                       'events':{key:int(value) for key,value in
+                                 (line.split() for line in (node/'memory.events').read_text().splitlines())},
                        'headroom':min([int(n)-current for n in (maximum,high) if n!='max'],default=None),
                        'pressure':pressure(node/'memory.pressure')})
-    mem = {key.rstrip(':'):int(value) * 1024 for key,value,*_ in
-           (line.split() for line in Path('/proc/meminfo').read_text().splitlines())}
-    return {'policy':POLICY,'daemon_id':daemon,'available':mem['MemAvailable'],'shared':mem['Shmem'],
-            'swap_free':mem['SwapFree'],'swap_total':mem['SwapTotal'],'groups':limits,
-            'host_pressure':pressure(Path('/proc/pressure/memory'))}
+    return {**snapshot,'daemon_id':daemon,'docker_root':docker_root,'groups':limits}
 
 
 def enforce(sample, stage_memory):
@@ -44,17 +110,25 @@ def enforce(sample, stage_memory):
         raise ValueError('Missing positive registered stage memory')
     low_swap = sample['swap_total'] and 10*sample['swap_free'] < sample['swap_total']
     reserve = stage_memory + (8 if low_swap else 4)*GIB
-    if (sample['available'] < reserve or
-            any(g['headroom'] is not None and g['headroom'] < reserve for g in sample['groups'])):
-        raise ValueError(f'Host/cgroup headroom below {reserve} bytes')
-    pressure_limit = (5, 1) if low_swap else (10, 2)
-    if any(p['some'] >= pressure_limit[0] or p['full'] >= pressure_limit[1]
-           for p in (sample['host_pressure'], *(g['pressure'] for g in sample['groups']))):
-        raise ValueError('Host or Docker ancestor is under memory pressure')
-    return {**sample,'required_available':reserve}
+    pressure_limit = dict(zip(('some','full'), (5,1) if low_swap else (10,2)))
+    layers=[('host',sample['available'],sample['host_pressure'])]
+    layers.extend((g.get('path','cgroup'),g['headroom'],g['pressure']) for g in sample['groups'])
+    deficits=[]
+    for layer,available,psi in layers:
+        if available is not None and available<reserve:
+            deficits.append({'layer':layer,'metric':'headroom_bytes','measured':available,'minimum':reserve})
+        for key,maximum in pressure_limit.items():
+            if psi[key]>=maximum:
+                deficits.append({'layer':layer,'metric':f'psi_{key}_avg10','measured':psi[key],'limit':maximum})
+    result={**sample,'required_available':reserve,'pressure_limit':pressure_limit}
+    if deficits:
+        reason=('Host/cgroup headroom below '+str(reserve)+' bytes' if
+                deficits[0]['metric']=='headroom_bytes' else 'Host or Docker ancestor is under memory pressure')
+        raise ResourceUnavailable(reason,result,deficits)
+    return result
 
 
-def check_slot(row):
+def check_slot(row, *, floors=None, topology=None, layout=None):
     slot = row['slot']
     profile = json.loads(Path(slot['profile']).read_bytes())
     # Generation may run a tool while its method container is still resident.
@@ -63,7 +137,32 @@ def check_slot(row):
     # envelope is conservatively reserved even for a custom route.
     public = 8*GIB
     score = json.loads(Path(slot['score_binding']).read_bytes())['runtime']['runtime_resources']['memory_bytes']
-    return enforce(memory_snapshot(os.environ['DOCKER_HOST']), max(control+public,score))
+    return check_resources(max(control+public,score),floors,topology,layout)
+
+
+def check_resources(memory, floors=None, topology=None, layout=None):
+    from contractedge.execution import frozen_scratch
+    from contractedge.graph_repair.harness import ordinary_batch
+    sample=memory_snapshot(os.environ['DOCKER_HOST'])
+    if floors is not None:
+        registered={key:record['path'] for key,record in topology.items()}
+        if (layout!=registered or Path(sample['docker_root']).resolve(strict=True)!=Path(layout['docker'])):
+            raise ValueError('Frozen resource paths changed')
+        available,current=ordinary_batch.measure(layout)
+        if current!=topology or set(available)!=set(floors):
+            raise ValueError('Frozen resource topology changed')
+        sample.update(disk_available=available,disk_required=floors)
+        deficits=ordinary_batch.shortfalls(floors,available)
+        if deficits:
+            raise ResourceUnavailable('Disk or inode resources below frozen floor',sample,
+                                      [{'layer':'filesystem',**d} for d in deficits])
+        for device,limit in floors.items():
+            try:
+                frozen_scratch.backing_store(device,limit['bytes'])
+            except frozen_scratch.InsufficientCapacity as exc:
+                raise ResourceUnavailable(str(exc),sample,[{'layer':'backing_store','device':device,
+                                                            'minimum_bytes':limit['bytes']}]) from exc
+    return enforce(sample,memory)
 
 
 def work_gate_path():
