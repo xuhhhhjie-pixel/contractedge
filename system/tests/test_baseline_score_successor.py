@@ -1,10 +1,17 @@
 """Verify a BASELINE score-only transition using actual Git snapshots."""
+import importlib.util
 import json
+from pathlib import Path
 import subprocess
 
 import pytest
 
-from baseline_score_successor import LOCKS, ROSTER, verified_score_successor
+spec = importlib.util.spec_from_file_location(
+    'baseline_score_successor', Path(__file__).resolve().parents[1] / 'release/baseline_score_successor.py')
+succession = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(succession)
+LOCKS, ROSTER = succession.LOCKS, succession.ROSTER
+verified_score_successor = succession.verified_score_successor
 
 
 def commit(repo, values):
