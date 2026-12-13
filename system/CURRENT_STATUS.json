@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-pulumi-score-envelope-20261214.snapshot.json",
-    "snapshot_id": "develop-system-pulumi-score-envelope-20261214",
-    "scope": "Optionally bind the Pulumi independent score time envelope and two verified runtime shutdown roles. Case registration remains subject to administrator asset and resource checks.",
+    "snapshot": "docs/development/develop-system-aws-managed-score-with-pulumi-20261214.snapshot.json",
+    "snapshot_id": "develop-system-aws-managed-score-with-pulumi-20261214",
+    "scope": "Integrate independent AWS managed ownership with the reviewed Pulumi score-time envelope.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
