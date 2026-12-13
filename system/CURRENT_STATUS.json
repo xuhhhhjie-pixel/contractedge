@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-baseline-first-score-after-preflight-20261213.snapshot.json",
-    "snapshot_id": "develop-system-baseline-first-score-after-preflight-20261213",
-    "scope": "A first independent score following a closed preflight and the protected original BASELINE tail.",
+    "snapshot": "docs/development/develop-system-native-file-envelope-with-recovery-20261213.snapshot.json",
+    "snapshot_id": "develop-system-native-file-envelope-with-recovery-20261213",
+    "scope": "Integrate the native file score envelope with proof of execution closure and the maintained recovery protocol. No case is enabled by this file envelope.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
