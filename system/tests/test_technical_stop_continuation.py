@@ -205,3 +205,18 @@ def test_new_round_manifest_digest_is_validated_but_not_a_method_change(tmp_path
     (tmp_path/'new/resources.json').write_text('{}')
     with pytest.raises(ValueError,match='resource binding'):
         method_profile(*new)
+
+
+def test_read_only_replay_does_not_change_archived_index_or_objects(tmp_path):
+    import subprocess
+    from contractedge.dataset.benchmark import file_sha
+    from technical_stop_continuation import replay_tree_read_only
+    subprocess.run(['git','-C',str(tmp_path),'init','-q'],check=True)
+    (tmp_path/'file').write_text('candidate\n')
+    subprocess.run(['git','-C',str(tmp_path),'add','file'],check=True)
+    path=tmp_path/'.git/index'
+    before=file_sha(path)
+    objects=list((tmp_path/'.git/objects').rglob('*'))
+    tree=replay_tree_read_only(tmp_path)
+    assert len(tree)==40 and file_sha(path)==before
+    assert list((tmp_path/'.git/objects').rglob('*'))==objects

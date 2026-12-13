@@ -633,7 +633,7 @@
     "tests/test_score_probe_entrypoint.py": "7f4e74b555cdb163cee0fa082a9fe2348a836cdaa40fbb2247377455290e3590",
     "tests/test_first_score_from_preflight_stop.py": "333932304ed89e67fd67f2399bdfe326cb4adf00d023a46cb4e638c8158a9d9c",
     "tests/test_native_file_envelope.py": "e482818a085faf17c244d0d3f7325412d7826d1a1863d471ba8a8beee5f0089d",
-    "tests/test_technical_stop_continuation.py": "88e347767aa19cd7fcb5ff3ea0c60cd33cab6059fc870d4916905a23712a3f88"
+    "tests/test_technical_stop_continuation.py": "bde2f522e887b7acc5ccb2420b7891e3edff858f5d13039430965ed2cf2d8ac5"
   },
   "fixture_panel": [
     "tests/__init__.py",
@@ -1154,8 +1154,8 @@
     "release/cases.json": "c72c7bf05354bd2d21078e01e654cbb1626b24b731af90f19dbe6134c8294323",
     "release/host_admission.py": "5f2f59f512de69ccf007dab7de070a1d07509b0b1b46b63e780c05feaa2bb727",
     "release/technical_continuation_export.py": "f7a9a5d87499d20feb1565e7e4087fc3127a85a49ed94133e9ff69faa25e9f73",
-    "release/technical_stop_continuation.py": "25276dc8b0d88d2676ec51166da6f309fd0711c01a6cfb85ff90b4c1a0d1e4af"
+    "release/technical_stop_continuation.py": "f4b5634e79b8ce3f236c31e78636260274e8250085b393a015b61a302278d8dc"
   },
-  "tooling_files_sha256": "8191f281dc88551d1b3fe77decfd6edb5d65b1dbcbfd0c0f39b0aa717ffccf30",
+  "tooling_files_sha256": "e2e29063b1e5104d110df58c20f768c9efc7d5c37045784e7bea4dc76862c8e2",
   "upstream_snapshot": "docs/development/develop-system-kustomize5940-score-read-sample-20261213.snapshot.json"
 }

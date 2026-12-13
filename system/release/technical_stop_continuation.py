@@ -10,8 +10,10 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 from baseline_first_batch_continuation import bound, read, verify as verify_first_score
 from contractedge.dataset.benchmark import file_sha
@@ -99,6 +101,25 @@ def validate_accounting(generation, writers, money):
             'Generation, writers or settlement is unknown or open')
     return {'calls':len(calls),'charged_micro_cny':sum(row['charged_micro_cny'] for row in calls)}
 
+def replay_tree_read_only(replay):
+    # write-tree may update the index cache and object database. Point both
+    # writes into a disposable directory while reading the original objects.
+    env={key:value for key,value in os.environ.items() if not key.startswith('GIT_')}
+    env.update(GIT_CONFIG_GLOBAL='/dev/null',GIT_CONFIG_NOSYSTEM='1',GIT_OPTIONAL_LOCKS='0')
+    argv=['git','-C',str(replay)]
+    git_dir=Path(subprocess.check_output([*argv,'rev-parse','--absolute-git-dir'],
+                                       env=env,text=True,timeout=15).strip())
+    require(git_dir.resolve(strict=True)==replay/'.git','Replay worktree has unexpected Git storage')
+    with TemporaryDirectory(prefix='continuation-replay-proof-') as sandbox:
+        work=Path(sandbox)
+        index=work/'index'
+        objects=work/'objects'
+        objects.mkdir()
+        shutil.copyfile(git_dir/'index',index)
+        env.update(GIT_INDEX_FILE=str(index), GIT_OBJECT_DIRECTORY=str(objects),
+                   GIT_ALTERNATE_OBJECT_DIRECTORIES=str(git_dir/'objects'))
+        return subprocess.check_output([*argv,'write-tree'],env=env,text=True,timeout=60).strip()
+
 def ensure_no_score_workers(live, score, retired):
     mounted=subprocess.check_output(['docker','ps','-aq','--no-trunc'],text=True,timeout=15).splitlines()
     require(not set(retired).intersection(mounted),'Original generation container remains present')
@@ -117,7 +138,7 @@ def ensure_no_score_workers(live, score, retired):
 def verify_stop(root, old, cfg):
     """Read original protected outputs, never start a scorer."""
     from round_guard import check_completed, check_prior_unit, slot_identities, unit_batch
-    from score_admin import git, inventory, require_identity, source_tree_sha
+    from score_admin import inventory, require_identity, source_tree_sha
     from supplemental_score_launch import authorization_path, validated_approval
 
     ordinal = cfg['original_unit']
@@ -162,7 +183,7 @@ def verify_stop(root, old, cfg):
     candidate,replay = (canonical(read(live/name/'workspace.json')['source_root']) for name in ('candidate','clean-broken'))
     require(candidate!=replay and all(p.is_relative_to(live) for p in (candidate,replay)), 'Invalid workspace scope')
     require(source_tree_sha(candidate)==source_tree_sha(replay)==delivery['final_source_sha256']
-            and git(replay,'write-tree')==delivery['candidate_tree'], 'Sealed source or replay changed')
+            and replay_tree_read_only(replay)==delivery['candidate_tree'], 'Sealed source or replay changed')
     require_identity(inventory(candidate),inventory(replay),'stopped arm vs clean replay')
     score_plan_path = batch/'pending-score-bindings'/slot/'FREEZE.json'
     score_approval = authorization_path(score_plan_path)
@@ -322,7 +343,7 @@ def closed_series_predecessor(original, digest, ref, *, qualification):
     child_index = bound(child/'ROUND.json',ref['round_sha256'])
     selection = bound(child/'SELECTION.json',child_index['selection_sha256'])
     cfg = selection[KEY]
-    parent, parent_index, parent_selection = old_context(cfg)
+    parent, _, parent_selection = old_context(cfg)
     # The existing first-score bridge covers the original first arm.
     # Otherwise the technical source must be the exact series predecessor.
     first = parent_selection.get(FIRST_SCORE_TAIL)
