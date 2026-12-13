@@ -99,11 +99,12 @@ def tracked_regular_paths(tree_listing):
 
 
 class LiveSource:
-    def __init__(self, root, paths, limits, *, go_parser=None, dedupe=False, find_limits=None):
+    def __init__(self, root, paths, limits, *, go_parser=None, dedupe=False, find_limits=None, range_hint=False):
         self.root = root
         self.paths = tuple(sorted({p for p in paths if public_path(p) and p != '.'}))
         self.declaration_paths = tuple(p for p in self.paths if PurePosixPath(p).suffix in DECLARATION_SUFFIXES)
         self.limits = limits
+        self.range_hint = range_hint
         self.find_limits = FIND_LIMITS if find_limits is None else find_limits
         self.go_parser = go_parser
         self.dedupe = dedupe
@@ -247,6 +248,9 @@ class LiveSource:
         # Split only LF. Retain CRLF, final newlines, and non-ASCII in the payload.
         starts = [0, *(match.end() for match in re.finditer(b'\n', raw))]
         if last > len(starts):
+            if self.range_hint:
+                result.update(status='LINE_RANGE_OUTSIDE_FILE', last_valid_line=len(starts))
+                return
             raise Refused('LINE_RANGE_OUTSIDE_FILE')
         start = starts[first - 1]
         end = starts[last] if last < len(starts) else len(raw)

@@ -21,7 +21,7 @@ import yaml
 from contractedge.dataset.benchmark import checked_public_file, confined, editable_policy, file_sha, public_task
 from contractedge.execution.public import BenchmarkPublicRunner
 from contractedge.execution import frozen_scratch, kubebuilder_product, published_helm, published_native
-from contractedge.graph_repair.harness import bridge_checks, post_edit_public_pair
+from contractedge.graph_repair.harness import bridge_checks, investigation, post_edit_public_pair
 from contractedge.graph_repair import agent, m2 as m2_prompt
 from contractedge.graph_repair.config import variant
 from contractedge.graph_repair.prompts.build import END, agent_config
@@ -81,6 +81,7 @@ def load_profile(path):
     profile = json.loads(path.read_text())
     if profile['schema'] != 'contractedge.common_live_local.v1':
         raise ValueError('Unsupported common entry profile')
+    investigation.validate(profile)
     feedback_field = common_runtime.PUBLIC_EXECUTION_FEEDBACK_FIELD
     if feedback_field in profile and profile[feedback_field] != common_runtime.PUBLIC_EXECUTION_FEEDBACK_VERSION:
         raise ValueError('Unsupported public execution feedback format')
@@ -926,6 +927,10 @@ def run(args):
             settings['action_observation_template'] += OBSERVATION_TEMPLATE
         settings['action_observation_template'] = common_runtime.public_execution_template(
             settings['action_observation_template'], profile)
+        window = investigation.FIELD in profile
+        if window:
+            requirement += investigation.GUIDE
+            settings['action_observation_template'] += investigation.NOTE_TEMPLATE
         source_reader = None
         if active.m2_retrieval:
             initial_tree = git(source, action_end, 'ls-tree', '-r', '-z', prepared['baseline_commit'])
@@ -935,7 +940,7 @@ def run(args):
                 requirement += supplied_source.render(args.profile.resolve().parent, profile['supplied_source'],
                     source, inventory, archive_sha256=case['source_sha256'], source_sha256=checks.previous_source)
             source_reader = live_source.LiveSource(source, inventory, m2['limits'],
-                                                   go_parser=parser_path, dedupe=active.m2_dedupe)
+                                                   go_parser=parser_path, dedupe=active.m2_dedupe, range_hint=window)
         if model is None:
             model = common_model.LiveModel(profile, args.endpoint, out, action_end, binding=binding)
         env = common_runtime.CommonEnvironment(
@@ -947,6 +952,8 @@ def run(args):
         platform_info = env.start()
         live = agent.ContractGraphAgent(model, env, ce_variant=active, ce_state=out / 'agent-state',
             ce_initial_retrieval=initial_retrieval, **settings)
+        if window:
+            env.investigation_budget = lambda: investigation.budget_before_observation(model, live.messages)
         post_edit_public = None
         if profile.get(post_edit_public_pair.OPTION) == post_edit_public_pair.POLICY:
             from contractedge.graph_repair.harness.post_edit_public import PostEditPublic

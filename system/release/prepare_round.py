@@ -8,7 +8,7 @@ import sys
 
 from contractedge.dataset.benchmark import file_sha
 from contractedge.execution import frozen_scratch
-from contractedge.graph_repair.harness import ordinary_batch, post_edit_public_pair
+from contractedge.graph_repair.harness import investigation, ordinary_batch, post_edit_public_pair
 from live import HERE, SYSTEM, private, verified_plan, write
 from round_guard import INDEX, baseline_series, ordered_round, unit_batch
 
@@ -43,7 +43,10 @@ def assemble(selection, root, assets, admin):
     if (product is not None or post_edit_public_pair.READ_PRESENTATION_FIELD in data) and mode != post_edit_public_pair.MODE:
         raise ValueError('The product check requires its ordered research comparison')
     research_options = {key: data[key] for key in
-                        ('research_public_dependency_locator', 'research_post_edit_public_validation') if key in data}
+                        ('research_public_dependency_locator', 'research_post_edit_public_validation',
+                         investigation.FIELD) if key in data}
+    if investigation.FIELD in data and data[investigation.FIELD] != investigation.VERSION:
+        raise ValueError('Invalid research investigation version')
     if research_options and (mode != 'pairs' or locator is not None or any(v is None for v in research_options.values())):
         raise ValueError('Research-only options require a fresh ordinary/research selection')
     if mode == ordinary_batch.BASELINE_MODE and (

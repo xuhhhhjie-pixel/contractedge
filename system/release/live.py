@@ -17,7 +17,7 @@ from contractedge.experiments import conditional_capacity, m1
 from contractedge.execution import kubebuilder_product
 from contractedge.execution import frozen_scratch, live_supervision
 from contractedge.graph_repair.config import variant
-from contractedge.graph_repair.harness import bridge_checks, common_entry, common_model, common_paid, common_runtime, ordinary_batch, post_edit_public_pair
+from contractedge.graph_repair.harness import bridge_checks, common_entry, common_model, common_paid, common_runtime, investigation, ordinary_batch, post_edit_public_pair
 from contractedge.graph_repair.harness.common_checks import PublishedBuildChecks
 from contractedge.graph_repair.prompts.build import agent_config
 from contractedge.model.admission import quote_request
@@ -361,13 +361,16 @@ def verify_selected_score_registrations(snapshot):
 def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(), bridge_basis_policy=None,
                   qualification_only=False, scratch_root=None, round_unit=None, public_dependency_locator=None,
                   research_public_dependency_locator=None, research_post_edit_public_validation=None,
-                  public_product_check=None):
+                  public_product_check=None, research_investigation=None):
     source_id()
     if scratch_root is not None:
         scratch = frozen_scratch.validate(scratch_root)
         if any(scratch.is_relative_to(path) for path in (root, admin)):
             raise ValueError('Frozen scratch must be separate from public and administrator asset roots')
-    research_options = research_public_dependency_locator is not None or research_post_edit_public_validation is not None
+    research_options = any(value is not None for value in (
+        research_public_dependency_locator, research_post_edit_public_validation, research_investigation))
+    if research_investigation is not None and research_investigation != investigation.VERSION:
+        raise ValueError('Invalid research investigation version')
     if research_options and (mode != 'pairs' or not round_unit or qualification_only or public_dependency_locator is not None):
         raise ValueError('Research-only options require a fresh ordered ordinary/research pair')
     if (research_post_edit_public_validation is not None
@@ -479,6 +482,8 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
                 public_dependency_locator=(research_public_dependency_locator if arm == 'RESEARCH' and research_options
                                            else public_dependency_locator),
                 research_post_edit_public=(arm == 'RESEARCH' and research_post_edit_public_validation is not None))
+            if arm == 'RESEARCH' and research_investigation is not None:
+                p[investigation.FIELD] = research_investigation
             admin_path,scoring = score_binding(admin,cid,config)
             bound[str(admin_path)] = file_sha(admin_path)
             profile_path = batch/f'{tag}.profile.json'
@@ -689,6 +694,7 @@ def main():
     make.add_argument('--bridge-basis-policy', choices=[bridge_checks.public_basis_binding.POLICY])
     make.add_argument('--public-product-check', choices=[kubebuilder_product.VERSION])
     make.add_argument('--public-dependency-locator', choices=[common_entry.PUBLIC_DEPENDENCY_LOCATOR])
+    make.add_argument('--research-investigation', choices=[investigation.VERSION])
     make.add_argument('--research-public-dependency-locator', choices=[post_edit_public_pair.LOCATOR_VERSION])
     make.add_argument('--research-post-edit-public-validation', choices=[post_edit_public_pair.POLICY])
     make.add_argument('--scratch-root',type=Path)
@@ -730,6 +736,7 @@ def main():
                       preregistration=tuple(map(private,a.preregistration)), bridge_basis_policy=a.bridge_basis_policy,
                       scratch_root=a.scratch_root, round_unit=marker,
                       public_dependency_locator=a.public_dependency_locator,
+                      research_investigation=a.research_investigation,
                       research_public_dependency_locator=a.research_public_dependency_locator,
                       research_post_edit_public_validation=a.research_post_edit_public_validation, public_product_check=a.public_product_check)
         return 0
