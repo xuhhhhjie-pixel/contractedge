@@ -2,6 +2,7 @@
 from functools import lru_cache
 from hashlib import sha256
 import json
+from pathlib import Path
 import re
 import subprocess
 
@@ -35,6 +36,12 @@ COMPATIBILITY_FILES = frozenset({
     'system/tests/test_baseline_score_successor.py',
     'system/tests/test_score_probe_entrypoint.py',
 })
+
+REVIEW_VERIFIER = 'system/release/baseline_score_successor.py'
+ROUND_GUARD = 'system/release/round_guard.py'
+POLICY_BOOTSTRAP_PARENT = '33dca04b2cfc5f0dd0aaec9e52b2d3cf1b621bf5'
+POLICY_BOOTSTRAP_GUARD_SHA256 = '9bf91615e733b8ef1c352029c5ca481ca1b06ddc038f04b92bb1748cc205a672'
+REVIEW_POLICY_RUNTIME = frozenset({REVIEW_VERIFIER, ROUND_GUARD})
 
 
 # The review names the ordinary merge's first parent, commit and resulting tree.
@@ -103,7 +110,7 @@ def changed_paths(repo, previous, current):
     return wire.decode().rstrip('\x00').split('\x00') if wire else []
 
 
-def protected_changes(repo, previous, current):
+def protected_changes(repo, previous, current, *, enforce_review_policy=False):
     protected = set()
     for path in changed_paths(repo, previous, current):
         if path == PERMISSION_PROBE:
@@ -114,7 +121,7 @@ def protected_changes(repo, previous, current):
                         (HELM_SHELL_PROBE_UPDATE[1], LEGACY_BROKEN_MODE_PROBE_SHA256))
             if pair in approved:
                 continue
-        if not allowed_path(path):
+        if not allowed_path(path) or (enforce_review_policy and path in REVIEW_POLICY_RUNTIME):
             protected.add(path)
     return protected
 
@@ -135,6 +142,15 @@ def verify_registrations(repo, previous, current):
     return tuple(sorted(set(new).difference(old)))
 
 
+def valid_policy_bootstrap(repo, parent, child, paths):
+    if parent != POLICY_BOOTSTRAP_PARENT or paths != REVIEW_POLICY_RUNTIME:
+        return False
+    def digest(path):
+        return sha256(git(repo, 'show', f'{child}:{path}')).hexdigest()
+    return (digest(ROUND_GUARD) == POLICY_BOOTSTRAP_GUARD_SHA256
+            and digest(REVIEW_VERIFIER) == sha256(Path(__file__).read_bytes()).hexdigest())
+
+
 def require_reviewed_chain(repo, previous, current):
     # Walk the actual maintenance line. A reviewed side branch or equivalent tree cannot authorize a release.
     if previous == current:
@@ -144,13 +160,14 @@ def require_reviewed_chain(repo, previous, current):
         raise ValueError('Reviewed score transition requires first-parent release history')
     for parent, child in zip(reversed(spine[1:]), reversed(spine[:-1])):
         review = REVIEWED_EDGES.get((parent, child))
+        paths = protected_changes(repo, parent, child, enforce_review_policy=True)
         if review is None:
-            require_append_only(repo, parent, child)
+            if paths and not valid_policy_bootstrap(repo, parent, child, paths):
+                raise ValueError(f'BASELINE version transition changes a protected path: {min(paths)}')
         else:
             tree, permitted = review
             if (git(repo, 'rev-parse', f'{child}^{{tree}}').decode().strip() != tree
-                    or permitted != protected_changes(repo, parent, child)
-                    or not permitted <= SCORE_REVIEW_SURFACE):
+                    or permitted != paths or not permitted <= SCORE_REVIEW_SURFACE):
                 raise ValueError('The reviewed scoring edge differs from the pinned release review')
         verify_registrations(repo, parent, child)
 

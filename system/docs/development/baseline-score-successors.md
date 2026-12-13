@@ -53,3 +53,8 @@ including refusals, pin the exact merge edge and confirm unchanged generation
 and existing score contracts. The successor list in a round is never a place
 to authorize unreviewed code. Resource or scoring qualifications and the actual
 predecessor completion remain independent requirements.
+
+The opt-in path protects both the verifier and the round guard on every later
+edge. Its bootstrap is restricted to the reviewed maintenance parent, the
+exact round-guard digest, and the verifier actually executing the check. The
+existing append-only policy retains its historical behavior.

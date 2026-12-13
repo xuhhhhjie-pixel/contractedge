@@ -154,3 +154,24 @@ def test_unreviewed_intermediate_edit_is_never_hidden_by_revert(two_releases):
     assert verified_score_successor(repo, prior, restored) == ('LATER',)
     with pytest.raises(ValueError, match='protected path'):
         verified_score_successor(repo, parent, restored, succession.REVIEWED_POLICY)
+
+
+@pytest.mark.parametrize('path', sorted(succession.REVIEW_POLICY_RUNTIME))
+def test_review_cannot_silently_change_successor_protection(two_releases, path):
+    repo, prior, _, _ = two_releases
+    successor = advance(repo, {path: ['unknown policy change']})
+    with pytest.raises(ValueError, match='protected path'):
+        verified_score_successor(repo, prior, successor, succession.REVIEWED_POLICY)
+
+
+def test_policy_bootstrap_checks_its_parent_and_both_runtime_contents(two_releases, monkeypatch):
+    repo, prior, parent, _ = two_releases
+    (repo/succession.REVIEW_VERIFIER).write_bytes(Path(succession.__file__).read_bytes())
+    guard = ['reviewed bootstrap guard']
+    patched = advance(repo, {succession.ROUND_GUARD: guard})
+    monkeypatch.setattr(succession, 'POLICY_BOOTSTRAP_PARENT', parent)
+    monkeypatch.setattr(succession, 'POLICY_BOOTSTRAP_GUARD_SHA256', sha256(json.dumps(guard).encode()).hexdigest())
+    assert verified_score_successor(repo, prior, patched, succession.REVIEWED_POLICY) == ('LATER',)
+    wrong = advance(repo, {succession.ROUND_GUARD: ['replacement guard']})
+    with pytest.raises(ValueError, match='protected path'):
+        verified_score_successor(repo, prior, wrong, succession.REVIEWED_POLICY)
