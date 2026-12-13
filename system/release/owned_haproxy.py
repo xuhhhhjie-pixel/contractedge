@@ -49,7 +49,7 @@ def bound_cid(root, record):
     path = Path(record["cid_path"])
     if path != root / "native" / (record["stage"] + ".cid"):
         raise ValueError("Unbound CID path")
-    if path.is_symlink():
+    if path.parent.is_symlink() or not path.parent.is_dir() or path.is_symlink():
         raise ValueError("Redirected native CID path")
     if not path.exists():
         return None
@@ -96,7 +96,8 @@ def reserve(root, argv):
         raise ValueError("Unexpected native launch shape")
     path = Path(argv[2])
     stage = path.stem
-    if stage not in STAGES or path != root / "native" / (stage + ".cid") or path.is_symlink() or path.exists():
+    if (stage not in STAGES or path != root / "native" / (stage + ".cid")
+            or path.parent.is_symlink() or not path.parent.is_dir() or path.is_symlink() or path.exists()):
         raise ValueError("Wrong, existing or redirected native CID path")
     if argv[3:6] != ["--label", "contractedge.case=" + plan["case"], "--label"]:
         raise ValueError("Wrong native case label")

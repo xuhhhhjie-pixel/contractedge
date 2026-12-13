@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from baseline_score_successor import POLICY as SUCCESSOR_POLICY, verified_score_successor
+from baseline_score_successor import POLICY as SUCCESSOR_POLICY, POLICIES, REVIEWED_POLICY, verified_score_successor
 from contractedge.dataset.benchmark import file_sha
 from contractedge.execution import frozen_scratch
 from contractedge.execution.live_supervision import require_successful_exit
@@ -146,7 +146,8 @@ def baseline_series(selection, mode):
     if (mode != ordinary_batch.BASELINE_MODE or not isinstance(series, dict)
             or set(series) - {'plan_sha256', 'batch', 'predecessors', 'score_successor'}
             or not {'plan_sha256', 'batch', 'predecessors'} <= set(series)
-            or ('score_successor' in series and series['score_successor'] != SUCCESSOR_POLICY)
+            or ('score_successor' in series and (not isinstance(series['score_successor'], str)
+                                             or series['score_successor'] not in POLICIES))
             or not isinstance(series['plan_sha256'], str)
             or not re.fullmatch('[a-f0-9]{64}', series['plan_sha256'])
             or type(series['batch']) is not int or not 1 <= series['batch'] <= 3
@@ -196,7 +197,9 @@ def require_baseline_predecessors(root, index, series, *, qualification):
             prior_series = baseline_series(ordinary_batch.read(prior_selection), prior_index['mode'])
             prior_value = dict(prior_series or {})
             prior_policy = prior_value.pop('score_successor', None)
-            if prior_policy and series.get('score_successor') != prior_policy:
+            next_policy = series.get('score_successor')
+            if prior_policy and next_policy != prior_policy and (prior_policy, next_policy) != (
+                    SUCCESSOR_POLICY, REVIEWED_POLICY):
                 raise ValueError('Later round dropped the predecessor version policy')
             shared = ('dataset','implementation_sha256','limits','mode','delivery_policy')
             if (prior_selection.is_symlink() or file_sha(prior_selection) != prior_index['selection_sha256']
@@ -212,10 +215,10 @@ def require_baseline_predecessors(root, index, series, *, qualification):
                 from technical_stop_continuation import closed_series_predecessor
                 previous,extra_ids = closed_series_predecessor(prior_root,digest,technical,qualification=qualification)
             if previous != current:
-                if series.get('score_successor') != SUCCESSOR_POLICY:
+                if next_policy not in POLICIES:
                     raise ValueError('Predecessor uses a different system commit without a transition policy')
                 from live import SYSTEM
-                verified_score_successor(SYSTEM.parent, previous, current)
+                verified_score_successor(SYSTEM.parent, previous, current, next_policy)
             old_cases, old_ids = identities(prior_index)
             if cases & old_cases or ids & (old_ids | extra_ids) or old_ids & extra_ids:
                 raise ValueError('Duplicate case or run identity across batches')

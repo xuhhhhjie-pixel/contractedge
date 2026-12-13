@@ -96,3 +96,82 @@ def test_legacy_broken_mode_probe_requires_a_reviewed_endpoint_pair(two_releases
     assert verified_score_successor(repo, helm, legacy) == ()
     with pytest.raises(ValueError, match='protected path'):
         verified_score_successor(repo, legacy, future)
+
+
+def review_edge(repo, parent, child, paths):
+    tree = succession.git(repo, 'rev-parse', f'{child}^{{tree}}').decode().strip()
+    return {(parent, child): (tree, frozenset(paths))}
+
+
+def test_exact_review_is_opt_in_and_allows_later_metadata(two_releases, monkeypatch):
+    repo, prior, parent, _ = two_releases
+    scorer = 'system/release/native_release_score.py'
+    child = advance(repo, {scorer: ['explicitly reviewed scorer']})
+    descendant = advance(repo, {'system/CURRENT_STATUS.json': {'status': 'updated'}})
+    monkeypatch.setattr(succession, 'REVIEWED_EDGES', review_edge(repo, parent, child, [scorer]))
+    with pytest.raises(ValueError, match='protected path'):
+        verified_score_successor(repo, prior, descendant)
+    assert verified_score_successor(repo, prior, descendant, succession.REVIEWED_POLICY) == ('LATER',)
+    unreviewed = advance(repo, {scorer: ['unknown continuation change']})
+    with pytest.raises(ValueError, match='protected path'):
+        verified_score_successor(repo, prior, unreviewed, succession.REVIEWED_POLICY)
+
+
+def test_review_refuses_unlisted_path_or_tree(two_releases, monkeypatch):
+    repo, prior, parent, _ = two_releases
+    scorer = 'system/release/native_release_score.py'
+    unrelated = 'system/release/host_admission.py'
+    child = advance(repo, {scorer: ['reviewed'], unrelated: ['unknown']})
+    edges = review_edge(repo, parent, child, [scorer])
+    monkeypatch.setattr(succession, 'REVIEWED_EDGES', edges)
+    with pytest.raises(ValueError, match='pinned release review'):
+        verified_score_successor(repo, prior, child, succession.REVIEWED_POLICY)
+    edges[parent, child] = ('a'*40, frozenset({scorer, unrelated}))
+    with pytest.raises(ValueError, match='pinned release review'):
+        verified_score_successor(repo, prior, child, succession.REVIEWED_POLICY)
+
+
+def test_review_cannot_cover_prompt_or_existing_score_changes(two_releases, monkeypatch):
+    repo, prior, parent, initial = two_releases
+    prompt = 'system/src/contractedge/graph_repair/harness/common_entry.py'
+    child = advance(repo, {prompt: ['changed']})
+    edges = review_edge(repo, parent, child, [prompt])
+    monkeypatch.setattr(succession, 'REVIEWED_EDGES', edges)
+    with pytest.raises(ValueError, match='pinned release review'):
+        verified_score_successor(repo, prior, child, succession.REVIEWED_POLICY)
+    scorer = 'system/release/native_release_score.py'
+    another = advance(repo, {scorer: ['changed'], LOCKS:{**initial,'BOTH':{'adapter':'changed'}}})
+    edges.update(review_edge(repo, child, another, [scorer]))
+    with pytest.raises(ValueError, match='previously published'):
+        verified_score_successor(repo, child, another, succession.REVIEWED_POLICY)
+
+
+def test_unreviewed_intermediate_edit_is_never_hidden_by_revert(two_releases):
+    repo, prior, parent, _ = two_releases
+    path = 'system/release/live.py'
+    advance(repo, {path: ['unreviewed']})
+    restored = advance(repo, {path: ['original']})
+    assert verified_score_successor(repo, prior, restored) == ('LATER',)
+    with pytest.raises(ValueError, match='protected path'):
+        verified_score_successor(repo, parent, restored, succession.REVIEWED_POLICY)
+
+
+@pytest.mark.parametrize('path', sorted(succession.REVIEW_POLICY_RUNTIME))
+def test_review_cannot_silently_change_successor_protection(two_releases, path):
+    repo, prior, _, _ = two_releases
+    successor = advance(repo, {path: ['unknown policy change']})
+    with pytest.raises(ValueError, match='protected path'):
+        verified_score_successor(repo, prior, successor, succession.REVIEWED_POLICY)
+
+
+def test_policy_bootstrap_checks_its_parent_and_both_runtime_contents(two_releases, monkeypatch):
+    repo, prior, parent, _ = two_releases
+    (repo/succession.REVIEW_VERIFIER).write_bytes(Path(succession.__file__).read_bytes())
+    guard = ['reviewed bootstrap guard']
+    patched = advance(repo, {succession.ROUND_GUARD: guard})
+    monkeypatch.setattr(succession, 'POLICY_BOOTSTRAP_PARENT', parent)
+    monkeypatch.setattr(succession, 'POLICY_BOOTSTRAP_GUARD_SHA256', sha256(json.dumps(guard).encode()).hexdigest())
+    assert verified_score_successor(repo, prior, patched, succession.REVIEWED_POLICY) == ('LATER',)
+    wrong = advance(repo, {succession.ROUND_GUARD: ['replacement guard']})
+    with pytest.raises(ValueError, match='protected path'):
+        verified_score_successor(repo, prior, wrong, succession.REVIEWED_POLICY)

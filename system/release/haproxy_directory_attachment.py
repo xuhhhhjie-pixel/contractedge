@@ -20,6 +20,8 @@ def file_bytes(path,root):
 
 
 def verify(root, approved_scope_sha256, approved_patch):
+    if root.is_symlink():
+        raise ValueError("Receipt root redirected")
     root=root.resolve(strict=True)
     scope_bytes=file_bytes(root/"SCOPE.json",root)
     if not HEX.fullmatch(approved_scope_sha256) or sha256(scope_bytes).hexdigest()!=approved_scope_sha256:
@@ -35,8 +37,8 @@ def verify(root, approved_scope_sha256, approved_patch):
             or result["adapter_sha256"]!=scope["adapter"]
             or result["native_manifest_sha256"]!=raw["manifest_sha256"]):
         raise ValueError("HAProxy result is misplaced or belongs to a different candidate")
-    delegate=result_path.parent/result["delegate_score_path"]
-    if delegate!=root/"native/delegate-score.json":
+    delegate=result_path.parent/"delegate-score.json"
+    if result["delegate_score_path"]!=delegate.name:
         raise ValueError("HAProxy delegate escaped the native directory")
     if sha256(file_bytes(delegate,root)).hexdigest()!=result["delegate_score_sha256"]:
         raise ValueError("HAProxy delegate result changed")

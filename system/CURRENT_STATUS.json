@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-later-baseline-managed-score-hooks-20261214-r3.snapshot.json",
-    "snapshot_id": "develop-system-later-baseline-managed-score-hooks-20261214-r3",
-    "scope": "Validate the four-role HAProxy directory result in the audit-only release candidate.",
+    "snapshot": "docs/development/develop-system-later-baseline-managed-score-hooks-20261214-r4.snapshot.json",
+    "snapshot_id": "develop-system-later-baseline-managed-score-hooks-20261214-r4",
+    "scope": "Integrate managed score receipt checks with reviewed baseline transitions and enforce local evidence paths.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

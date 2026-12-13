@@ -29,6 +29,15 @@ def test_four_stages_and_relative_delegate(tmp_path):
                             "delegate_score_path":"delegate-score.json","delegate_score_sha256":delegate}}
     put(tmp_path/"native/score.json",raw)
     assert set(verify(tmp_path,scope,patch)["closed_phases"])==STAGES
+    alias = tmp_path / "alias"
+    alias.symlink_to(tmp_path, target_is_directory=True)
+    with pytest.raises(ValueError, match="redirected"):
+        verify(alias,scope,patch)
+    routing = dict(raw["routing_binding"], delegate_score_path=str(tmp_path/"native/delegate-score.json"))
+    put(tmp_path/"native/score.json", dict(raw, routing_binding=routing))
+    with pytest.raises(ValueError, match="delegate"):
+        verify(tmp_path,scope,patch)
+    put(tmp_path/"native/score.json",raw)
     phases["native-trigger"]["forced_after_supervision"]=True
     put(tmp_path/"CLOSURE.json",phases)
     with pytest.raises(ValueError,match="naturally closed"):

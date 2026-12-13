@@ -17,3 +17,9 @@ stage are supplied through the controlled evaluation side.
 The HAProxy directory receipt binds the relative delegate result and confirms
 all four natural closures. It checks source extraction, build, control and
 trigger against their separate receipt roles and pinned image assignments.
+
+The file-result checks reject a symlink at the receipt root or runtime directory.
+The four-stage HAProxy attachment requires the literal relative filename
+`delegate-score.json`. The two three-stage guards check the native CID
+directory both before launch and when reading back a reservation.
+These checks assume a private, stable receipt tree during verification.

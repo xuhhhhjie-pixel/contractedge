@@ -23,6 +23,8 @@ def read(path):
 
 
 def attest(root, scope, patch_sha256):
+    if root.is_symlink():
+        raise ValueError("Receipt root redirected")
     root=root.resolve(strict=True)
     case=scope['case_id']
     result_path=root/'score.json'
@@ -40,13 +42,15 @@ def attest(root, scope, patch_sha256):
     observation=expected_dir/'observation.json'
     identity=expected_dir/'run-identity.json'
     native=read(identity)
-    if (observation.is_symlink() or Path(raw['observation_path'])!=observation or Path(raw['identity_path'])!=identity
+    if (observation.is_symlink() or not observation.is_file() or Path(raw['observation_path'])!=observation or Path(raw['identity_path'])!=identity
             or digest(observation)!=raw['observation_sha256'] or digest(identity)!=raw['identity_sha256']
             or native['run_id']!=run_id or native['dependency_cache_sha256']!=scope['cache_sha256']
             or native['observation_sha256']!=raw['observation_sha256']
             or any(native.get(k)!=v for k,v in fields.items())):
         raise ValueError('Native identity, cache or observation differs')
     hashes=[]
+    if (root/'runtime').is_symlink() or not (root/'runtime').is_dir():
+        raise ValueError('Runtime receipt directory missing or redirected')
     closed=read(root/'CLOSURE.json')
     if closed.keys()!=STAGES:
         raise ValueError('Both runtime phases must prove closure')

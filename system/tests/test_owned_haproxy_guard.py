@@ -68,3 +68,16 @@ def test_image_native_case_token_and_owner_all_required(root):
         guard.verify(record,{**instance,"Image":"sha256:"+"1"*64},identity)
     with pytest.raises(ValueError,match="CID differs"):
         guard.verify(record,instance,"f"*64)
+
+
+@pytest.mark.parametrize("reserved", [False, True])
+def test_native_directory_redirection_denied(root, reserved):
+    if reserved:
+        record = setup(root)
+    (root/"native").rename(root/"redirect")
+    (root/"native").symlink_to(root/"redirect", target_is_directory=True)
+    with pytest.raises(ValueError, match="native CID"):
+        if reserved:
+            guard.bound_cid(root, record)
+        else:
+            guard.reserve(root, request(root))

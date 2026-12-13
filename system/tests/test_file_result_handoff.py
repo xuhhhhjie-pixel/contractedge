@@ -9,10 +9,10 @@ def write(path,obj):
     path.write_text(json.dumps(obj))
 
 
-@pytest.fixture
-def receipt(tmp_path):
-    case='RW-ISTIO-2944'
-    run='istio2944-'+'a'*32
+@pytest.fixture(params=[('RW-ISTIO-2944','istio2944'),('RW-ALLOY-6818','alloy6818')])
+def receipt(tmp_path, request):
+    case, prefix=request.param
+    run=prefix+'-'+'a'*32
     evidence=tmp_path/'evidence'/run
     evidence.mkdir(parents=True)
     observation=evidence/'observation.json'
@@ -57,3 +57,20 @@ def test_wrong_evidence_root_and_forced_cleanup_rejected(tmp_path,receipt):
     write(tmp_path/'CLOSURE.json',closed)
     with pytest.raises(ValueError,match='ownership'):
         attest(tmp_path,scope,patch)
+
+
+def test_redirected_runtime_denied(tmp_path, receipt):
+    scope, patch, _, _ = receipt
+    runtime = tmp_path / 'runtime'
+    runtime.rename(tmp_path / 'other')
+    runtime.symlink_to(tmp_path / 'other', target_is_directory=True)
+    with pytest.raises(ValueError, match='redirected'):
+        attest(tmp_path, scope, patch)
+
+
+def test_redirected_root_denied(tmp_path, receipt):
+    scope, patch, _, _ = receipt
+    alias = tmp_path / 'alias'
+    alias.symlink_to(tmp_path, target_is_directory=True)
+    with pytest.raises(ValueError, match='redirected'):
+        attest(alias, scope, patch)
