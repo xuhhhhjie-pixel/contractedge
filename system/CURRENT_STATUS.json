@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-score-probe-registration-mode-20261213.snapshot.json",
-    "snapshot_id": "develop-system-score-probe-registration-mode-20261213",
-    "scope": "Exact legacy directory identity and pinned image handling confined to score permission preflight.",
+    "snapshot": "docs/development/develop-system-baseline-first-score-after-preflight-20261213.snapshot.json",
+    "snapshot_id": "develop-system-baseline-first-score-after-preflight-20261213",
+    "scope": "A first independent score following a closed preflight and the protected original BASELINE tail.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

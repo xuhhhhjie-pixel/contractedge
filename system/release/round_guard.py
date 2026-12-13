@@ -258,6 +258,8 @@ def verify(plan, batch, digest, round_digest, *, predecessor=True, slot=None, re
                 ['git','-C',str(SYSTEM),'rev-parse','HEAD'],text=True).strip()):
         raise ValueError('Ordered round or unit identity differs')
     selection = ordinary_batch.read(root/'SELECTION.json')
+    from baseline_first_batch_continuation import verify as verify_recovery_tail
+    verify_recovery_tail(index, selection)
     calls = post_edit_public_pair.selection_call_limit(selection)
     if calls != post_edit_public_pair.DEFAULT_CALLS:
         slots = sum(len(entry['slots']) for entry in index['units'])

@@ -33,6 +33,45 @@ def no_original_score(batch, slot, original, bind_rejection):
         raise ValueError('Original score stage is present or indeterminate')
 
 
+
+def verify_stopped_preflight(plan, row, original, batch):
+    """The historical launcher claim is preserved, and may only prove zero score starts."""
+    from supplemental_score_launch import authorization_path, validated_approval
+    slot = plan['slot']
+    stage = batch/'pending-score-bindings'/slot/'FREEZE.json'
+    lock = batch.parent/'EXECUTION_LOCK.json'
+    terminal = batch.parent/'logs'/'BATCH_TERMINAL.json'
+    if (lock.is_symlink() or digest(lock) != plan['original_execution_lock_sha256']
+            or terminal.is_symlink() or read(terminal)['state'] != 'STOPPED'):
+        raise ValueError('Historical stop or execution lock differs')
+    original_plan, claim = validated_approval(stage, authorization_path(stage))
+    if (digest(stage) != plan['historical_score_plan_sha256']
+            or original_plan['output'] != str(original)
+            or original_plan['patch_sha256'] != plan['patch_sha256']
+            or original_plan['candidate_tree'] != plan['candidate_tree']):
+        raise ValueError('Historical scoring plan differs')
+    expected = {'CLAIM.json', 'RESULT.json', 'preflight.stdout', 'preflight.stderr'}
+    if original.resolve(strict=True) != original or {p.name for p in original.iterdir()} != expected:
+        raise ValueError('The old scorer state cannot prove there was no invocation')
+    if any((original/name).is_symlink() or not (original/name).is_file()
+           or digest(original/name) != plan['historical_preflight_receipts'][name] for name in expected):
+        raise ValueError('Historical preflight receipts changed')
+    result = read(original/'RESULT.json')
+    if (read(original/'CLAIM.json') != claim or set(result) != {'status','scorer_invocations','exit_code'}
+            or result['status'] != 'PREFLIGHT_FAILED'
+            or type(result['scorer_invocations']) is not int or result['scorer_invocations'] != 0
+            or type(result['exit_code']) is not int or result['exit_code'] <= 0):
+        raise ValueError('Historical preflight did not close with zero invocations')
+    source = Path(plan['user_approval_source'])
+    if source.is_symlink() or not source.is_file() or digest(source) != plan['user_approval_sha256']:
+        raise ValueError('Scoped user approval bytes differ')
+    auth = Path(plan['authorization_path'])
+    if auth.exists() and (auth.is_symlink() or read(auth).get('source') != 'sha256:'+plan['user_approval_sha256']):
+        raise ValueError('Recovery approval must bind the scoped authorization')
+    if row['score_assets']['adapter_sha256'] != plan['adapter_sha256']:
+        raise ValueError('Original scoring adapter differs')
+
+
 def private_root(root):
     if (root.resolve(strict=True) != root or not root.is_dir() or root.stat().st_uid != os.getuid()
             or root.stat().st_mode & 0o777 != 0o700):
@@ -89,7 +128,10 @@ def verify(plan, freeze_path, *, claimed=None):
                  'reference_live_run','original_round_sha256','original_unit_sha256','qualification_receipt_sha256',
                  'patch_sha256','system_commit','implementation_sha256')}):
         raise ValueError('Recovery delivery, candidate or original binding differs')
-    no_original_score(batch, plan['slot'], original, plan['original_bind_rejection'])
+    if plan.get('historical_delivery') == 'SEALED_PREFLIGHT_FAILED_ZERO_SCORE':
+        verify_stopped_preflight(plan, row, original, batch)
+    else:
+        no_original_score(batch, plan['slot'], original, plan['original_bind_rejection'])
     import sys
     sys.path.insert(0,str(SYSTEM/'src'))
     from contractedge.graph_repair.harness.common_checks import source_tree_sha
