@@ -10,7 +10,7 @@ from contractedge.dataset.benchmark import file_sha
 from contractedge.execution import frozen_scratch
 from contractedge.graph_repair.harness import ordinary_batch, post_edit_public_pair
 from live import HERE, SYSTEM, private, verified_plan, write
-from round_guard import INDEX, ordered_round, unit_batch
+from round_guard import INDEX, baseline_series, ordered_round, unit_batch
 
 LIVE = HERE/'live.py'
 SCORE = HERE/'score_admin.py'
@@ -36,6 +36,7 @@ def assemble(selection, root, assets, admin):
     mode = data.get('mode', 'pairs')
     if mode not in ('pairs', ordinary_batch.BASELINE_MODE, post_edit_public_pair.MODE):
         raise ValueError('Unknown ordered comparison mode')
+    series = baseline_series(data, mode)
     locator = data.get(post_edit_public_pair.LOCATOR_FIELD)
     product = data.get('public_product_check')
     post_edit_public_pair.selection_call_limit(data)
@@ -111,13 +112,17 @@ def assemble(selection, root, assets, admin):
         check = [sys.executable,str(LIVE),'preflight','--batch',str(batch),'--freeze',freeze,'--slot',order[0],
                  '--round-sha256',round_sha]
         result=invoke(check,records,f'unit-{number:02d}.preflight',env=env)
-        if number == 1 and (result.returncode or json.loads(result.stdout.splitlines()[-1])['status']!='PASS'):
+        waiting_batch = bool(number == 1 and series and result.returncode and any(
+            f'BaselinePredecessorPending: Baseline batch predecessor {pos} is awaiting unit '.encode() in result.stderr
+            for pos in range(1, series['batch'])))
+        if number == 1 and not waiting_batch and (result.returncode or json.loads(result.stdout.splitlines()[-1])['status']!='PASS'):
             raise ValueError('First unit did not pass formal no-transmission preflight')
         if number > 1 and (result.returncode == 0 or b'Round predecessor 1 did not close cleanly' not in result.stderr):
             raise ValueError(f'Unit {number} did not enforce its missing real predecessor')
         index.append({'number':number,'path':str(batch/'freeze.json'),'sha256':freeze,'order':order,
                       'scratch_environment':dict.fromkeys(frozen_scratch.VARIABLES,plan['scratch_root']),
-                      'preflight_argv':check,'preflight_state':'PASS' if number==1 else 'WAITING_FOR_REAL_PREDECESSOR',
+                      'preflight_argv':check,'preflight_state':('WAITING_FOR_REAL_BATCH_PREDECESSOR' if waiting_batch else
+                                         'PASS' if number==1 else 'WAITING_FOR_REAL_PREDECESSOR'),
                       'slots':slot_summary, 'supervised_wrapper_argv_template':[
                       sys.executable,str(HERE/'run_pair.py'),'--lock',str(batch.parent/'EXECUTION_LOCK.json'),
                       '--lock-sha256','<future unit lock digest>','--provider','<approved provider configuration>']})
