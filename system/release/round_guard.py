@@ -10,6 +10,8 @@ from contractedge.execution.live_supervision import require_successful_exit
 from contractedge.execution.process_receipt import process_identity
 from contractedge.graph_repair.harness import delivery_isolation, ordinary_batch, post_edit_public_pair
 
+import rolling_retention
+
 SCHEMA = 'contractedge.release_ordered_round.v1'
 INDEX = 'ROUND.json'
 CLAIM = 'ROUND_UNIT_CLAIM.json'
@@ -26,11 +28,13 @@ def slot_identities(plan):
             for name in plan['order'] for row in (plan['slots'][name]['slot'],)]
 
 
-def ordered_round(root, batches, selection_sha256, commit, *, delivery_policy=None, mode='pairs'):
+def ordered_round(root, batches, selection_sha256, commit, *, delivery_policy=None, mode='pairs', retention=None):
     units, phases = [], []
     implementation = dataset = None
     if delivery_policy not in (None, delivery_isolation.POLICY):
         raise ValueError('Unknown local-delivery policy')
+    if retention not in (None, rolling_retention.POLICY) or (retention and mode != ordinary_batch.BASELINE_MODE):
+        raise ValueError('Unknown or inapplicable rolling retention policy')
     from live import verified_plan
     calls = post_edit_public_pair.selection_call_limit(ordinary_batch.read(root/'SELECTION.json'))
 
@@ -39,6 +43,8 @@ def ordered_round(root, batches, selection_sha256, commit, *, delivery_policy=No
             raise ValueError('Round unit is not in its canonical position')
         plan, _ = verified_plan(batch, digest, order[0])
         unit_marker = {'root':str(root), 'number':number}
+        if retention:
+            unit_marker[rolling_retention.FIELD] = retention
         if delivery_policy:
             unit_marker['delivery_policy'] = delivery_policy
         if (plan['mode'] != mode or plan['order'] != order or plan.get('round_unit') != unit_marker
@@ -70,6 +76,7 @@ def ordered_round(root, batches, selection_sha256, commit, *, delivery_policy=No
             'dataset': dataset, 'selection_sha256': selection_sha256, 'units': units,
             'round_peak': ordinary_batch.peak(serial),
             **({'mode':mode} if mode != 'pairs' else {}),
+            **({rolling_retention.FIELD:retention} if retention else {}),
             **({'delivery_policy':delivery_policy,
                 'recovery_policy':'same-candidate-copy-no-provider-no-score.v1',
                 'max_isolated_cache_failures':1,
@@ -124,6 +131,11 @@ def check_completed(batch, unit, qualification=False, *, round_digest=None):
                 source.get('qualification_only', False) != qualification or
                 PAIR_EXITS.get((result['status'], result.get('reason'))) != result.get('exit_code')):
             raise ValueError('Predecessor score, approval, or completion identity differs')
+        if plan.get('round_unit', {}).get(rolling_retention.FIELD) == rolling_retention.POLICY:
+            if (rolling_retention.bound_snapshot(live, delivery) is None
+                    or (live/'clean-broken'/rolling_retention.TOMBSTONE).exists()
+                    or (live/'clean-broken/source').exists()):
+                raise ValueError('Predecessor rolling replay retirement did not close')
 
 
 def verify(plan, batch, digest, round_digest, *, predecessor=True, slot=None, resources=True, qualification=False):
@@ -154,6 +166,11 @@ def verify(plan, batch, digest, round_digest, *, predecessor=True, slot=None, re
         raise ValueError('Ordered round or unit identity differs')
     selection = ordinary_batch.read(root/'SELECTION.json')
     calls = post_edit_public_pair.selection_call_limit(selection)
+    retention = selection.get(rolling_retention.FIELD)
+    if (retention != index.get(rolling_retention.FIELD) or retention != unit.get(rolling_retention.FIELD)
+            or retention not in (None, rolling_retention.POLICY)
+            or (retention and plan['mode'] != ordinary_batch.BASELINE_MODE)):
+        raise ValueError('Ordered rolling retention policy differs')
     if calls != post_edit_public_pair.DEFAULT_CALLS:
         slots = sum(len(entry['slots']) for entry in index['units'])
         if (slots != 2 or index['limits'] != {

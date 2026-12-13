@@ -17,6 +17,7 @@ from contractedge.graph_repair.harness.common_checks import source_tree_sha
 from contractedge.source.snapshot import compute_snapshot
 from patch_line_prf import METRIC, changes
 from round_guard import unit_batch
+import rolling_retention
 
 
 def maybe(path):
@@ -167,7 +168,7 @@ def public_checks(live, complete):
     return len(measurements) if complete else None, total(measurements) if complete else None
 
 
-def process_view(live, started, generation, run, admission, delivery):
+def process_view(live, started, generation, run, admission, delivery, *, rolling=False):
     """Read recorded action and wire evidence without inferring edits from shell text."""
     keys = ('first_edit_after_request', 'substantive_change_count', 'public_feedback_dispatched',
             'final_candidate_publicly_checked', 'context_limit', 'request_budget_exhausted', 'tool_stop')
@@ -246,13 +247,22 @@ def process_view(live, started, generation, run, admission, delivery):
         explicit_snapshots = {note.get('snapshot_id') for note, _ in explicit
                               if note.get('execution_status') in {'EXECUTION_PASS', 'EXECUTION_FAILED'}}
         if not matched and explicit_snapshots:
-            replay = live/'clean-broken/source'
+            replay = (rolling_retention.replay_root(live, must_exist=False) if rolling else live/'clean-broken/source')
             if replay.is_dir() and not replay.is_symlink() and source_tree_sha(replay) == final:
                 matched = compute_snapshot(replay).snapshot_id in explicit_snapshots
                 if not projection:
                     value['final_candidate_publicly_checked'] = matched
             else:
-                reasons['final_candidate_publicly_checked'] = 'SEALED_REPLAY_UNAVAILABLE'
+                try:
+                    snapshot = rolling_retention.bound_snapshot(live, delivery) if rolling else None
+                except (OSError, ValueError, TypeError):
+                    snapshot = None
+                if snapshot is not None:
+                    matched = snapshot in explicit_snapshots
+                    if not projection:
+                        value['final_candidate_publicly_checked'] = matched
+                else:
+                    reasons['final_candidate_publicly_checked'] = 'SEALED_REPLAY_UNAVAILABLE'
         if matched or (action_path.is_file() and not explicit_snapshots and not projection):
             value['final_candidate_publicly_checked'] = matched
     elif delivery.get('status') in {'SEALED', 'EMPTY_PATCH'}:
@@ -410,7 +420,8 @@ def arm_result(*, plan, tag, batch, identity, reference=None, qualification=Fals
     grouped = {'identity':actual,'state':state,'accounting':usage,'time':time,'patch':patch,
                'resources':resources,'gt':gt}
     try:
-        process = process_view(live,started,generation,run,admission,delivery if legal else {})
+        use_archive = plan.get('round_unit', {}).get(rolling_retention.FIELD) == rolling_retention.POLICY
+        process = process_view(live,started,generation,run,admission,delivery if legal else {},rolling=use_archive)
     except (ValueError, TypeError, KeyError, OSError):
         process = {'missing': {'process_evidence': 'EVIDENCE_READ_FAILED'}}
     return {'schema':'contractedge.ordinary_arm_result.v2','qualification_only':qualification,

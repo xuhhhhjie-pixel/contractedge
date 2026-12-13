@@ -416,6 +416,11 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
     device,topology = local_topology(batch/'not-claimed', scratch_root)
     slots, manifest_rows, bound = {}, [], {}
     entries = ('live.py', 'score_admin.py')
+    if round_unit and round_unit.get('rolling_retention'):
+        import rolling_retention
+        if not baseline_serial or round_unit[rolling_retention.FIELD] != rolling_retention.POLICY:
+            raise ValueError('Rolling retention needs the frozen ordinary BASELINE mode')
+        entries += ('rolling_retention.py',)
     if round_unit is not None:
         entries += ('round_guard.py', 'run_pair.py')
         if round_unit.get('delivery_policy'):
@@ -694,6 +699,8 @@ def main():
     make.add_argument('--scratch-root',type=Path)
     make.add_argument('--round-root',type=Path)
     make.add_argument('--round-unit',type=int)
+    import rolling_retention
+    make.add_argument('--rolling-retention',choices=[rolling_retention.POLICY])
     from contractedge.graph_repair.harness.delivery_isolation import POLICY
     make.add_argument('--delivery-policy',choices=[POLICY])
     make.add_argument('--preregistration', action='append', type=Path, default=[])
@@ -716,6 +723,8 @@ def main():
         if (a.round_root is None) != (a.round_unit is None):
             parser.error('Round root and unit must be supplied together')
         marker = None
+        if a.rolling_retention and a.round_root is None:
+            parser.error('Rolling retention requires an ordered BASELINE round')
         if a.delivery_policy and a.round_root is None:
             parser.error('Local isolation requires an ordered round')
         if a.round_root is not None:
@@ -724,6 +733,8 @@ def main():
             if a.round_unit < 1 or batch != unit_batch(root, a.round_unit):
                 parser.error('Incorrect round unit location')
             marker = {'root': str(root), 'number': a.round_unit}
+            if a.rolling_retention:
+                marker[rolling_retention.FIELD] = a.rolling_retention
             if a.delivery_policy:
                 marker['delivery_policy'] = a.delivery_policy
         prepare_batch(private(a.root),batch,a.case,a.seed,private(a.admin),a.mode,

@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-baseline-openclaw-qualification-20261213.snapshot.json",
-    "snapshot_id": "develop-system-baseline-openclaw-qualification-20261213",
-    "scope": "Bind existing OpenClaw native scoring and ordinary resource measurements",
+    "snapshot": "docs/development/develop-system-baseline-rolling-retention-20261213.snapshot.json",
+    "snapshot_id": "develop-system-baseline-rolling-retention-20261213",
+    "scope": "Optional BASELINE post-score replay archive without resource credits",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
