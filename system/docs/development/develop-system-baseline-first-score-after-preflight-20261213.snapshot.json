@@ -541,7 +541,7 @@
     "tests/test_receiver_owner_evidence.py": "4c63fbb0cde04e4622a73121708e5e160e59d6194b5d86837c9047b8c4cb5a74",
     "tests/test_recorded_evidence_gap_terminal.py": "078cbf868ca8040aa1910a3f120aa71f239e8505345a3b4a30c5772018450112",
     "tests/test_recovery_edit_windows.py": "fda6f6865cbb88bb179a883ad8a31ce667c89eb25bb378b93bedb91dc294cf8d",
-    "tests/test_recovery_first_score.py": "4ae4781f7f5ddba1b9422428fd50ae1e329ae73daeb7b082d20430dd2305d611",
+    "tests/test_recovery_first_score.py": "2681b7dc366c627e0a40eca91c19e583339076cc187f13a0c04dd12c74b5d07d",
     "tests/test_reference_record_delivery.py": "ccabdbe059c3788e05ce452749f8acc35287023f8162b48d5bd25febc7664069",
     "tests/test_registered_bridge_checks.py": "9788a1192b0495298b015b452c01aa9e96f119b07ae2dc8dec15b95832984fa4",
     "tests/test_registered_check_protocol.py": "87232ee5d6383788b72605c676abc19c343e9cb052e6789ce1128904a85b3799",
