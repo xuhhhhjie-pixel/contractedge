@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-baseline-batch-series-20261213.snapshot.json",
-    "snapshot_id": "develop-system-baseline-batch-series-20261213",
-    "scope": "Ordered BASELINE inter-round predecessor closure",
+    "snapshot": "docs/development/develop-system-score-permission-probe-shell-20261213.snapshot.json",
+    "snapshot_id": "develop-system-score-permission-probe-shell-20261213",
+    "scope": "Use a dedicated shell for the immutable score permission probe",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

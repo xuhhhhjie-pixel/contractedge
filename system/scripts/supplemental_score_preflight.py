@@ -38,6 +38,16 @@ for file in "$@"; do
 done'''
 
 
+def permission_probe_argv(isolation, adapter, workspace, command, **mount_options):
+    # Use the same mounts and resource policy as the candidate. This host-side
+    # permission probe has its own interpreter, separate from the scorer.
+    argv = isolation.build_candidate_docker_argv(adapter, workspace, command, **mount_options)
+    image_at = len(argv) - len(command) - 1
+    if argv[image_at:] != [f'{adapter.image}@{adapter.image_digest}', *command] or command[0] != 'sh':
+        raise ValueError('Unexpected candidate container command for the read-only permission probe')
+    return [*argv[:image_at], '--entrypoint=/bin/sh', argv[image_at], *command[1:]]
+
+
 def registered_source_modes(expected, overrides):
     result = expected.copy()
     for name, mode in overrides.items():
@@ -215,7 +225,7 @@ def stage(plan, scratch, *, reuse=None):
         scratch_check=''.join(f'\ntest -d {shlex.quote(target)} && test -w {shlex.quote(target)}'
                               for _,target in writable)
         cmd=['sh','-c',PROBE+scratch_check,'supplemental-read-only-probe',*[f'/work/{p}' for p in changed]]
-        argv=isolation.build_candidate_docker_argv(rule,b,cmd,uid=os.getuid(),gid=os.getgid(),
+        argv=permission_probe_argv(isolation,rule,b,cmd,uid=os.getuid(),gid=os.getgid(),
             readonly_mounts=mounts,writable_mounts=writable,readonly_source=adapter.source_mount_mode=='readonly')
         result=executor.run_container_bounded(argv,90,scratch,max_stdout_bytes=16384,max_stderr_bytes=8192)
         print(json.dumps({'stage':'container_access','argv':argv,'container_stdout':result.stdout,
