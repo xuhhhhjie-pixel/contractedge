@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-score-permission-probe-on-successor-20261213.snapshot.json",
-    "snapshot_id": "develop-system-score-permission-probe-on-successor-20261213",
-    "scope": "Explicit shell permission probe on append-only scorer series",
+    "snapshot": "docs/development/develop-system-baseline-recovery-review-20261213.snapshot.json",
+    "snapshot_id": "develop-system-baseline-recovery-review-20261213",
+    "scope": "Stopped-round evidence review and synthetic continuity qualification. No execution gate changes.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
