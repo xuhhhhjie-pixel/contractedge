@@ -5,6 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from baseline_score_successor import POLICY as SUCCESSOR_POLICY, verified_score_successor
 from contractedge.dataset.benchmark import file_sha
 from contractedge.execution import frozen_scratch
 from contractedge.execution.live_supervision import require_successful_exit
@@ -137,7 +138,9 @@ def baseline_series(selection, mode):
         return None
     series = selection[BASELINE_SERIES]
     if (mode != ordinary_batch.BASELINE_MODE or not isinstance(series, dict)
-            or set(series) != {'plan_sha256', 'batch', 'predecessors'}
+            or set(series) - {'plan_sha256', 'batch', 'predecessors', 'score_successor'}
+            or not {'plan_sha256', 'batch', 'predecessors'} <= set(series)
+            or ('score_successor' in series and series['score_successor'] != SUCCESSOR_POLICY)
             or not isinstance(series['plan_sha256'], str)
             or not re.fullmatch('[a-f0-9]{64}', series['plan_sha256'])
             or type(series['batch']) is not int or not 1 <= series['batch'] <= 3
@@ -180,13 +183,24 @@ def require_baseline_predecessors(root, index, series, *, qualification):
             prior_selection = prior_root / 'SELECTION.json'
             wanted = {'plan_sha256':series['plan_sha256'], 'batch':ordinal,
                       'predecessors':series['predecessors'][:ordinal - 1]}
-            shared = ('system_commit','dataset','implementation_sha256','limits','mode','delivery_policy')
+            prior_series = baseline_series(ordinary_batch.read(prior_selection), prior_index['mode'])
+            prior_value = dict(prior_series or {})
+            prior_policy = prior_value.pop('score_successor', None)
+            if prior_policy and series.get('score_successor') != prior_policy:
+                raise ValueError('Later round dropped the predecessor version policy')
+            shared = ('dataset','implementation_sha256','limits','mode','delivery_policy')
             if (prior_selection.is_symlink() or file_sha(prior_selection) != prior_index['selection_sha256']
                     or prior_index['schema'] != SCHEMA
                     or any(prior_index.get(k) != index.get(k) for k in shared)
-                    or baseline_series(ordinary_batch.read(prior_selection), prior_index['mode']) != wanted
+                    or prior_value != wanted
                     or len(prior_index['units']) != 25):
                 raise ValueError('Predecessor disagrees with the frozen series contract')
+            previous, current = prior_index['system_commit'], index['system_commit']
+            if previous != current:
+                if series.get('score_successor') != SUCCESSOR_POLICY:
+                    raise ValueError('Predecessor uses a different system commit without a transition policy')
+                from live import SYSTEM
+                verified_score_successor(SYSTEM.parent, previous, current)
             old_cases, old_ids = identities(prior_index)
             if cases & old_cases or ids & old_ids:
                 raise ValueError('Duplicate case or run identity across batches')
