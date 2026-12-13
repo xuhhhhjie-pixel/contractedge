@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-later-baseline-managed-score-hooks-20261214.snapshot.json",
-    "snapshot_id": "develop-system-later-baseline-managed-score-hooks-20261214",
-    "scope": "Candidate scoped scoring ownership and result hooks for later BASELINE qualification.",
+    "snapshot": "docs/development/develop-system-later-baseline-managed-score-hooks-20261214-r2.snapshot.json",
+    "snapshot_id": "develop-system-later-baseline-managed-score-hooks-20261214-r2",
+    "scope": "Add an isolated Pulumi managed engineering entry with exact assets and final closure.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

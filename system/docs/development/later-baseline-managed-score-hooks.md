@@ -8,3 +8,8 @@ The engineering adapters check auxiliary receipts around the same native scorer.
 - The HAProxy redirect and numeric-hash guard distinguishes a proven absence from a failed Docker query and associates the native phase with a persisted owner before launch. The four-stage HAProxy route uses a separate closure contract.
 
 These hooks have no active score lock. Qualification still requires actual permission checks, controlled asset adoption, the selected runtime's real closure and resource evidence, binding, no-transport preparation and describe. The branch carries code and synthetic tests, with all controlled material assembled separately.
+
+The Pulumi engineering entry verifies the private stage manifest and frozen
+inputs before loading the native wrapper. Its interrupt path reconciles owned
+containers and writes a separate closure receipt. The manifest, reference and
+stage are supplied through the controlled evaluation side.
