@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-aws-managed-score-with-pulumi-20261214.snapshot.json",
-    "snapshot_id": "develop-system-aws-managed-score-with-pulumi-20261214",
-    "scope": "Integrate independent AWS managed ownership with the reviewed Pulumi score-time envelope.",
+    "snapshot": "docs/development/develop-system-reviewed-baseline-score-transitions-20261214.snapshot.json",
+    "snapshot_id": "develop-system-reviewed-baseline-score-transitions-20261214",
+    "scope": "Allow an explicit reviewed scoring-only release chain with exact merge endpoints and otherwise unchanged protected-path and scoring checks.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

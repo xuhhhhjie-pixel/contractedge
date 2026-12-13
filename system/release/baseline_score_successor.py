@@ -6,6 +6,8 @@ import re
 import subprocess
 
 POLICY = 'append-only-score-registrations-v1'
+REVIEWED_POLICY = 'reviewed-score-transitions-v1'
+POLICIES = frozenset({POLICY, REVIEWED_POLICY})
 LOCKS = 'system/release/main140_score_locks.json'
 ROSTER = 'system/release/main140_cases.json'
 PERMISSION_PROBE = 'system/scripts/supplemental_score_preflight.py'
@@ -35,6 +37,57 @@ COMPATIBILITY_FILES = frozenset({
 })
 
 
+# The review names the ordinary merge's first parent, commit and resulting tree.
+# The protected path set is exact. Whole tree verification also pins modes, additions and deletions.
+REVIEWED_EDGES = {
+    ('02261d73a236f1af7c334820fb158b9a8b86c7fe',
+     '73ce0ae302b9a9c3c61fc2e64c43460fa21b9a1d'): (
+        '050be2ef15cdf7fd2e476bb0caebb46c36425724',
+        frozenset({
+            'system/docs/development/pulumi-score-time-envelope.md',
+            'system/release/bind_score_assets.py',
+            'system/release/native_release_score.py',
+            'system/release/score_time_envelope.py',
+            'system/scripts/supplemental_score_launch.py',
+            'system/tests/test_score_time_envelope.py',
+        }),
+    ),
+    ('73ce0ae302b9a9c3c61fc2e64c43460fa21b9a1d',
+     '33dca04b2cfc5f0dd0aaec9e52b2d3cf1b621bf5'): (
+        '4b3a6a4b8a779abec1b259555b8c7eb12cf98602',
+        frozenset({
+            'system/docs/development/aws-managed-score-adapter.md',
+            'system/release/assemble_aws_registration.py',
+            'system/release/aws_managed_release.py',
+            'system/release/owned_score_runtime_cleanup.py',
+            'system/tests/test_assemble_aws_registration.py',
+            'system/tests/test_aws_managed_release.py',
+            'system/tests/test_owned_score_runtime_cleanup.py',
+        }),
+    ),
+}
+
+# A reviewed edge may change score or admission code, never the generation contract.
+# Future additions to this surface require review in addition to their exact edge.
+SCORE_REVIEW_SURFACE = frozenset({
+    'system/docs/development/pulumi-score-time-envelope.md',
+    'system/release/bind_score_assets.py',
+    'system/release/native_release_score.py',
+    'system/release/score_time_envelope.py',
+    'system/scripts/supplemental_score_launch.py',
+    'system/tests/test_score_time_envelope.py',
+    'system/docs/development/aws-managed-score-adapter.md',
+    'system/release/assemble_aws_registration.py',
+    'system/release/aws_managed_release.py',
+    'system/release/owned_score_runtime_cleanup.py',
+    'system/tests/test_assemble_aws_registration.py',
+    'system/tests/test_aws_managed_release.py',
+    'system/tests/test_owned_score_runtime_cleanup.py',
+    'system/release/host_admission.py',
+    'system/tests/test_resource_admission_wait.py',
+})
+
+
 def allowed_path(path):
     return (path in RELEASE_METADATA or path in COMPATIBILITY_FILES
             or bool(re.fullmatch(r'system/docs/development/[a-z0-9-]+\.snapshot\.json', path))
@@ -45,32 +98,76 @@ def git(repo, *args):
     return subprocess.check_output(['git', '-C', str(repo), *args], stderr=subprocess.PIPE)
 
 
-@lru_cache(maxsize=16)
-def verified_score_successor(repo, previous, current):
-    if not all(isinstance(oid, str) and re.fullmatch('[0-9a-f]{40}', oid)
-               for oid in (previous, current)):
-        raise ValueError('BASELINE version transition requires explicit Git commit identities')
-    try:
-        git(repo, 'merge-base', '--is-ancestor', previous, current)
-        changed = git(repo, 'diff', '--name-only', '--no-renames', '-z', previous, current)
-        changed_paths = changed.decode().strip('\x00').split('\x00') if changed else []
-        for path in changed_paths:
-            if path == PERMISSION_PROBE:
-                actual = tuple(sha256(git(repo, 'show', f'{oid}:{path}')).hexdigest()
-                               for oid in (previous, current))
-                reviewed = (HELM_SHELL_PROBE_UPDATE,
-                            (HELM_SHELL_PROBE_UPDATE[0], LEGACY_BROKEN_MODE_PROBE_SHA256),
-                            (HELM_SHELL_PROBE_UPDATE[1], LEGACY_BROKEN_MODE_PROBE_SHA256))
-                if actual in reviewed:
-                    continue
-            if not allowed_path(path):
-                raise ValueError(f'BASELINE version transition changes a protected path: {path}')
-        old, new = (json.loads(git(repo, 'show', f'{oid}:{LOCKS}')) for oid in (previous, current))
-        roster = json.loads(git(repo, 'show', f'{current}:{ROSTER}'))['cases']
-    except (OSError, subprocess.CalledProcessError) as exc:
-        raise ValueError('BASELINE version transition lacks its locally verifiable Git history') from exc
+def changed_paths(repo, previous, current):
+    wire = git(repo, 'diff', '--name-only', '--no-renames', '-z', previous, current)
+    return wire.decode().rstrip('\x00').split('\x00') if wire else []
+
+
+def protected_changes(repo, previous, current):
+    protected = set()
+    for path in changed_paths(repo, previous, current):
+        if path == PERMISSION_PROBE:
+            pair = tuple(sha256(git(repo, 'show', f'{oid}:{path}')).hexdigest()
+                         for oid in (previous, current))
+            approved = (HELM_SHELL_PROBE_UPDATE,
+                        (HELM_SHELL_PROBE_UPDATE[0], LEGACY_BROKEN_MODE_PROBE_SHA256),
+                        (HELM_SHELL_PROBE_UPDATE[1], LEGACY_BROKEN_MODE_PROBE_SHA256))
+            if pair in approved:
+                continue
+        if not allowed_path(path):
+            protected.add(path)
+    return protected
+
+
+def require_append_only(repo, previous, current):
+    protected = protected_changes(repo, previous, current)
+    if protected:
+        raise ValueError(f'BASELINE version transition changes a protected path: {min(protected)}')
+
+
+def verify_registrations(repo, previous, current):
+    old, new = (json.loads(git(repo, 'show', f'{oid}:{LOCKS}')) for oid in (previous, current))
+    roster = json.loads(git(repo, 'show', f'{current}:{ROSTER}'))['cases']
     if any(case not in new or new[case] != lock for case, lock in old.items()):
         raise ValueError('BASELINE version transition changes a previously published scoring registration')
     if not set(new).difference(old) <= set(roster):
         raise ValueError('BASELINE version transition registers a case outside the pinned roster')
     return tuple(sorted(set(new).difference(old)))
+
+
+def require_reviewed_chain(repo, previous, current):
+    # Walk the actual maintenance line. A reviewed side branch or equivalent tree cannot authorize a release.
+    if previous == current:
+        return
+    spine = [*git(repo, 'rev-list', '--first-parent', f'{previous}..{current}').decode().split(), previous]
+    if previous != current and git(repo, 'rev-parse', f'{spine[-2]}^1').decode().strip() != previous:
+        raise ValueError('Reviewed score transition requires first-parent release history')
+    for parent, child in zip(reversed(spine[1:]), reversed(spine[:-1])):
+        review = REVIEWED_EDGES.get((parent, child))
+        if review is None:
+            require_append_only(repo, parent, child)
+        else:
+            tree, permitted = review
+            if (git(repo, 'rev-parse', f'{child}^{{tree}}').decode().strip() != tree
+                    or permitted != protected_changes(repo, parent, child)
+                    or not permitted <= SCORE_REVIEW_SURFACE):
+                raise ValueError('The reviewed scoring edge differs from the pinned release review')
+        verify_registrations(repo, parent, child)
+
+
+@lru_cache(maxsize=16)
+def verified_score_successor(repo, previous, current, policy=POLICY):
+    if not isinstance(policy, str) or policy not in POLICIES:
+        raise ValueError('Unknown BASELINE score version transition policy')
+    if not all(isinstance(oid, str) and re.fullmatch('[a-f0-9]{40}', oid)
+               for oid in (previous, current)):
+        raise ValueError('BASELINE version transition requires explicit Git commit identities')
+    try:
+        git(repo, 'merge-base', '--is-ancestor', previous, current)
+        if policy == REVIEWED_POLICY:
+            require_reviewed_chain(repo, previous, current)
+        else:
+            require_append_only(repo, previous, current)
+        return verify_registrations(repo, previous, current)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise ValueError('BASELINE version transition lacks its locally verifiable Git history') from exc
