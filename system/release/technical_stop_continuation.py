@@ -1,0 +1,335 @@
+"""Authorize a new suffix after a closed, scored infrastructure stop.
+
+This protocol v1 accepts only a contemporaneously corroborated local rootless
+Docker oomd outage. It does not retry the failed arm or infer behavior from
+partial cells. The previous round remains stopped.
+"""
+import argparse
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+from baseline_first_batch_continuation import bound, read, verify as verify_first_score
+from contractedge.dataset.benchmark import file_sha
+from contractedge.execution.live_supervision import require_successful_exit
+from contractedge.execution.process_receipt import process_state
+
+KEY = 'technical_stop_continuation'
+POLICY = 'technical-stop-continuation-v1'
+HEX = re.compile(r'[0-9a-f]{64}')
+DROPPED_PROFILE_KEYS = {'round_unit', 'scratch_root'}
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def canonical(path):
+    path = Path(path)
+    require(path.is_absolute() and path.resolve(strict=True) == path, 'Evidence paths must be canonical')
+    return path
+
+
+def pending(unit, old_slot):
+    batch = unit/'batch'
+    paths = [Path(old_slot[k]) for k in ('live_out','score_out')]
+    slot = f"{old_slot['id']}.{old_slot['arm']}"
+    paths += [batch/'live-supervision'/slot, batch/'pending-score-bindings'/slot,
+              unit/'approvals'/f'{slot}.live.json', unit/'logs'/f'{slot}.live.started.json',
+              unit/'logs'/f'{slot}.score.started.json']
+    require(not any(p.exists() or p.is_symlink() for p in paths), f'Originally planned arm was already used: {slot}')
+
+
+def absence(pid):
+    require(type(pid) is int and pid > 1 and not Path(f'/proc/{pid}').exists(),
+            'Original scoring PID is still present or unverified')
+
+
+def verify_incident(events, started, ended):
+    def event_time(event):
+        return datetime.fromtimestamp(int(event['__REALTIME_TIMESTAMP'])/1_000_000, timezone.utc)
+    def docker_event(event):
+        return event.get('USER_UNIT', event.get('_SYSTEMD_USER_UNIT')) == 'docker.service'
+    require(started < ended, 'Invalid scoring time interval')
+    kills = [event for event in events if docker_event(event) and
+             re.fullmatch(r'docker.service: systemd-oomd killed [1-9][0-9]* process\(es\) in this unit\.',
+                          event.get('MESSAGE','')) and started <= event_time(event) <= ended]
+    require(len(kills) == 1, 'Missing unique Docker oomd event during the score')
+    restores = [event for event in events if docker_event(event) and
+                event.get('MESSAGE') == 'Started Docker Application Container Engine (Rootless).' and
+                event_time(event) > ended]
+    require(restores and bool(kills[0].get('_BOOT_ID')) and
+            any(e.get('_BOOT_ID') == kills[0]['_BOOT_ID'] for e in restores),
+            'No later daemon restart from the same boot')
+    return event_time(kills[0]).isoformat()
+
+
+def verified_journal(path):
+    events=read(path)
+    for event in events:
+        cursor=event['__CURSOR']
+        require(isinstance(cursor,str) and 0<len(cursor)<500,'Missing journal cursor')
+        payload=subprocess.check_output(['journalctl','--user','-u','docker.service','--cursor',cursor,
+                                          '--no-pager','-o','json','--lines=+1'],text=True,timeout=15)
+        actual=json.loads(payload.splitlines()[0])
+        require(all(actual.get(key)==v for key,v in event.items()),'Local journal does not corroborate the incident record')
+    return events
+
+def checked_paths(paths):
+    for path in paths:
+        canonical(path)
+        require(path.is_file(), f'Missing regular stop evidence: {path.name}')
+    return {str(path):file_sha(path) for path in paths}
+
+
+def validate_accounting(generation, writers, money):
+    calls=money['calls']
+    require(generation['closed'] is True and generation['run_status'] in ('Submitted','BudgetStop')
+            and writers['dispatch_closed'] is True and writers['remaining']==[]
+            and writers['status']=='CONFIRMED'
+            and len(calls)==generation['model_calls']==generation['transport_entries']
+            and len({row['id'] for row in calls})==len(calls)
+            and all(row['status']=='SETTLED' and type(row['charged_micro_cny']) is int
+                    and 0 <= row['charged_micro_cny'] <= row['reserved_micro_cny'] for row in calls),
+            'Generation, writers or settlement is unknown or open')
+    return {'calls':len(calls),'charged_micro_cny':sum(row['charged_micro_cny'] for row in calls)}
+
+def ensure_no_score_workers(live, score, retired):
+    mounted=subprocess.check_output(['docker','ps','-aq','--no-trunc'],text=True,timeout=15).splitlines()
+    require(not set(retired).intersection(mounted),'Original generation container remains present')
+    for container in mounted:
+        mounts=json.loads(subprocess.check_output(['docker','inspect','--format','{{json .Mounts}}',container],
+                                                    text=True,timeout=15))
+        for item in mounts:
+            require(not any(Path(item.get('Source','/')).is_relative_to(base) for base in (live,score)),
+                    'A Docker container is still attached to the stopped arm')
+    commands=subprocess.check_output(['ps','-u',str(os.getuid()),'-o','args='],text=True,timeout=10)
+    for line in commands.splitlines():
+        if any(mark in line for mark in ('supplemental_score_launch.py','score_case.py','native_file_envelope.py')):
+            require(str(score) not in line and str(live) not in line,'A scorer still refers to the stopped arm')
+
+
+def verify_stop(root, old, cfg):
+    """Read original protected outputs, never start a scorer."""
+    from round_guard import check_completed, check_prior_unit, slot_identities, unit_batch
+    from score_admin import git, inventory, require_identity, source_tree_sha
+    from supplemental_score_launch import authorization_path, validated_approval
+
+    ordinal = cfg['original_unit']
+    slot = cfg['stopped_slot']
+    require(type(ordinal) is int and 1 <= ordinal <= len(old['units']), 'Invalid stopped unit')
+    for prev in old['units'][:ordinal-1]:
+        check_prior_unit(unit_batch(root,prev['number']),prev,cfg['original_round_sha256'],
+                         qualification=False,completed_only=True)
+    before = old['units'][ordinal-1]
+    batch = unit_batch(root,ordinal)
+    unit, logs = batch.parent, batch.parent/'logs'
+    freeze = batch/'freeze.json'
+    plan = bound(freeze,before['freeze_sha256'])
+    require(slot_identities(plan)==before['slots'] and slot in plan['order'], 'Original unit slot identity changed')
+    earlier = plan['order'].index(slot)
+    if earlier:
+        check_completed(batch,before,round_digest=cfg['original_round_sha256'],prefix=earlier)
+    terminal_path = logs/'BATCH_TERMINAL.json'
+    terminal = read(terminal_path)
+    claim_path = unit/'ROUND_UNIT_CLAIM.json'
+    claim = read(claim_path)
+    unit_lock = unit/'EXECUTION_LOCK.json'
+    lock = bound(unit_lock,claim['lock_sha256'])
+    require(terminal['state']=='STOPPED' and terminal['slots'][slot]['status']=='EXCEPTION_STOP'
+            and claim['round_sha256']==cfg['original_round_sha256'] and claim['freeze_sha256']==before['freeze_sha256']
+            and lock['round_sha256']==cfg['original_round_sha256']
+            and lock['order']==plan['order'] and process_state(claim['owner'])=='GONE',
+            'Original stop, execution lock or supervisor closure is invalid')
+    item = plan['slots'][slot]['slot']
+    live, score = (canonical(item[k]) for k in ('live_out','score_out'))
+    require(live.parent==batch==score.parent, 'Original score or Live escaped its unit')
+    require_successful_exit(live,batch/'live-supervision'/slot,slot=slot,freeze=before['freeze_sha256'])
+    generation, writers, money, delivery = (
+        read(live/f'{name}.json') for name in ('generation_closed','writer_closure','money','delivery'))
+    patch = live/'candidate.patch'
+    accounting = validate_accounting(generation,writers,money)
+    require(not (live/'provider_stop.json').exists(),'Failed or uncertain provider transport')
+    require(delivery['status'] in ('SEALED','EMPTY_PATCH') and read(live/'result.json')['delivery']==delivery
+            and delivery['sealed_at_monotonic']>=writers['confirmed_at_monotonic']
+            and file_sha(patch)==delivery['patch_sha256'] and patch.stat().st_size==delivery['patch_bytes']
+            and delivery['candidate_tree']==delivery['replay_tree'], 'Sealed candidate or patch changed')
+    candidate,replay = (canonical(read(live/name/'workspace.json')['source_root']) for name in ('candidate','clean-broken'))
+    require(candidate!=replay and all(p.is_relative_to(live) for p in (candidate,replay)), 'Invalid workspace scope')
+    require(source_tree_sha(candidate)==source_tree_sha(replay)==delivery['final_source_sha256']
+            and git(replay,'write-tree')==delivery['candidate_tree'], 'Sealed source or replay changed')
+    require_identity(inventory(candidate),inventory(replay),'stopped arm vs clean replay')
+    score_plan_path = batch/'pending-score-bindings'/slot/'FREEZE.json'
+    score_approval = authorization_path(score_plan_path)
+    score_plan, approval = validated_approval(score_plan_path,score_approval)
+    scorer = read(score/'SCORER_STARTED.json')
+    invocation = read(score/'INVOCATION.json')
+    result = read(score/'RESULT.json')
+    raw_path = score/'independent-score/score.json'
+    raw = bound(raw_path,result['score_sha256'])
+    require(score_plan['slot']==slot and score_plan['case_id']==item['id']
+            and score_plan['run_id']==score.name and score_plan['output']==str(score)
+            and score_plan['reference_live_run']==live.name and score_plan['candidate_tree']==delivery['candidate_tree']
+            and score_plan['live_freeze_sha256']==before['freeze_sha256']
+            and read(score/'CLAIM.json')==approval and invocation['max_calls']==1
+            and score_plan['patch_sha256']==invocation['patch_sha256']==result['patch_sha256']==raw['patch_sha256']==delivery['patch_sha256']
+            and scorer['scorer_invocations']==result['scorer_invocations']==1
+            and raw['case_id']==item['id'] and raw['adapter_sha256']==score_plan['adapter_sha256']
+            and (result['status'],result['reason'],result['exit_code'])==('EXECUTION_FAIL','CANDIDATE_PROCESS_FAILED',1)
+            and raw['status']=='EXECUTION_FAIL' and raw['reason_code']=='CANDIDATE_PROCESS_FAILED'
+            and not raw['cells'], 'Score is unknown, uncalled, complete, or not an eligible infrastructure stop')
+    process = logs/f'{slot}.score.process.json'
+    score_exit = logs/f'{slot}.score.exit.json'
+    start,end = read(process),read(score_exit)
+    absence(scorer['pid'])
+    absence(start['pid'])
+    ensure_no_score_workers(live,score,writers['removed'])
+    require(end['exit_code']==1,'Missing original scorer exit')
+    error = canonical(cfg['docker_error_path'])
+    require(error.is_relative_to(raw_path.parent) and error.suffix=='.stderr'
+            and 'Cannot connect to the Docker daemon' in error.read_text(errors='replace'),
+            'Missing same-scorer Docker transport error')
+    journal = canonical(cfg['journal_path'])
+    event = verify_incident(verified_journal(journal), datetime.fromisoformat(start['utc']),datetime.fromisoformat(end['utc']))
+    evidence = checked_paths([freeze,unit_lock,terminal_path,claim_path,patch,live/'generation_closed.json',
+        live/'writer_closure.json',live/'money.json',live/'delivery.json',score_plan_path,score_approval,
+        score/'CLAIM.json',score/'SCORER_STARTED.json',score/'INVOCATION.json',score/'RESULT.json',raw_path,
+        process,score_exit,error,journal])
+    return {'slot':slot,'unit':ordinal,'state':'CLOSED_INFRASTRUCTURE_STOP','behavior':'UNKNOWN',
+            'score_status':result['status'],'score_reason':result['reason'],'score_invocations':1,
+            **accounting,
+            'patch_sha256':delivery['patch_sha256'],'candidate_tree':delivery['candidate_tree'],
+            'docker_killed_at':event,'evidence':evidence}
+
+
+def suffix(original, index, cfg):
+    start = cfg['original_unit']
+    selected = []
+    seen = False
+    for previous, old_unit in zip(original['units'],index['units'],strict=True):
+        number = previous['planning_unit']
+        slots = [{key: row[key] for key in ('case','arm')} for row in old_unit['slots']]
+        require(number==old_unit['number'] and slots==previous['arm_order']
+                and [row['case'] for row in slots]==previous['case_order'],'Original selection drift')
+        if number < start:
+            continue
+        if number == start:
+            names = [row['slot'] for row in old_unit['slots']]
+            require(cfg['stopped_slot'] in names,'Stop not in its claimed unit')
+            slots = slots[names.index(cfg['stopped_slot'])+1:]
+            seen = True
+        if slots:
+            selected.append({'planning_unit':len(selected)+1,'original_unit':number,
+                             'planning_seed_only':previous['planning_seed_only'],
+                             'case_order':[row['case'] for row in slots],'arm_order':slots})
+    require(seen and selected,'No never-started suffix')
+    return selected
+
+
+def old_context(cfg):
+    require(set(cfg)=={'policy','original_root','original_round_sha256','original_unit','stopped_slot',
+                       'docker_error_path','journal_path','stop_sha256','stop_path'} and cfg['policy']==POLICY,
+            'Invalid technical continuation configuration')
+    root = canonical(cfg['original_root'])
+    index = bound(root/'ROUND.json',cfg['original_round_sha256'])
+    selection = bound(root/'SELECTION.json',index['selection_sha256'])
+    require(index.get('mode')=='baseline','Continuation v1 requires a serial BASELINE round')
+    return root,index,selection
+
+
+def verify(index, selection, root, *, predecessor):
+    cfg = selection.get(KEY)
+    if cfg is None: return
+    original, prior, picked = old_context(cfg)
+    stop = bound(canonical(cfg['stop_path']),cfg['stop_sha256'])
+    require(original!=root,'Continuation cannot use itself as predecessor')
+    require(stop['state']=='CLOSED_INFRASTRUCTURE_STOP' and stop['slot']==cfg['stopped_slot']
+            and stop['unit']==cfg['original_unit'] and stop['behavior']=='UNKNOWN'
+            and stop['score_invocations']==1 and stop['evidence'],'Invalid closed infrastructure receipt')
+    require(all(HEX.fullmatch(v) and file_sha(canonical(k))==v for k,v in stop['evidence'].items()),
+            'Infrastructure stop evidence changed')
+    expected = suffix(picked,prior,cfg)
+    require(selection=={'mode':'baseline',KEY:cfg,'units':expected}
+            and index['mode']=='baseline'
+            and all(index[k]==prior[k] for k in ('dataset','implementation_sha256'))
+            and len(index['units'])==len(expected),'Continuation configuration changed')
+    if predecessor:
+        # A later stop in a continuation inherits the real chain, not a
+        # synthesized predecessor. Canonical roots and bound hashes prevent
+        # swapping the historical prefix.
+        verify(prior,picked,original,predecessor=True)
+        verify_first_score(prior,picked)
+        from round_guard import baseline_series, require_baseline_predecessors
+        require_baseline_predecessors(original,prior,baseline_series(picked,prior['mode']),qualification=False)
+        require(verify_stop(original,prior,cfg)==stop,'Source evidence no longer closes as declared')
+    old_ids = {x[field] for unit in prior['units'] for x in unit['slots'] for field in ('live_id','score_id')}
+    for want,unit in zip(expected,index['units'],strict=True):
+        old_root = original/f"unit-{want['original_unit']:02d}"
+        old = bound(old_root/'batch/freeze.json',prior['units'][want['original_unit']-1]['freeze_sha256'])
+        new = bound(root/f"unit-{unit['number']:02d}"/'batch/freeze.json',unit['freeze_sha256'])
+        if want['original_unit']!=cfg['original_unit']:
+            require(not (old_root/'ROUND_UNIT_CLAIM.json').exists() and not (old_root/'ROUND_UNIT_CLAIM.json').is_symlink(),
+                    'Original successor unit already claimed')
+        require([row['case'] for row in unit['slots']]==want['case_order']
+                and new['seed']==old['seed']==want['planning_seed_only'],'Order or seed changed')
+        for row in unit['slots']:
+            require(not old_ids.intersection({row['live_id'],row['score_id']}),'Reused one-shot identity')
+            old_ids.update((row['live_id'],row['score_id']))
+            a,b = (x['slots'][row['slot']] for x in (old,new))
+            pending(old_root,a['slot'])
+            require(all(a['slot'][key]==b['slot'][key] for key in ('case_binding','shared_public','score_assets','phases'))
+                    and file_sha(Path(a['body']))==file_sha(Path(b['body'])),
+                    'Public/scoring identity, request bytes or stage resources changed')
+            pa,pb = (read(Path(x['slot']['profile'])) for x in (a,b))
+            require({k:v for k,v in pa.items() if k not in DROPPED_PROFILE_KEYS}==
+                    {k:v for k,v in pb.items() if k not in DROPPED_PROFILE_KEYS},'Method profile changed')
+    n = sum(len(unit['slots']) for unit in index['units'])
+    require(index['limits']=={'calls_per_arm':24,'reservation_micro_cny':300000,'arm_micro_cny':7200000,
+                              'total_calls':24*n,'total_micro_cny':7200000*n,'scores':n},
+            'Suffix limits changed')
+
+
+def claim_continuation(cfg, root, digest, unit, write_exact):
+    """A second round cannot consume the same stopped predecessor."""
+    registry = canonical(cfg['original_root']).parent.parent/'technical-stop-continuation-claims'
+    registry.mkdir(mode=0o700,exist_ok=True)
+    require(not registry.is_symlink() and registry.stat().st_uid==os.getuid()
+            and registry.stat().st_mode & 0o077==0, 'Unsafe continuation claim registry')
+    path = registry/f"{cfg['original_round_sha256']}.json"
+    expected = {'root':str(root), 'round_sha256':digest, 'stop_sha256':cfg['stop_sha256']}
+    if unit==1:
+        # Keep this claim on interruption. Only the original child's later
+        # units, with their ordinary real predecessors, can use it.
+        write_exact(path,expected)
+    else:
+        require(read(path)==expected,'Another round owns the technical continuation')
+
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for flag in ('original-root','journal-path','docker-error-path','out'):
+        parser.add_argument('--'+flag,type=Path,required=True)
+    for flag in ('original-round-sha256','stopped-slot'):
+        parser.add_argument('--'+flag,required=True)
+    parser.add_argument('--original-unit',type=int,required=True)
+    args = parser.parse_args()
+    from run_pair import write_exact
+    cfg={'policy':POLICY,**{k:str(canonical(v)) if isinstance(v,Path) else v
+                          for k,v in vars(args).items() if k!='out'}}
+    stop_path=args.out.with_suffix('.stop.json').absolute()
+    cfg.update(stop_path=str(stop_path),stop_sha256='')
+    root,index,selection = old_context(cfg)
+    stop = verify_stop(root,index,cfg)
+    write_exact(stop_path,stop)
+    cfg['stop_sha256']=file_sha(stop_path)
+    write_exact(args.out,{'mode':'baseline',KEY:cfg,'units':suffix(selection,index,cfg)})
+
+
+if __name__=='__main__':
+    main()

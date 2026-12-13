@@ -87,7 +87,7 @@ def ordered_round(root, batches, selection_sha256, commit, *, delivery_policy=No
                 'scores': len(phases)}}
 
 
-def check_completed(batch, unit, qualification=False, *, round_digest=None):
+def check_completed(batch, unit, qualification=False, *, round_digest=None, prefix=None):
     freeze = batch/'freeze.json'
     if file_sha(freeze) != unit['freeze_sha256']:
         raise ValueError('Predecessor unit freeze changed')
@@ -102,7 +102,7 @@ def check_completed(batch, unit, qualification=False, *, round_digest=None):
     sys.path.insert(0,str(SYSTEM/'scripts'))
     from supplemental_score_launch import PAIR_EXITS, authorization_path, validated_approval
 
-    for item in unit['slots']:
+    for item in unit['slots'][:prefix]:
         slot = item['slot']
         row = plan['slots'][slot]['slot']
         live = Path(row['live_out'])
@@ -260,6 +260,8 @@ def verify(plan, batch, digest, round_digest, *, predecessor=True, slot=None, re
     selection = ordinary_batch.read(root/'SELECTION.json')
     from baseline_first_batch_continuation import verify as verify_recovery_tail
     verify_recovery_tail(index, selection)
+    from technical_stop_continuation import verify as verify_technical_stop
+    verify_technical_stop(index, selection, root, predecessor=predecessor)
     calls = post_edit_public_pair.selection_call_limit(selection)
     if calls != post_edit_public_pair.DEFAULT_CALLS:
         slots = sum(len(entry['slots']) for entry in index['units'])
