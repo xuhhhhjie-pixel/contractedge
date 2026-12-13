@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-reviewed-baseline-score-transitions-20261214-r2.snapshot.json",
-    "snapshot_id": "develop-system-reviewed-baseline-score-transitions-20261214-r2",
-    "scope": "Harden the reviewed transition bootstrap and protect the active verifier and round guard on later edges.",
+    "snapshot": "docs/development/develop-system-scored-build-stop-20261214.snapshot.json",
+    "snapshot_id": "develop-system-scored-build-stop-20261214",
+    "scope": "Verify an immutable scored build failure before an ordered BASELINE suffix.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

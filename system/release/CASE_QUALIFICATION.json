@@ -529,6 +529,17 @@
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
+      },
+      "baseline_score_registration_qualification": {
+        "scope": "BASELINE",
+        "synthetic_public_delivery": "PASSED",
+        "rootless_permissions": "PASSED",
+        "evaluation_adapter": "native-release-score-route-v1",
+        "official_score_calls": 0,
+        "engineering_reference_count": 1,
+        "engineering_reference_result": "PASS",
+        "engineering_score_receipt_sha256": "0e0d6dd4065d0e20bf7c5f40c55062031c84d7ce7da453470a70259f1690c660",
+        "engineering_closure_sha256": "f6858c4019533c2af5ef73752b8b3f3f525a4072709f488452f7827ba45dda73"
       }
     },
     "R3-SKAFFOLD-9732": {
@@ -701,6 +712,17 @@
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
+      },
+      "baseline_score_registration_qualification": {
+        "scope": "BASELINE",
+        "synthetic_public_delivery": "PASSED",
+        "rootless_permissions": "PASSED",
+        "evaluation_adapter": "native-release-score-route-v1",
+        "official_score_calls": 0,
+        "engineering_reference_count": 1,
+        "engineering_reference_result": "PASS",
+        "engineering_score_receipt_sha256": "7a8c0af2b02794c92aca688e0c83bebcf082d84c104cf144f41cffe4d35d0bba",
+        "engineering_closure_sha256": "4b86e1b2536aceba1637d476e74ab3ba376418693c54d09771b68ef025310c7a"
       }
     },
     "R4-CAPA-5111": {
