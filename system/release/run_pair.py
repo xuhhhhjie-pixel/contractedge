@@ -4,6 +4,7 @@ Preparing or checking a batch does not authorize it. The operator supplies the
 actual approval source in a separate UTF-8 file bound into the execution lock.
 """
 import argparse
+import rolling_retention
 from contextlib import nullcontext
 from hashlib import sha256
 import json
@@ -241,6 +242,14 @@ def run(lock_path, lock_digest, provider):
             if index is not None:
                 round_guard.verify(round_plan, batch, freeze, round_digest, resources=False)
             state[slot] = score_sealed_slot(batch, log, freeze, slot, bound_source)
+            if index is not None and index.get(rolling_retention.FIELD) == rolling_retention.POLICY:
+                case = plan['slots'][slot]['slot']
+                rolling_retention.compact(Path(case['live_out']), Path(case['score_out']),
+                    require_closed=lambda: ordinary_batch.require_predecessor(
+                        case, digest(Path(plan['resources'])), bind_run=True, fusion=True))
+                _, topology = ordinary_batch.measure(ordinary_batch.system_locations(batch/'not-claimed'))
+                if topology != ordinary_batch.read(Path(plan['resources']))['topology']:
+                    raise ValueError('Resource topology changed after replay retirement')
         except Exception as exc:
             state[slot] = {'status': 'EXCEPTION_STOP', 'detail': str(exc)}
             write(log / 'BATCH_TERMINAL.json', {'state': 'STOPPED', 'slots': state})

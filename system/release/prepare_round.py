@@ -10,6 +10,7 @@ from contractedge.dataset.benchmark import file_sha
 from contractedge.execution import frozen_scratch
 from contractedge.graph_repair.harness import ordinary_batch, post_edit_public_pair
 from live import HERE, SYSTEM, private, verified_plan, write
+import rolling_retention
 from round_guard import INDEX, ordered_round, unit_batch
 
 LIVE = HERE/'live.py'
@@ -34,6 +35,10 @@ def assemble(selection, root, assets, admin):
     data = json.loads(selection.read_bytes())
     delivery_policy = data.get('delivery_policy')
     mode = data.get('mode', 'pairs')
+    retention = data.get(rolling_retention.FIELD)
+    if retention not in (None, rolling_retention.POLICY) or (
+            retention is not None and mode != ordinary_batch.BASELINE_MODE):
+        raise ValueError('Rolling retention is an explicit BASELINE-only policy')
     if mode not in ('pairs', ordinary_batch.BASELINE_MODE, post_edit_public_pair.MODE):
         raise ValueError('Unknown ordered comparison mode')
     locator = data.get(post_edit_public_pair.LOCATOR_FIELD)
@@ -75,6 +80,8 @@ def assemble(selection, root, assets, admin):
             command.extend(['--mode', mode])
         if mode == post_edit_public_pair.MODE:
             command.extend(['--mode', mode, '--preregistration', str(root/'SELECTION.json')])
+        if retention:
+            command.extend(['--rolling-retention',retention])
         if product is not None:
             command.extend(['--public-product-check', product])
         if locator is not None:
@@ -93,7 +100,7 @@ def assemble(selection, root, assets, admin):
         entries.append((batch,file_sha(batch/'freeze.json'),order))
 
     commit = subprocess.check_output(['git','-C',str(SYSTEM),'rev-parse','HEAD'],text=True).strip()
-    round_manifest = ordered_round(root,entries,file_sha(root/'SELECTION.json'),commit,delivery_policy=delivery_policy,mode=mode)
+    round_manifest = ordered_round(root,entries,file_sha(root/'SELECTION.json'),commit,delivery_policy=delivery_policy,mode=mode,retention=retention)
     write(root/INDEX,round_manifest)
     round_sha = file_sha(root/INDEX)
     index=[]
