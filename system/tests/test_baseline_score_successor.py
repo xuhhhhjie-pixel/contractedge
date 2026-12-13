@@ -79,3 +79,20 @@ def test_known_score_probe_change_is_a_digest_pair(two_releases, monkeypatch):
                          for oid in (prior, patched))
     monkeypatch.setattr(succession, 'HELM_SHELL_PROBE_UPDATE', fingerprints)
     assert verified_score_successor(repo,prior,patched) == ('LATER',)
+
+
+def test_legacy_broken_mode_probe_requires_a_reviewed_endpoint_pair(two_releases, monkeypatch):
+    repo, prior, _, _ = two_releases
+    helm = advance(repo, {succession.PERMISSION_PROBE: ['earlier accepted Helm probe fixture']})
+    legacy = advance(repo, {succession.PERMISSION_PROBE: ['reviewed legacy mode fixture']})
+    future = advance(repo, {succession.PERMISSION_PROBE: ['future unreviewed fixture']})
+
+    def script_hash(oid):
+        return sha256(succession.git(repo, 'show', f'{oid}:{succession.PERMISSION_PROBE}')).hexdigest()
+
+    monkeypatch.setattr(succession, 'HELM_SHELL_PROBE_UPDATE', (script_hash(prior), script_hash(helm)))
+    monkeypatch.setattr(succession, 'LEGACY_BROKEN_MODE_PROBE_SHA256', script_hash(legacy))
+    assert verified_score_successor(repo, prior, legacy) == ('LATER',)
+    assert verified_score_successor(repo, helm, legacy) == ()
+    with pytest.raises(ValueError, match='protected path'):
+        verified_score_successor(repo, legacy, future)

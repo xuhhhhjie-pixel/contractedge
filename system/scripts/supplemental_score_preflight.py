@@ -8,6 +8,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 
 from supplemental_baseline import archive_inventory, inventory, require_identity
@@ -45,7 +46,11 @@ def permission_probe_argv(isolation, adapter, workspace, command, **mount_option
     image_at = len(argv) - len(command) - 1
     if argv[image_at:] != [f'{adapter.image}@{adapter.image_digest}', *command] or command[0] != 'sh':
         raise ValueError('Unexpected candidate container command for the read-only permission probe')
-    return [*argv[:image_at], '--entrypoint=/bin/sh', argv[image_at], *command[1:]]
+    image_name, separator, supplied_digest = adapter.image.partition('@')
+    if not image_name or (separator and supplied_digest != adapter.image_digest):
+        raise ValueError('Conflicting permission probe image digests')
+    image = f'{image_name}@{adapter.image_digest}'
+    return [*argv[:image_at], '--entrypoint=/bin/sh', image, *command[1:]]
 
 
 def registered_source_modes(expected, overrides):
@@ -56,6 +61,39 @@ def registered_source_modes(expected, overrides):
             raise ValueError(f'Unregistered source mode or file: {name}')
         result[name] = {**entry, 'mode': int(mode, 8) if isinstance(mode, str) else mode}
     return result
+
+
+def verify_registered_broken_source(source, expected, registered_sha256, executor, scratch, archive):
+    """Prove older umask-002 locks without staging writable source directories."""
+    require_identity(expected, inventory(source), 'A: signed and normalized Broken')
+    canonical_sha = executor.source_tree_sha256(source)
+    if canonical_sha == registered_sha256:
+        return canonical_sha, 'canonical-022'
+
+    # Some registrations were generated under the host's inherited 002 umask.
+    # Compare the one known legacy form in a separate, non-mounted copy. Files,
+    # links and contents come only from the already verified archive inventory.
+    # The historical extractor explicitly chmods directory headers to 0755.
+    # Only directories synthesized for members without directory headers
+    # inherit the legacy umask.
+    with tarfile.open(archive, 'r:*') as tar:
+        members = [(PurePosixPath(item.name), item.isdir()) for item in tar]
+    roots = {name.parts[0] for name, _ in members if name.parts}
+    unwrap = len(roots) == 1 and any(len(name.parts) > 1 or (name.parts and is_dir)
+                                     for name, is_dir in members)
+    explicit = {'/'.join(name.parts[1:] if unwrap else name.parts)
+                for name, is_dir in members if is_dir}
+    directories = [name for name, entry in expected.items()
+                   if entry['type'] == 'directory' and entry['mode'] == 0o755 and name not in explicit]
+    if directories:
+        with tempfile.TemporaryDirectory(prefix='registered-broken-mode-', dir=scratch) as temp:
+            legacy = Path(temp) / 'source'
+            shutil.copytree(source, legacy, symlinks=True)
+            for name in directories:
+                (legacy / name).chmod(0o775)
+            if executor.source_tree_sha256(legacy) == registered_sha256:
+                return canonical_sha, 'legacy-002-directory-projection'
+    raise ValueError(f'A: prepared Broken physical SHA mismatch {canonical_sha}')
 
 
 def verify_candidate_sources(staged, sealed, expected):
@@ -161,10 +199,8 @@ def stage(plan, scratch, *, reuse=None):
         for name in overrides:
             (a/name).chmod(normalized[name]['mode'])
     original=inventory(a)
-    require_identity(normalized,original,'A: signed and normalized Broken')
-    original_permissions=executor.source_tree_sha256(a)
-    if original_permissions!=plan['broken_source_sha256_with_permissions']:
-        raise ValueError(f'A: prepared Broken physical SHA mismatch {original_permissions}')
+    original_permissions, registration_mode = verify_registered_broken_source(
+        a, normalized, plan['broken_source_sha256_with_permissions'], executor, scratch, broken)
     # Only Git objects are read from the historical checkout. Its worktree is
     # never used to verify or materialize pristine Broken.
     git_objects=Path(plan['baseline_git_objects'])
@@ -173,6 +209,8 @@ def stage(plan, scratch, *, reuse=None):
         raise ValueError(f'A: baseline Git tree mismatch {a_tree}')
     print(json.dumps({'stage':'A','archive_sha256':digest(broken),'git_tree':a_tree,
         'source_sha256_with_permissions':original_permissions,'entries':len(original),
+        'registered_source_sha256_with_permissions':plan['broken_source_sha256_with_permissions'],
+        'registration_mode':registration_mode,
         'normalization':'release helper: directory 0755, regular 0644 or executable 0755, preserve links'},
         ensure_ascii=False),flush=True)
 
@@ -243,6 +281,8 @@ def stage(plan, scratch, *, reuse=None):
     removed_mountpoints=remove_probe_mountpoints(b,observed,dependency_targets)
     write_once(scratch/'IDENTITY.json',{'status':'VERIFIED','broken_tree':a_tree,'candidate_tree':b_tree,
           'sealed_candidate_tree':c_tree,'broken_source_sha256_with_permissions':original_permissions,
+          'registered_broken_source_sha256_with_permissions':plan['broken_source_sha256_with_permissions'],
+          'broken_registration_mode':registration_mode,
           'candidate_source_sha256_with_permissions':source_hashes,
           'changed_file_digests':reads,'patch_sha256':digest(patch),'patch_applications':patch_applications,
           'removed_empty_probe_mountpoints':removed_mountpoints,
