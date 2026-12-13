@@ -58,11 +58,75 @@ def closed_original(batch, slot, original, seal_state):
     return live, supervision, stages
 
 
+RESOURCE_STOP = 'SEALED_RESOURCE_ADMISSION_REFUSED_ZERO_SCORE'
+PRESSURE_REASON = 'Host or Docker ancestor is under memory pressure'
+
+
+def require_resource_stop(terminal, slot, score):
+    if (terminal.get('state')!='STOPPED' or
+            terminal.get('slots',{}).get(slot)!={'status':'EXCEPTION_STOP','detail':PRESSURE_REASON}
+            or score.exists() or score.is_symlink()):
+        raise ValueError('The pre-score resource stop or zero score state cannot be established')
+
+
+def resource_proof(original_round, unit_number, round_sha, terminal_sha, slot):
+    from review_preflight_score_recovery import verify_live, verify_plan_and_stage
+    from technical_stop_continuation import canonical, ensure_no_score_workers
+
+    root=canonical(original_round)
+    index=launch.read(root/'ROUND.json')
+    if type(unit_number) is not int or not 1<=unit_number<=len(index['units']):
+        raise ValueError('Invalid original resource-stop unit')
+    unit=root/f'unit-{unit_number:02d}'
+    lock=unit/'EXECUTION_LOCK.json'
+    term=unit/'logs/BATCH_TERMINAL.json'
+    unit_sha=index['units'][unit_number-1]['freeze_sha256']
+    _,frozen,batch,_,evidence=verify_plan_and_stage(
+        root,round_sha,unit_number,slot,unit_sha,launch.digest(lock))
+    if launch.digest(term)!=terminal_sha:
+        raise ValueError('Original resource stop receipt changed')
+    old=frozen['slots'][slot]['slot']
+    live,score=(Path(old[k]) for k in ('live_out','score_out'))
+    require_resource_stop(launch.read(term),slot,score)
+    gate.no_original_score(batch,slot,score,{})
+    existing=gate.claim_path(root.parent/'recovery-first-score-claims',{'original_score_id':score.name})
+    ensure_no_score_workers(live,score,launch.read(live/'writer_closure.json')['removed'])
+    delivery=launch.read(live/'delivery.json')
+    binding=launch.read(Path(old['score_binding']))
+    ordinary_batch.verify_scoring_assets([old])
+    if (binding['case_id']!=old['id'] or binding['broken']['sha256']!=old['case_binding']['source_sha256']
+            or binding['files']!=old['score_assets']['files'] or binding['images']!=old['score_assets']['images']
+            or binding['adapter_sha256']!=old['score_assets']['adapter_sha256']
+            or binding['baseline_tree']!=delivery['baseline_tree']):
+        raise ValueError('Original scorer, assets or Broken differs')
+    candidate,replay=(canonical(launch.read(live/name/'workspace.json')['source_root'])
+                      for name in ('candidate','clean-broken'))
+    anchor={'patch':{'path':str(live/'candidate.patch')},
+            'patch_sha256':delivery['patch_sha256'],'baseline_tree':binding['baseline_tree'],
+            'candidate_tree':delivery['candidate_tree'],'sealed_candidate_source':str(candidate),
+            'baseline_git_objects':str(replay/'.git/objects'),
+            'source_sha256_with_permissions':delivery['final_source_sha256']}
+    accounting,live_files=verify_live(batch,slot,unit_sha,old,anchor)
+    return {'scope':'OFFLINE_ENGINEERING_QUALIFICATION_ONLY','status':'RECOVERED_UNSCORED',
+            'first_score_authorized':False,'score_state':{'state':'NEVER_STARTED','score_directory':str(score)},
+            'historical_delivery':RESOURCE_STOP,'slot':slot,'round_sha256':round_sha,
+            'original_unit_sha256':unit_sha,'original_unit':unit_number,'original_score_id':score.name,
+            'original_live_id':live.name,'terminal_sha256':terminal_sha,'registry_key':existing.name,
+            'original_patch_bytes':delivery['patch_bytes'],'changed_paths':delivery['paths'],
+            'baseline_tree':anchor['baseline_tree'],'candidate_tree':anchor['candidate_tree'],
+            'patch_sha256':anchor['patch_sha256'],'source_sha256_with_permissions':anchor['source_sha256_with_permissions'],
+            'historical_accounting':accounting,'implementation_sha256':index['implementation_sha256'],
+            'original_evidence':{str(path):launch.digest(path) for path in
+               (*evidence,*live_files,Path(old['score_binding']),live/'candidate/workspace.json',
+                live/'clean-broken/workspace.json')}}
+
+
 def verified_copy(qa, receipt, live, output, row):
     evidence = receipt.parent
-    patch_name = 'candidate.patch' if qa['historical_delivery']=='SEALED_SCORE_BIND_REFUSED' else 'candidate.pending.patch'
+    resource=qa['historical_delivery']==RESOURCE_STOP
+    patch_name = 'candidate.patch' if resource or qa['historical_delivery']=='SEALED_SCORE_BIND_REFUSED' else 'candidate.pending.patch'
     original_patch = live/patch_name
-    qualified_patch = evidence/'candidate.patch'
+    qualified_patch = original_patch if resource else evidence/'candidate.patch'
     if (original_patch.stat().st_size!=qa['original_patch_bytes']
             or launch.digest(original_patch)!=qa['patch_sha256'] or launch.digest(qualified_patch)!=qa['patch_sha256']):
         raise ValueError('Original or recovered patch drifted')
@@ -71,8 +135,9 @@ def verified_copy(qa, receipt, live, output, row):
         if (archived!=launch.read(live/'delivery.json') or archived['candidate_tree']!=qa['candidate_tree']
                 or archived['patch_sha256']!=qa['patch_sha256']):
             raise ValueError('Original sealed delivery differs')
-        common_entry.verify_quarantined_scratch(evidence,
-            {'file':Path(qa['artifacts']['receipt']).name,'sha256':qa['artifacts']['sha256']})
+        if not resource:
+            common_entry.verify_quarantined_scratch(evidence,
+                {'file':Path(qa['artifacts']['receipt']).name,'sha256':qa['artifacts']['sha256']})
     else:
         if ((live/'delivery.json').exists() or archived['status']!='UNCONFIRMED'
                 or launch.read(live/'cleanup.json')['tree']!=qa['candidate_tree']):
@@ -83,9 +148,11 @@ def verified_copy(qa, receipt, live, output, row):
             if (p.is_symlink() or not p.is_file() or stat.S_IMODE(p.stat().st_mode)!=item['mode']
                     or launch.digest(p)!=qa['cache_compiler']['sha256'][rel] or launch.digest(p)!=item['sha256']):
                 raise ValueError('Archived compiler artifact differs')
-    candidate=evidence/'candidate-copy'
-    replay=Path(launch.read(evidence/'clean-broken/workspace.json')['source_root'])
-    if not replay.resolve(strict=True).is_relative_to(evidence):
+    provenance=live if resource else evidence
+    candidate=(Path(launch.read(live/'candidate/workspace.json')['source_root']) if resource
+               else evidence/'candidate-copy')
+    replay=Path(launch.read(provenance/'clean-broken/workspace.json')['source_root'])
+    if not all(p.resolve(strict=True).is_relative_to(provenance) for p in (candidate,replay)):
         raise ValueError('Qualified replay must be local to the original evidence')
     require_identity(inventory(candidate),inventory(replay),'qualified recovery vs replay')
     for original,dest in ((candidate,output/'candidate'),(replay,output/'replay')):
@@ -111,7 +178,7 @@ def verified_copy(qa, receipt, live, output, row):
     return original_patch
 
 
-def prepare(receipt, output):
+def prepare(receipt, output, user_source=None, user_sha=None):
     receipt=receipt.resolve(strict=True)
     qa=launch.read(receipt)
     if (qa['scope']!='OFFLINE_ENGINEERING_QUALIFICATION_ONLY' or qa['status']!='RECOVERED_UNSCORED'
@@ -134,13 +201,29 @@ def prepare(receipt, output):
           'qualification_receipt_sha256':launch.digest(receipt),'original_score_path':str(historical),
           'system_commit':head,'implementation_sha256':source, 'run_id':run_id,
           'case_id':original['id'],'status':gate.FREEZE_STATUS,'single_use':True}
-    gate.registered(plan)
+    resource=qa['historical_delivery']==RESOURCE_STOP
+    if resource:
+        from host_admission import WAIT_POLICY
+        if (user_source is None or user_source.is_symlink() or launch.digest(user_source)!=user_sha
+                or not user_source.read_text().strip()
+                or qa['implementation_sha256']!=source
+                or qa!=resource_proof(original_round.parent,qa['original_unit'],qa['round_sha256'],qa['terminal_sha256'],slot)):
+            raise ValueError('Resource recovery scope, original proof or approval source differs')
+        plan.update(resource_wait_policy=WAIT_POLICY,resource_stop_receipt=str(receipt),
+                    user_approval_sha256=user_sha,user_approval_source=str(output/'APPROVAL_SOURCE.txt'))
+    else:
+        gate.registered(plan)
     if (launch.digest(original_round)!=plan['original_round_sha256'] or launch.digest(unit)!=plan['original_unit_sha256']
             or not any(u['freeze_sha256']==plan['original_unit_sha256'] and
                 any(a['slot']==slot and a['live_id']==plan['reference_live_run'] and a['score_id']==historical.name
                     for a in u['slots']) for u in launch.read(original_round)['units'])):
         raise ValueError('Historical round and unit mapping differ')
-    live,supervision,stages=closed_original(batch,slot,original,qa['historical_delivery'])
+    if resource:
+        live=Path(original['live_out'])
+        supervision=batch/'live-supervision'/slot
+        stages={}
+    else:
+        live,supervision,stages=closed_original(batch,slot,original,qa['historical_delivery'])
     binding_path=Path(original['score_binding'])
     binding=launch.read(binding_path)
     if (binding['case_id']!=original['id'] or binding['baseline_tree']!=qa['baseline_tree']
@@ -162,6 +245,9 @@ def prepare(receipt, output):
         raise FileExistsError('Original arm has a recovery score claim')
     output.mkdir(mode=0o700)
     (output/'scores').mkdir(mode=0o700)
+    if resource:
+        shutil.copyfile(user_source,output/'APPROVAL_SOURCE.txt')
+        (output/'APPROVAL_SOURCE.txt').chmod(0o600)
     scratch=output/'scratch'
     scratch.mkdir(mode=0o700)
     frozen_scratch.bind(scratch)
@@ -187,7 +273,9 @@ def prepare(receipt, output):
         'replay_index_tree':qa['candidate_tree'],'original_score_state':'NEVER_STARTED',
         'delivery':{key:qa[key] for key in ('baseline_tree','candidate_tree','patch_sha256')}})
     files=binding['files'].copy()
-    for path in (receipt, Path(qa['artifacts']['receipt']),unit,original_round,binding_path,original_patch,patch,delivery,
+    extra=((output/'APPROVAL_SOURCE.txt',HERE/'host_admission.py',*map(Path,qa['original_evidence']))
+           if resource else (Path(qa['artifacts']['receipt']),))
+    for path in (receipt,*extra,unit,original_round,binding_path,original_patch,patch,delivery,
                  live/'result.json',live/'money.json',live/'writer_closure.json',live/'generation_closed.json',
                  *(supervision/name for name in ('supervisor-started.json','controller-started.json','controller-exit.json')),
                  *map(Path,stages),gate.SCOPE,Path(__file__),Path(gate.__file__),Path(launch.__file__),
@@ -206,6 +294,10 @@ def prepare(receipt, output):
                 permission_probe=str(HERE/'score_permission_probe.py'),permission_tools=str(HERE/'score_permission_tools.py'),
                 free_space_minimum_by_path={v['path']:floors[v['device']]['bytes'] for v in topology.values()},
                 frozen_topology=topology,recovery_resources=floors)
+    if 'result_contract' in binding:
+        plan['result_contract']=binding['result_contract']
+    if 'score_timeout_seconds' in binding:
+        plan['score_timeout_seconds']=binding['score_timeout_seconds']
     freeze=output/'FREEZE.json'
     launch.verify_resources(plan)
     launch.write_once(freeze,plan)

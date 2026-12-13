@@ -151,8 +151,27 @@ def recovery_permission_check(freeze, freeze_path, destination):
         raise ValueError('Recovery permission probe failed before claim')
 
 
+def wait_for_score_resources(freeze, path, stage):
+    if 'resource_wait_policy' not in freeze:
+        return
+    release=Path(__file__).resolve().parents[1]/'release'
+    sys.path.insert(0,str(release))
+    from host_admission import WAIT_POLICY, check_resources, wait
+    if freeze['resource_wait_policy']!=WAIT_POLICY:
+        raise ValueError('Unrecognized score resource wait policy')
+    topology=freeze['frozen_topology']
+    layout={role:record['path'] for role,record in topology.items()}
+    wait(path.parent/'resource-wait'/stage,freeze['slot'],stage,lambda:check_resources(
+         freeze['resources']['memory_bytes'],freeze['recovery_resources'],topology,layout),
+         identity={'score_freeze_sha256':digest(path),'score_id':freeze['run_id'],
+                   'patch_sha256':freeze['patch_sha256']})
+
 def execute(freeze_path, approval_path, *, qualification=False, recovery=False):
     freeze, claim = accepted_freeze(freeze_path, approval_path, recovery=recovery)
+    if freeze.get('frozen_scratch') is True:
+        from contractedge.execution import frozen_scratch
+        frozen_scratch.bind(freeze['scratch_root'])
+    wait_for_score_resources(freeze, freeze_path,'before-score-claim')
     if recovery:
         import recovery_score_gate as gate
         gate.verify(freeze, freeze_path)
@@ -182,6 +201,7 @@ def execute(freeze_path, approval_path, *, qualification=False, recovery=False):
             recovery_permission_check(freeze, freeze_path, probe)
             if accepted_freeze(freeze_path, approval_path, recovery=True) != (freeze, claim):
                 raise ValueError('Recovery binding changed before claim')
+            wait_for_score_resources(freeze,freeze_path,'after-recovery-permission-probe')
             gate.verify(freeze, freeze_path)
             gate.claim_once(Path(freeze['registry']), freeze, claim)
             output.mkdir(mode=0o700)
@@ -208,6 +228,9 @@ def execute(freeze_path, approval_path, *, qualification=False, recovery=False):
         write_once(output / 'RESULT.json', {'status': 'PREFLIGHT_FAILED', 'scorer_invocations': 0,
                                             'exit_code': 2, 'reason': 'CLAIM_BINDING_CHANGED'})
         return 2
+    wait_for_score_resources(freeze, freeze_path,'before-scorer-start')
+    if freeze.get('resource_wait_policy'):
+        verify_resources(freeze)
     return invoke_scorer(freeze, output)
 
 

@@ -2,7 +2,6 @@
 import argparse
 import json
 import os
-import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -149,6 +148,7 @@ def execute(freeze, lock_sha):
     def containers():
         return set(subprocess.check_output(
             ['docker','ps','-aq','--no-trunc'],text=True,timeout=20).splitlines())
+    launch.wait_for_score_resources(plan,freeze,'before-recovery-supervision')
     before = containers()
     code = launch.execute(freeze,approval,recovery=True)
     score = Path(plan['output'])
@@ -190,7 +190,12 @@ def main():
         return prepare(args)
     if args.action=='register':
         return register(args.freeze.resolve(strict=True))
-    return execute(args.freeze.resolve(strict=True),args.lock_sha256)
+    freeze=args.freeze.resolve(strict=True)
+    if launch.read(freeze).get('resource_wait_policy'):
+        from host_admission import exclusive_heavy_slot
+        with exclusive_heavy_slot():
+            return execute(freeze,args.lock_sha256)
+    return execute(freeze,args.lock_sha256)
 
 
 if __name__=='__main__':

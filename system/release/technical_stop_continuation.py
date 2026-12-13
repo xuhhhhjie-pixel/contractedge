@@ -252,9 +252,48 @@ def suffix(original, index, cfg):
     return selected
 
 
+RESOURCE_POLICY = 'technical-stop-first-score-closure-v1'
+
+
+def verify_recovered_score(cfg, witness):
+    from recovery_score import gate, launch
+    closure_path=canonical(cfg['closure_path'])
+    close=bound(closure_path,cfg['closure_sha256'])
+    root=closure_path.parent
+    freeze=root/'FREEZE.json'
+    approval=launch.authorization_path(freeze)
+    plan,claim=launch.accepted_freeze(freeze,approval,recovery=True)
+    output=canonical(plan['output'])
+    receipt=bound(output/'RESULT.json',close['score_result_sha256'])
+    raw=bound(output/'independent-score'/'score.json',receipt['score_sha256'])
+    owner=read(output/'SCORER_STARTED.json')
+    exclusive=read(gate.claim_path(Path(plan['registry']),plan))
+    lock=bound(root/'EXECUTION_LOCK.json',close['lock_sha256'])
+    require(plan['resource_stop_receipt']==cfg['stop_path']
+            and plan['qualification_receipt_sha256']==cfg['stop_sha256']
+            and plan['slot']==witness['slot']==cfg['stopped_slot']
+            and plan['original_round_sha256']==cfg['original_round_sha256']==close['original_round_sha256']
+            and plan['original_score_id']==witness['original_score_id']
+            and plan['reference_live_run']==witness['original_live_id']
+            and plan['candidate_tree']==witness['candidate_tree']==close['candidate_tree']
+            and plan['patch_sha256']==witness['patch_sha256']==close['patch_sha256']==receipt['patch_sha256']==raw['patch_sha256']
+            and plan['case_id']==raw['case_id'] and plan['run_id']==close['run_id']==lock['run_id']==output.name
+            and read(output/'CLAIM.json')==claim and exclusive=={**claim,'original_score_id':plan['original_score_id'],
+                'original_round_sha256':plan['original_round_sha256'],'run_id':plan['run_id']}
+            and close['freeze_sha256']==lock['freeze_sha256']==claim['freeze_sha256']
+            and close['approval_sha256']==lock['approval_sha256']==claim['approval_sha256']
+            and lock['max_model_calls']==lock['max_model_micro_cny']==0
+            and close['status']=='CLOSED' and close['score_process_gone'] is True and close['new_containers_after_score']==[]
+            and close['scorer_invocations']==receipt['scorer_invocations']==owner['scorer_invocations']==1
+            and close['score_status']==receipt['status']==raw['status']
+            and launch.PAIR_EXITS.get((receipt['status'],receipt['reason']))==receipt['exit_code']==close['exit_code'],
+            'First-score recovery is not a real legal closure')
+    return close
+
 def old_context(cfg):
-    require(set(cfg)=={'policy','original_root','original_round_sha256','original_unit','stopped_slot',
-                       'docker_error_path','journal_path','stop_sha256','stop_path'} and cfg['policy']==POLICY,
+    common={'policy','original_root','original_round_sha256','original_unit','stopped_slot','stop_sha256','stop_path'}
+    variants={POLICY:{'docker_error_path','journal_path'},RESOURCE_POLICY:{'closure_path','closure_sha256'}}
+    require(cfg.get('policy') in variants and set(cfg)==common|variants[cfg['policy']],
             'Invalid technical continuation configuration')
     root = canonical(cfg['original_root'])
     index = bound(root/'ROUND.json',cfg['original_round_sha256'])
@@ -281,25 +320,40 @@ def verify(index, selection, root, *, predecessor):
     original, prior, picked = old_context(cfg)
     stop = bound(canonical(cfg['stop_path']),cfg['stop_sha256'])
     require(original!=root,'Continuation cannot use itself as predecessor')
-    require(stop['state']=='CLOSED_INFRASTRUCTURE_STOP' and stop['slot']==cfg['stopped_slot']
-            and stop['unit']==cfg['original_unit'] and stop['behavior']=='UNKNOWN'
-            and stop['score_invocations']==1 and stop['evidence'],'Invalid closed infrastructure receipt')
-    require(all(HEX.fullmatch(v) and file_sha(canonical(k))==v for k,v in stop['evidence'].items()),
+    recovered=cfg['policy']==RESOURCE_POLICY
+    if recovered:
+        evidence=stop['original_evidence']
+        require(stop['original_unit']==cfg['original_unit'] and stop['slot']==cfg['stopped_slot']
+                and stop['score_state']['state']=='NEVER_STARTED'
+                and selection.get('resource_wait_policy')=='resource-admission-wait-v1',
+                'Invalid resource-stopped suffix selection')
+        verify_recovered_score(cfg,stop)
+    else:
+        evidence=stop['evidence']
+        require(stop['state']=='CLOSED_INFRASTRUCTURE_STOP' and stop['slot']==cfg['stopped_slot']
+                and stop['unit']==cfg['original_unit'] and stop['behavior']=='UNKNOWN'
+                and stop['score_invocations']==1, 'Invalid closed infrastructure receipt')
+    require(evidence and all(HEX.fullmatch(v) and file_sha(canonical(k))==v for k,v in evidence.items()),
             'Infrastructure stop evidence changed')
     expected = suffix(picked,prior,cfg)
-    require(selection=={'mode':'baseline',KEY:cfg,'units':expected}
-            and index['mode']=='baseline'
+    identity={'mode':'baseline',KEY:cfg,'units':expected}
+    if recovered:
+        identity['resource_wait_policy']='resource-admission-wait-v1'
+    require(selection==identity and index['mode']=='baseline'
             and all(index[k]==prior[k] for k in ('dataset','implementation_sha256'))
             and len(index['units'])==len(expected),'Continuation configuration changed')
     if predecessor:
-        # A later stop in a continuation inherits the real chain, not a
-        # synthesized predecessor. Canonical roots and bound hashes prevent
-        # swapping the historical prefix.
         verify(prior,picked,original,predecessor=True)
         verify_first_score(prior,picked)
         from round_guard import baseline_series, require_baseline_predecessors
         require_baseline_predecessors(original,prior,baseline_series(picked,prior['mode']),qualification=False)
-        require(verify_stop(original,prior,cfg)==stop,'Source evidence no longer closes as declared')
+        if recovered:
+            from recovery_score import resource_proof
+            require(resource_proof(original,cfg['original_unit'],cfg['original_round_sha256'],
+                                   stop['terminal_sha256'],cfg['stopped_slot'])==stop,
+                    'Held candidate no longer closes as declared')
+        else:
+            require(verify_stop(original,prior,cfg)==stop,'Source evidence no longer closes as declared')
     old_ids = {x[field] for unit in prior['units'] for x in unit['slots'] for field in ('live_id','score_id')}
     for want,unit in zip(expected,index['units'],strict=True):
         old_root = original/f"unit-{want['original_unit']:02d}"
@@ -346,9 +400,18 @@ def closed_series_predecessor(original, digest, ref, *, qualification):
     parent, _, parent_selection = old_context(cfg)
     # The existing first-score bridge covers the original first arm.
     # Otherwise the technical source must be the exact series predecessor.
+    origin_parent=parent
+    origin_digest=cfg['original_round_sha256']
+    visited={str(child)}
+    while KEY in parent_selection:
+        require(str(origin_parent) not in visited,'Technical predecessor cycle')
+        visited.add(str(origin_parent))
+        prior_cfg=parent_selection[KEY]
+        origin_parent,_,parent_selection=old_context(prior_cfg)
+        origin_digest=prior_cfg['original_round_sha256']
     first = parent_selection.get(FIRST_SCORE_TAIL)
     if first is None:
-        require(parent==original and cfg['original_round_sha256']==digest,
+        require(origin_parent==original and origin_digest==digest,
                 'Technical suffix is unrelated to this series predecessor')
     else:
         require(Path(first['original_root'])==original and first['original_round_sha256']==digest,

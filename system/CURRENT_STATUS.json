@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-technical-stop-continuation-20261213.snapshot.json",
-    "snapshot_id": "develop-system-technical-stop-continuation-20261213",
-    "scope": "Opt-in audited continuation after a corroborated scoring infrastructure stop",
+    "snapshot": "docs/development/develop-system-resource-admission-wait-20261213.snapshot.json",
+    "snapshot_id": "develop-system-resource-admission-wait-20261213",
+    "scope": "Frozen transient resource admission and provenance-bound zero-call first-score recovery",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

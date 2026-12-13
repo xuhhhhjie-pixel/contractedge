@@ -39,7 +39,12 @@ def ordered_round(root, batches, selection_sha256, commit, *, delivery_policy=No
     if delivery_policy not in (None, delivery_isolation.POLICY):
         raise ValueError('Unknown local-delivery policy')
     from live import verified_plan
-    calls = post_edit_public_pair.selection_call_limit(ordinary_batch.read(root/'SELECTION.json'))
+    selection=ordinary_batch.read(root/'SELECTION.json')
+    from host_admission import WAIT_POLICY
+    wait_policy=selection.get('resource_wait_policy')
+    if wait_policy not in (None,WAIT_POLICY):
+        raise ValueError('Unsupported resource admission policy')
+    calls = post_edit_public_pair.selection_call_limit(selection)
 
     for number, (batch, digest, order) in enumerate(batches, 1):
         if batch != unit_batch(root, number):
@@ -76,6 +81,7 @@ def ordered_round(root, batches, selection_sha256, commit, *, delivery_policy=No
     return {'schema': SCHEMA, 'system_commit': commit, 'implementation_sha256': implementation,
             'dataset': dataset, 'selection_sha256': selection_sha256, 'units': units,
             'round_peak': ordinary_batch.peak(serial),
+            **({'resource_wait_policy':wait_policy} if wait_policy else {}),
             **({'mode':mode} if mode != 'pairs' else {}),
             **({'delivery_policy':delivery_policy,
                 'recovery_policy':'same-candidate-copy-no-provider-no-score.v1',
@@ -269,6 +275,8 @@ def verify(plan, batch, digest, round_digest, *, predecessor=True, slot=None, re
                 ['git','-C',str(SYSTEM),'rev-parse','HEAD'],text=True).strip()):
         raise ValueError('Ordered round or unit identity differs')
     selection = ordinary_batch.read(root/'SELECTION.json')
+    if index.get('resource_wait_policy')!=selection.get('resource_wait_policy'):
+        raise ValueError('Frozen resource admission policy differs')
     from baseline_first_batch_continuation import verify as verify_recovery_tail
     verify_recovery_tail(index, selection)
     from technical_stop_continuation import verify as verify_technical_stop

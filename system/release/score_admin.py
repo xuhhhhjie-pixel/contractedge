@@ -148,6 +148,11 @@ def main():
                                      if v['device'] in floors},'single_use':True,
         **({'result_contract':binding['result_contract']} if 'result_contract' in binding else {}),
         **({'score_timeout_seconds':binding['score_timeout_seconds']} if 'score_timeout_seconds' in binding else {})}
+    from host_admission import WAIT_POLICY
+    unit=frozen.get('round_unit')
+    if unit and read(Path(unit['root'])/'ROUND.json').get('resource_wait_policy')==WAIT_POLICY:
+        plan.update(resource_wait_policy=WAIT_POLICY,recovery_resources=floors,frozen_topology=topology)
+        files[str(HERE/'host_admission.py')]=file_sha(HERE/'host_admission.py')
     if args.qualification:
         plan['qualification_only'] = True
     if not delivery['paths']:

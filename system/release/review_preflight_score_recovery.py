@@ -100,7 +100,7 @@ def verify_plan_and_stage(root, round_sha, number, slot, unit_sha, lock_sha):
     source_path = unit_root / 'APPROVAL_SOURCE.txt'
     require(source_path.is_file() and not source_path.is_symlink() and
             launch.digest(source_path) == lock['files'][str(source_path)], 'Historical approval source differs')
-    round_guard.verify_approval(root, index, round_sha, source_path.read_text(encoding='utf-8'))
+    round_guard.verify_approval(root, index, round_sha, source_path.read_text(encoding='utf-8').strip())
     claim_path = unit_root / round_guard.CLAIM
     claim = read_file(claim_path)
     start_path = unit_root / 'logs/BATCH_STARTED.json'
