@@ -110,7 +110,7 @@ def verify_profile(profile, arm, *, qualification=False, marker=None):
         from contractedge.graph_repair.harness import public_feedback
         if public_feedback.FIELD in profile:
             public_feedback.validate(profile)
-            order = set(order) | set(public_feedback.RULES)
+            order = set(order) | set(public_feedback.rules(profile[public_feedback.FIELD]))
     expected = {}
     if policy in PRODUCT_POLICIES:
         if policy == PRODUCT_READ_PAIR or arm == 'TREATMENT':

@@ -935,7 +935,8 @@ def run(args):
             settings['action_observation_template'], profile)
         window = investigation.FIELD in profile
         if window:
-            requirement += investigation.GUIDE
+            requirement += (investigation.EFFICIENT_GUIDE if profile[investigation.FIELD] == investigation.EFFICIENT
+                            else investigation.GUIDE)
             settings['action_observation_template'] += investigation.NOTE_TEMPLATE
         source_reader = None
         if active.m2_retrieval:

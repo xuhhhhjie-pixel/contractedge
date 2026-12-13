@@ -1,4 +1,4 @@
-"""Read-only process evidence for a single public-feedback-v1 Live directory."""
+"""Read-only process evidence for a single public feedback Live directory."""
 import argparse
 from hashlib import sha256
 import json
@@ -6,7 +6,7 @@ from pathlib import Path
 
 from export_arm_results import delivery_view, digest, lines, maybe, read
 from contractedge.graph_repair.harness.common_checks import source_tree_sha
-from contractedge.graph_repair.harness.public_feedback import VERSION
+from contractedge.graph_repair.harness.public_feedback import VERSIONS
 from contractedge.source.snapshot import compute_snapshot
 
 
@@ -56,14 +56,18 @@ def final_check(live, events):
 
 def export(live):
     selection = read(live / 'public-feedback-selection.json')
-    if selection['version'] != VERSION:
+    if selection['version'] not in VERSIONS:
         raise ValueError('Unexpected feedback protocol')
     projections = lines(live / 'public-feedback-projections.jsonl')
     projected = {p['action']: p for p in projections}
     if len(projected) != len(projections):
         raise ValueError('Duplicate feedback projection')
-    edits, events = [], []
+    edits, events, hints, repeats = [], [], [], []
     for row in lines(live / 'tools.jsonl'):
+        if 'decision_hint' in row:
+            hints.append({'action': row['sequence'], 'hint': row['decision_hint']})
+        if 'same_output_as' in row:
+            repeats.append({'action': row['sequence'], 'original': row['same_output_as']})
         edit = row.get('literal')
         if edit and edit['edits_applied'] and edit['before_snapshot'] != edit['candidate_snapshot']:
             edits.append((row['sequence'], edit['candidate_snapshot']))
@@ -96,6 +100,7 @@ def export(live):
                        'recheck': recheck['action'] if recheck else None,
                        'recheck_status': recheck['status'] if recheck else None})
     return {'selection': selection, 'events': events, 'diagnostics': chains,
+            'decision_hints': hints, 'repeated_shell_outputs': repeats,
             'first_changed_edit': edits[0][0] if edits else None,
             'final_public_status': final_check(live, events)}
 

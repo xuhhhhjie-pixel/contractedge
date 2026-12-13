@@ -4,10 +4,13 @@ from hashlib import sha256
 import json
 
 from contractedge.experiments import m1
+from contractedge.graph_repair.harness import rendered_checks
 from contractedge.graph_repair.state import append_jsonl, write_json
 
 FIELD = 'research_public_feedback'
 VERSION = 'public-feedback-v1'
+EXTENDED = 'public-feedback-v2'
+VERSIONS = (VERSION, EXTENDED)
 SCENARIO = 'production-manifest-matrix'
 LIMIT = 1024 * 1024
 
@@ -19,6 +22,8 @@ class Rule:
     operation: str
     modes: tuple
     focus: str
+    scenario: str = SCENARIO
+    seconds: int = 300
 
 
 RULES = {
@@ -38,18 +43,47 @@ RULES = {
 }
 
 
+EXTENDED_RULES = {
+    **RULES,
+    'R3-YTT-550': Rule(
+        '919bddf48d5b31c3f0a7f7d4f048162c1360021518a6034c4af158604a99ef8f',
+        ('merge keys', 'v1beta1', 'duplicate-key'), 'release', ('control', 'trigger'),
+        'the rendered release inventory, explicit CRD storage flags and a plain control', seconds=600),
+    'R3-YTT-1000': Rule(
+        '7b32b37024515447700d13926c5a30120d52d046b5c1db03296b32309f9ca0c5',
+        ('byte-order mark', 'UTF-8'), 'bom', ('control', 'trigger'),
+        'the same ConfigMap identity and data with and without a byte-order mark', seconds=600),
+    'R3-CDK8S-327': Rule(
+        'b6cbe7e4b4315ff1a8ec4401e2429027bfbf42843a898969e715ab3a25f4f125',
+        ('annotation', 'string value'), 'annotation', ('nontrigger', 'trigger'),
+        'annotation string values after YAML decoding',
+        'full-production-cdk8s-package-and-app-synth', 900),
+    'R3-KUBEVELA-7041': Rule(
+        '475d590ae7f7a17131ea410ad77a429b8855ed1f5ded477cb9d0257f4a8f2261',
+        ('nodeSelectorTerms', 'requiredDuringSchedulingIgnoredDuringExecution'), 'affinity',
+        ('declared-terms', 'omitted-terms'), 'the optional affinity parent, declared terms and metadata label',
+        'full-production-defkit-trait-and-cue-patch', 1200),
+}
+
+
+def rules(version):
+    if version == EXTENDED:
+        return EXTENDED_RULES
+    return RULES if version == VERSION else {}
+
+
 def validate(profile):
     if FIELD not in profile:
         return
-    if (profile[FIELD] != VERSION or not profile.get('round_unit') or not profile.get('research_fusion')
+    if (profile[FIELD] not in VERSIONS or not profile.get('round_unit') or not profile.get('research_fusion')
             or profile.get('fusion_pair', {}).get('arm') != 'RESEARCH'
             or profile.get('public_execution_feedback') != 'public-execution-receipt-v1'):
         raise ValueError('Public feedback requires a new ordered RESEARCH profile')
-    rule = RULES.get(profile['case']['id'])
+    rule = rules(profile[FIELD]).get(profile['case']['id'])
     if rule and (profile['case']['task_manifest_sha256'] != rule.manifest
                  or profile['shared_public']['kind'] != 'published-bridge'
-                 or profile['shared_public']['scenario'] != SCENARIO
-                 or profile['tools']['public_seconds'] != 300):
+                 or profile['shared_public']['scenario'] != rule.scenario
+                 or profile['tools']['public_seconds'] != rule.seconds):
         raise ValueError('Public matrix identity or time limit differs')
 
 
@@ -57,7 +91,7 @@ def grounded(case, handoff, requirement):
     """A relevant located change citation is required even on a registered task."""
     documents = {'task': {'first_line': 1, 'text': requirement}}
     return any(src.get('document') == 'task' and m1._quoted(src, documents)
-               and any(word in src['quote'] for word in RULES[case].anchors)
+               and any(word in src['quote'] for word in EXTENDED_RULES[case].anchors)
                for row in handoff.get('clear_requirements', []) if row.get('type') == 'change'
                for src in row['sources'] if isinstance(src, dict))
 
@@ -106,10 +140,11 @@ def _issues(operation, mode, row):
 
 
 def check(case, rows):
-    rule = RULES[case]
+    rule = EXTENDED_RULES[case]
     if type(rows) is not dict or set(rows) != set(rule.modes):
         raise ValueError('Public matrix scenarios differ')
-    return {mode: _issues(rule.operation, mode, rows[mode]) for mode in rule.modes}
+    assess = _issues if case in RULES else rendered_checks.issues
+    return {mode: assess(rule.operation, mode, rows[mode]) for mode in rule.modes}
 
 
 def _unique(pairs):
@@ -127,6 +162,7 @@ def _document(path):
 def evaluate(case, directory, snapshot):
     """Use only the exact finished public scenario. A partial stream carries no assertions."""
     try:
+        rule = EXTENDED_RULES[case]
         raw = directory / 'raw'
         if directory.is_symlink() or raw.is_symlink():
             raise ValueError('Unexpected public output path')
@@ -143,15 +179,13 @@ def evaluate(case, directory, snapshot):
                 or receipt['hidden_semantic_evaluation'] != 'NOT_RUN'):
             return None
         scenario, = receipt['scenarios']
-        if (scenario['scenario'] != SCENARIO or scenario['timed_out'] is not False
+        if (scenario['scenario'] != rule.scenario or scenario['timed_out'] is not False
                 or scenario['output_limited'] is not False or type(scenario['exit_code']) is not int
                 or scenario['exit_code'] != 0):
             return None
-        matrix = _document(raw / (SCENARIO + '.stdout'))
-        if matrix['case_id'] != case or matrix['schema'] != 'contractedge.production_observation.v1':
-            return None
-        return check(case, matrix['observations'])
-    except (AttributeError, KeyError, IndexError, TypeError, ValueError, RecursionError, OSError):
+        matrix = _document(raw / (rule.scenario + '.stdout'))
+        return check(case, rendered_checks.observations(rule.operation, case, matrix))
+    except (AttributeError, KeyError, IndexError, TypeError, ValueError, RecursionError, OverflowError, OSError):
         return None
 
 
@@ -171,14 +205,14 @@ class Feedback:
         self.case = profile['case']['id']
         self.out, self.model = out, model
         self.route = profile.get('shared_public', {}).get('kind')
-        self.rule = RULES.get(self.case)
+        self.rule = rules(profile[FIELD]).get(self.case)
         self.block_auto = bool(self.rule and not grounded(self.case, handoff, requirement))
         self.selected = bool(self.rule and not self.block_auto)
         self.previous = None
         self.scope = ('MISSING_CITATION' if self.block_auto else 'PUBLIC_MATRIX' if self.selected
                       else 'BUILD_ONLY' if self.route == 'published-build' else 'EXECUTION_ONLY')
         write_json(out / 'public-feedback-selection.json', {
-            'version': VERSION, 'case': self.case, 'scope': self.scope,
+            'version': profile[FIELD], 'case': self.case, 'scope': self.scope,
             'task_manifest_sha256': profile['case']['task_manifest_sha256']})
 
     def guide(self):

@@ -10,7 +10,7 @@ from contractedge.dataset.benchmark import file_sha
 from contractedge.execution import frozen_scratch
 from contractedge.execution.live_supervision import require_successful_exit
 from contractedge.execution.process_receipt import process_identity
-from contractedge.graph_repair.harness import delivery_isolation, ordinary_batch, post_edit_public_pair, public_feedback
+from contractedge.graph_repair.harness import delivery_isolation, investigation, ordinary_batch, post_edit_public_pair, public_feedback
 
 SCHEMA = 'contractedge.release_ordered_round.v1'
 INDEX = 'ROUND.json'
@@ -63,12 +63,14 @@ def ordered_round(root, batches, selection_sha256, commit, *, delivery_policy=No
         for name in order:
             row = plan['slots'][name]['slot']
             profile = ordinary_batch.read(Path(row['profile']))
-            if public_feedback.FIELD in selection or public_feedback.FIELD in profile:
-                expected = mode == 'pairs' and row['arm'] == 'RESEARCH'
-                if (selection.get(public_feedback.FIELD) != public_feedback.VERSION or mode != 'pairs'
-                        or (public_feedback.FIELD in profile) != expected):
-                    raise ValueError('Research feedback differs from ordered selection')
-                public_feedback.validate(profile)
+            for option in (investigation, public_feedback):
+                if option.FIELD not in selection and option.FIELD not in profile:
+                    continue
+                expected = selection.get(option.FIELD) if row['arm'] == 'RESEARCH' else None
+                if (mode != 'pairs' or selection.get(option.FIELD) not in option.VERSIONS
+                        or profile.get(option.FIELD) != expected):
+                    raise ValueError('Research option differs from ordered selection')
+                option.validate(profile)
             if (profile['budget']['calls'] != calls or profile['pricing']['limit_cny'] != '7.20'
                     or profile['request_capacity']['fee_limit_micro_cny'] != 300_000):
                 raise ValueError('Unit budget differs from the round limits')

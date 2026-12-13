@@ -370,16 +370,16 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
     research_options = any(value is not None for value in (
         research_public_dependency_locator, research_post_edit_public_validation, research_investigation,
         research_public_feedback))
-    if research_public_feedback is not None and research_public_feedback != public_feedback.VERSION:
+    if research_public_feedback is not None and research_public_feedback not in public_feedback.VERSIONS:
         raise ValueError('Invalid research public feedback version')
-    if research_investigation is not None and research_investigation != investigation.VERSION:
+    if research_investigation is not None and research_investigation not in investigation.VERSIONS:
         raise ValueError('Invalid research investigation version')
     if research_options and (mode != 'pairs' or not round_unit or qualification_only or public_dependency_locator is not None):
         raise ValueError('Research-only options require a fresh ordered ordinary/research pair')
     if (research_post_edit_public_validation is not None
             and (research_post_edit_public_validation != post_edit_public_pair.POLICY
                  or any(case not in post_edit_public_pair.CASE_ORDER
-                        and not (research_public_feedback == public_feedback.VERSION and case in public_feedback.RULES)
+                        and case not in public_feedback.rules(research_public_feedback)
                         for case in case_ids))):
         raise ValueError('Automatic validation requires the versioned and already qualified published bridge cases')
     baseline_serial = mode == ordinary_batch.BASELINE_MODE
@@ -701,8 +701,8 @@ def main():
     make.add_argument('--bridge-basis-policy', choices=[bridge_checks.public_basis_binding.POLICY])
     make.add_argument('--public-product-check', choices=[kubebuilder_product.VERSION])
     make.add_argument('--public-dependency-locator', choices=[common_entry.PUBLIC_DEPENDENCY_LOCATOR])
-    make.add_argument('--research-public-feedback', choices=[public_feedback.VERSION])
-    make.add_argument('--research-investigation', choices=[investigation.VERSION])
+    make.add_argument('--research-public-feedback', choices=public_feedback.VERSIONS)
+    make.add_argument('--research-investigation', choices=investigation.VERSIONS)
     make.add_argument('--research-public-dependency-locator', choices=[post_edit_public_pair.LOCATOR_VERSION])
     make.add_argument('--research-post-edit-public-validation', choices=[post_edit_public_pair.POLICY])
     make.add_argument('--scratch-root',type=Path)

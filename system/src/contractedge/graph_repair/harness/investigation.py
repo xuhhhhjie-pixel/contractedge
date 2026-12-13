@@ -7,6 +7,8 @@ from contractedge.retrieval import live_source
 
 FIELD = 'research_investigation'
 VERSION = 'investigation-window-v1'
+EFFICIENT = 'investigation-window-v2'
+VERSIONS = (VERSION, EFFICIENT)
 PAGE = live_source.READ_PRESENTATION_BYTES
 COMMAND = 'ce-page'
 GUIDE = (
@@ -18,10 +20,18 @@ GUIDE = (
 )
 
 
+EFFICIENT_GUIDE = (
+    '\n\nSearch narrowly. A declaration miss does not rule out text matches. '
+    'Use ce-page alone for omitted shell bytes or ce-m2 with next_read for source. '
+    'Each page costs a turn. Once grounded, make a minimal complete edit, preserve unrelated '
+    'lines and interfaces, verify the latest diff and stop when done.'
+)
+
+
 def validate(profile):
     if FIELD not in profile:
         return
-    if (profile[FIELD] != VERSION or profile.get('fusion_pair', {}).get('arm') != 'RESEARCH'
+    if (profile[FIELD] not in VERSIONS or profile.get('fusion_pair', {}).get('arm') != 'RESEARCH'
             or not profile.get('research_fusion') or not profile.get('round_unit')
             or live_source.READ_PRESENTATION_FIELD in profile):
         raise ValueError('Investigation windows require a new ordered RESEARCH profile')
@@ -87,12 +97,62 @@ def shell_view(raw, key, start=0, limit=PAGE):
 class Window:
     """Index only paged shell actions in this run's private append-only tool journal."""
 
-    def __init__(self, journal):
+    def __init__(self, journal, *, efficient=False):
         self.journal = journal
         self.refs = {}
+        self.efficient = efficient
+        self.shown = {}
+        self.has_edit = False
+        self.prompts = set()
+
+    def edited(self):
+        self.has_edit = True
+        self.shown.clear()
+
+    def note(self, record, calls, space):
+        if not self.efficient:
+            return budget_note(calls, space)
+        # Advisory only. Never execute, deny a read, or force a submission here.
+        left = max(0, space - len(record.get('model_output', record['output']).encode()))
+        base = f"#{record['sequence']} calls left {calls}, pre-result {space} B."
+        pressure = left < 16000
+        if calls <= 2 or left < 5000:
+            action = 'finish'
+            hint = 'Review the diff and submit if ready. Avoid broad reads.'
+        elif not self.has_edit and (calls <= 6 or pressure):
+            action = 'reserve'
+            hint = 'Reserve a turn for feedback. If the cause is clear, use ce-edit now.'
+        elif not self.has_edit and 'reserve' not in self.prompts and (calls <= 12 or 'same_output_as' in record):
+            action = 'focus'
+            hint = 'If grounded, use ce-edit for the smallest complete fix. Otherwise locate one missing anchor.'
+        elif self.has_edit and (calls <= 6 or pressure):
+            action = 'verify'
+            hint = 'Check the latest diff against the task and controls. Avoid unrelated changes.'
+        else:
+            return base
+        if action in self.prompts or 'finish' in self.prompts:
+            return base
+        self.prompts.add(action)
+        record['decision_hint'] = action
+        return base + ' ' + hint
+
+    def _repeat(self, record, source, raw):
+        # Only successful, identical bytes on the same candidate. The shell
+        # already ran. Keep the new receipt, including its original exit code.
+        if not self.efficient or record.get('returncode') != 0 or len(raw) < 384:
+            return None
+        key = (source, record['command'], sha256(raw).digest())
+        if key not in self.shown:
+            self.shown[key] = record['sequence']
+            return None
+        record['same_output_as'] = self.shown[key]
+        return f"Already shown at action {self.shown[key]} (same command, output and source)."
 
     def shell(self, record, source, space):
         raw = record['output'].encode()
+        repeated = self._repeat(record, source, raw)
+        if repeated:
+            return repeated
         limit = 2000 if space < 16000 else PAGE
         if len(raw) <= limit:
             return record['output']

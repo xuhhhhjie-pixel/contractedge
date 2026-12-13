@@ -66,7 +66,8 @@ class CommonEnvironment(DockerEnvironment):
         self.source_reader = source_reader
         self.present_m2_reads = (profile.get(live_source.READ_PRESENTATION_FIELD) == live_source.READ_PRESENTATION_VERSION)
         investigation.validate(profile)
-        self.window = investigation.Window(out / 'tools.jsonl') if investigation.FIELD in profile else None
+        self.window = (investigation.Window(out / 'tools.jsonl', efficient=profile[investigation.FIELD] == investigation.EFFICIENT)
+                       if investigation.FIELD in profile else None)
         self.literal_policy = literal_policy
         if literal_policy is not None and (source_writable or candidate_checks is None):
             raise ValueError('Literal actions require a read-only Shell and checked candidate boundary')
@@ -268,7 +269,7 @@ class CommonEnvironment(DockerEnvironment):
                    if shell else result['output'])
         if record['output'] != visible:
             record['model_output'] = visible
-        note = investigation.budget_note(*budget)
+        note = self.window.note(record, *budget)
         record['investigation_budget'] = note
         return {**result, 'output': visible, 'investigation_budget': note}
 
@@ -333,6 +334,8 @@ class CommonEnvironment(DockerEnvironment):
                 record['literal'] = verdict
                 record.update(result)
                 if verdict['edits_applied']:
+                    if window and verdict['candidate_snapshot'] != verdict['before_snapshot']:
+                        window.edited()
                     self.observe_candidate(record, result, deadline=min(
                         self.action_deadline, time.monotonic() + self.public_seconds))
                     if self.post_edit_public is not None and feedback and feedback.block_auto:

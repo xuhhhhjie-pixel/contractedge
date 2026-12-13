@@ -45,9 +45,9 @@ def assemble(selection, root, assets, admin):
     research_options = {key: data[key] for key in
                         ('research_public_dependency_locator', 'research_post_edit_public_validation',
                          investigation.FIELD, public_feedback.FIELD) if key in data}
-    if public_feedback.FIELD in data and data[public_feedback.FIELD] != public_feedback.VERSION:
+    if public_feedback.FIELD in data and data[public_feedback.FIELD] not in public_feedback.VERSIONS:
         raise ValueError('Invalid research public feedback version')
-    if investigation.FIELD in data and data[investigation.FIELD] != investigation.VERSION:
+    if investigation.FIELD in data and data[investigation.FIELD] not in investigation.VERSIONS:
         raise ValueError('Invalid research investigation version')
     if research_options and (mode != 'pairs' or locator is not None or any(v is None for v in research_options.values())):
         raise ValueError('Research-only options require a fresh ordinary/research selection')
