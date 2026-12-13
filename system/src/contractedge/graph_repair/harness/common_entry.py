@@ -21,7 +21,7 @@ import yaml
 from contractedge.dataset.benchmark import checked_public_file, confined, editable_policy, file_sha, public_task
 from contractedge.execution.public import BenchmarkPublicRunner
 from contractedge.execution import frozen_scratch, kubebuilder_product, published_helm, published_native
-from contractedge.graph_repair.harness import bridge_checks, investigation, post_edit_public_pair
+from contractedge.graph_repair.harness import bridge_checks, investigation, post_edit_public_pair, public_feedback
 from contractedge.graph_repair import agent, m2 as m2_prompt
 from contractedge.graph_repair.config import variant
 from contractedge.graph_repair.prompts.build import END, agent_config
@@ -82,6 +82,7 @@ def load_profile(path):
     if profile['schema'] != 'contractedge.common_live_local.v1':
         raise ValueError('Unsupported common entry profile')
     investigation.validate(profile)
+    public_feedback.validate(profile)
     feedback_field = common_runtime.PUBLIC_EXECUTION_FEEDBACK_FIELD
     if feedback_field in profile and profile[feedback_field] != common_runtime.PUBLIC_EXECUTION_FEEDBACK_VERSION:
         raise ValueError('Unsupported public execution feedback format')
@@ -868,6 +869,7 @@ def run(args):
             from contractedge.graph_repair.harness.common_checks import OBSERVATION_TEMPLATE
             settings = research_fusion.prompt_settings(settings, policy, active=active)
             settings['action_observation_template'] += OBSERVATION_TEMPLATE
+        feedback = None
         initial_retrieval = profile.get('initial_retrieval', False)
         if fusion:
             model = common_model.LiveModel(profile, args.endpoint, out, action_end, binding=binding)
@@ -894,6 +896,10 @@ def run(args):
                                                 product_selected=runner.kubebuilder_product)
             if not checks.calibrate(min(action_end, time.monotonic() + profile['tools']['public_seconds'])):
                 raise common_runtime.ToolStop('Public baseline calibration writer closure is unconfirmed')
+            if public_feedback.FIELD in profile:
+                feedback = public_feedback.Feedback(profile, handoff, requirement, out, model)
+                settings['action_observation_template'] += public_feedback.NOTE_TEMPLATE
+                requirement_note += feedback.guide()
             requirement = checks.task(requirement + requirement_note)
         elif public_build:
             from contractedge.graph_repair.harness.common_checks import OBSERVATION_TEMPLATE
@@ -949,6 +955,7 @@ def run(args):
             profile=profile, action_deadline=action_end, final_deadline=end, candidate_checks=checks, source_reader=source_reader,
             source_writable=usage_task is None and not fusion, literal_policy=policy if fusion else None,
         )
+        env.public_feedback = feedback
         platform_info = env.start()
         live = agent.ContractGraphAgent(model, env, ce_variant=active, ce_state=out / 'agent-state',
             ce_initial_retrieval=initial_retrieval, **settings)

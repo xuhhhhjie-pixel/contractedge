@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-research-investigation-20261214.snapshot.json",
-    "snapshot_id": "develop-system-research-investigation-20261214",
-    "scope": "Research-only investigation window and budget hints for new ordered pairs",
+    "snapshot": "docs/development/develop-system-research-feedback-20261214.snapshot.json",
+    "snapshot_id": "develop-system-research-feedback-20261214",
+    "scope": "Research-only public matrix feedback and delivery evidence for new ordered pairs",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

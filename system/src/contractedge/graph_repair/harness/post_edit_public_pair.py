@@ -106,6 +106,11 @@ def verify_profile(profile, arm, *, qualification=False, marker=None):
     policy = policy_for(profile)
     research_opt_in = policy == RESEARCH_OPT_IN
     order = CASE_ORDER if research_opt_in else registered_case_order(policy)
+    if research_opt_in:
+        from contractedge.graph_repair.harness import public_feedback
+        if public_feedback.FIELD in profile:
+            public_feedback.validate(profile)
+            order = set(order) | set(public_feedback.RULES)
     expected = {}
     if policy in PRODUCT_POLICIES:
         if policy == PRODUCT_READ_PAIR or arm == 'TREATMENT':

@@ -286,6 +286,7 @@ class CommonEnvironment(DockerEnvironment):
             deadline = min(self.action_deadline, started + limit)
             record['deadline_monotonic'] = deadline
             clean_command = command.strip()
+            feedback = getattr(self, 'public_feedback', None)
             window = getattr(self, 'window', None)
             if window and clean_command.split(maxsplit=1)[:1] == [investigation.COMMAND]:
                 record['page_request'] = True
@@ -334,12 +335,17 @@ class CommonEnvironment(DockerEnvironment):
                 if verdict['edits_applied']:
                     self.observe_candidate(record, result, deadline=min(
                         self.action_deadline, time.monotonic() + self.public_seconds))
-                    if self.post_edit_public is not None:
+                    if self.post_edit_public is not None and feedback and feedback.block_auto:
+                        self.post_edit_public.event('NOT_RUN', reason='MISSING_PUBLIC_TASK_CITATION',
+                                                    snapshot_id=verdict['candidate_snapshot'])
+                    elif self.post_edit_public is not None:
                         automatic = self.post_edit_public.after_edit(verdict, result)
                         if automatic is not None:
                             result['automatic_public_feedback'] = automatic
                             record['automatic_public_observation'] = str(
                                 self.out / 'public-checks' / str(self.tool_count) / 'observation.json')
+                    if feedback:
+                        feedback.observe(record, result, self.candidate_checks.previous_source)
                 return result
             if self.candidate_paused:
                 self.docker('unpause', self.container_id, deadline=deadline)
@@ -360,6 +366,8 @@ class CommonEnvironment(DockerEnvironment):
                 self.docker('pause', self.container_id, deadline=check_deadline)
                 self.candidate_paused = True
                 self.observe_candidate(record, result, deadline=check_deadline)
+            if public and feedback:
+                feedback.observe(record, result, self.candidate_checks.previous_source)
             if window and not public:
                 from contractedge.graph_repair.agent import ContractGraphAgent
                 if not ContractGraphAgent._marked(result):

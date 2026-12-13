@@ -8,7 +8,7 @@ import sys
 
 from contractedge.dataset.benchmark import file_sha
 from contractedge.execution import frozen_scratch
-from contractedge.graph_repair.harness import investigation, ordinary_batch, post_edit_public_pair
+from contractedge.graph_repair.harness import investigation, public_feedback, ordinary_batch, post_edit_public_pair
 from live import HERE, SYSTEM, private, verified_plan, write
 from round_guard import INDEX, baseline_series, ordered_round, unit_batch
 
@@ -44,7 +44,9 @@ def assemble(selection, root, assets, admin):
         raise ValueError('The product check requires its ordered research comparison')
     research_options = {key: data[key] for key in
                         ('research_public_dependency_locator', 'research_post_edit_public_validation',
-                         investigation.FIELD) if key in data}
+                         investigation.FIELD, public_feedback.FIELD) if key in data}
+    if public_feedback.FIELD in data and data[public_feedback.FIELD] != public_feedback.VERSION:
+        raise ValueError('Invalid research public feedback version')
     if investigation.FIELD in data and data[investigation.FIELD] != investigation.VERSION:
         raise ValueError('Invalid research investigation version')
     if research_options and (mode != 'pairs' or locator is not None or any(v is None for v in research_options.values())):

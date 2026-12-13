@@ -258,6 +258,8 @@ class ContractGraphAgent(DefaultAgent):
             },
         }
         observation = self.render_template(self.config.action_observation_template, output=edit)
+        if getattr(self.env, 'public_feedback', None):
+            observation += '0' * self.env.public_feedback.preview_bytes
         public = self.render_automatic_public(envelope) + '9' * 20
         messages = [*self.messages, {'role': 'user', 'content': observation}, {'role': 'user', 'content': public}]
         if self.ce_retrieval_active or self.ce_retrieval_handoff:
@@ -266,6 +268,8 @@ class ContractGraphAgent(DefaultAgent):
 
     def get_observation(self, response: dict) -> dict:
         result = super().get_observation(response)
+        if 'public_feedback_note' in result:
+            self.env.public_feedback.project(self.messages[-1]['content'], result['public_feedback_note'])
         if 'automatic_public_feedback' in result:
             text = self.render_automatic_public(result['automatic_public_feedback'])
             self.env.post_edit_public.rendered_feedback(text)
