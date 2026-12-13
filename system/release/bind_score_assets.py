@@ -10,6 +10,7 @@ from contractedge.graph_repair.harness.ordinary_batch import verify_scoring_asse
 from assets import HERE, read
 from benchmark_index import SCORE_LOCK
 from live import private, write
+from score_time_envelope import CASE as EXTENDED_SCORE_CASE, validate_registration
 
 
 def indexed_asset(paths_by_digest, expected):
@@ -48,8 +49,12 @@ def main():
     argv=[sys.executable,str(paths['tools'][lock['entry']]),'--evaluation-root',str(evaluation),'--case-id',
           args.case,'--patch','<sealed-patch>','--output','<private-score-output>']
     timeout = lock.get('scorer_timeout_seconds')
-    if timeout is not None and (type(timeout) is not int or not 900 <= timeout <= 3600):
+    if timeout is not None and (type(timeout) is not int or timeout < 900
+                                or (timeout > 3600 and args.case != EXTENDED_SCORE_CASE)):
         raise ValueError('Invalid registered scorer timeout')
+    if timeout is not None and timeout > 3600:
+        validate_registration(args.case, timeout, adapter, cfg['score_identity']['adapter_sha256'],
+                              files, cfg['score_images'])
     binding={'case_id':args.case,'release':cfg['score_published_release'],
              'files':files,'images':cfg['score_images'],**cfg['score_identity'],
              'adapter_path':adapter,'broken':{'path':broken,'sha256':files[broken]},

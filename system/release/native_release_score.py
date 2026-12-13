@@ -195,8 +195,13 @@ def run(evaluation, case, patch, output):
         raise ValueError('Multiple native closure contracts')
     kind = route['output_kind']
     timeout = route['timeout_seconds']
-    if (kind not in ('file', 'directory')
-            or type(timeout) is not int or not 0 < timeout <= 3600):
+    envelope = route.get('score_time_envelope')
+    if envelope is not None:
+        from score_time_envelope import validate
+        validate(route, case)
+        checked_asset(evaluation, route['transport_shim'])
+        checked_asset(evaluation, route['oracle'])
+    elif kind not in ('file', 'directory') or type(timeout) is not int or not 0 < timeout <= 3600:
         raise ValueError('Invalid native score output or timeout contract')
     output.mkdir(mode=0o700, parents=False, exist_ok=False)
     target = output.resolve(strict=True) / ('native' if kind == 'directory' else 'native-score.json')
@@ -231,6 +236,9 @@ def run(evaluation, case, patch, output):
             raise ValueError('Native output does not bind its closed runtime')
     if cleanup is not None and result['status'] in ('PASS','SEMANTIC_FAIL','BUILD_FAIL') and not closures:
         raise ValueError('No native runtime closure receipts cover the classification')
+    if envelope is not None and result['status'] in ('PASS', 'SEMANTIC_FAIL'):
+        from score_time_envelope import require_closed_roles
+        require_closed_roles(closures, envelope, patch_sha)
     if file_sha(patch) != patch_sha or route_path.read_bytes() != route_wire:
         raise ValueError('Native score patch or route changed during execution')
     result.update(case_id=case, patch_sha256=patch_sha, adapter_sha256=sha256(route_wire).hexdigest(),
