@@ -59,16 +59,19 @@ def test_original_score_directory_fails_closed(tmp_path, state):
 
 
 def test_cross_candidate_and_tampered_receipt_are_outside_scope():
-    registered = list(gate.read(gate.SCOPE).items())
-    assert len(registered) == 2
-    slot, first = registered[0]
-    second = registered[1][1]
-    plan = {**first,'slot':slot,'original_round_sha256':first['round_sha256'],
-            'reference_live_run':first['original_live_id']}
-    assert gate.registered(plan)==first
-    for change in ('patch_sha256','qualification_receipt_sha256','candidate_tree','original_score_id'):
-        with pytest.raises(ValueError,match='outside'):
-            gate.registered({**plan,change:second[change]})
+    scopes = gate.read(gate.SCOPE)
+    assert set(scopes) == {'R3-KUBESPAWNER-654.BASELINE', 'R3-YTT-550.BASELINE', 'RW-CAND-067.BASELINE'}
+    for slot, first in scopes.items():
+        plan = {**first,'slot':slot,'original_round_sha256':first['round_sha256'],
+                'reference_live_run':first['original_live_id']}
+        assert gate.registered(plan)==first
+        for other, second in scopes.items():
+            if other == slot:
+                continue
+            for change in ('patch_sha256','qualification_receipt_sha256','candidate_tree','original_score_id'):
+                with pytest.raises(ValueError,match='outside'):
+                    gate.registered({**plan,change:second[change]})
+
 
 
 @pytest.fixture
