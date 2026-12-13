@@ -1,5 +1,6 @@
 """Bind serial pair freezes into one ordered deployment without granting funds."""
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -14,6 +15,11 @@ SCHEMA = 'contractedge.release_ordered_round.v1'
 INDEX = 'ROUND.json'
 CLAIM = 'ROUND_UNIT_CLAIM.json'
 APPROVAL = 'ROUND_APPROVAL.json'
+BASELINE_SERIES = 'baseline_series'
+
+
+class BaselinePredecessorPending(ValueError):
+    """A referenced predecessor round is valid but not yet claimed."""
 
 
 def unit_batch(root, number):
@@ -126,6 +132,91 @@ def check_completed(batch, unit, qualification=False, *, round_digest=None):
             raise ValueError('Predecessor score, approval, or completion identity differs')
 
 
+def baseline_series(selection, mode):
+    if BASELINE_SERIES not in selection:
+        return None
+    series = selection[BASELINE_SERIES]
+    if (mode != ordinary_batch.BASELINE_MODE or not isinstance(series, dict)
+            or set(series) != {'plan_sha256', 'batch', 'predecessors'}
+            or not isinstance(series['plan_sha256'], str)
+            or not re.fullmatch('[a-f0-9]{64}', series['plan_sha256'])
+            or type(series['batch']) is not int or not 1 <= series['batch'] <= 3
+            or not isinstance(series['predecessors'], list)
+            or len(series['predecessors']) != series['batch'] - 1
+            or len(selection['units']) != 25
+            or any(len(unit['case_order']) != 2 for unit in selection['units'])):
+        raise ValueError('Invalid BASELINE batch series selection')
+    for prior in series['predecessors']:
+        if (not isinstance(prior, dict) or set(prior) != {'root','round_sha256'}
+                or not isinstance(prior['root'], str) or not Path(prior['root']).is_absolute()
+                or not isinstance(prior['round_sha256'], str)
+                or not re.fullmatch('[a-f0-9]{64}', prior['round_sha256'])):
+            raise ValueError('Invalid BASELINE predecessor reference')
+    return series
+
+
+def require_baseline_predecessors(root, index, series, *, qualification):
+    def identities(record):
+        rows = [slot for unit in record['units'] for slot in unit['slots']]
+        ids = {slot[role] for slot in rows for role in ('live_id','score_id')}
+        cases = {slot['case'] for slot in rows if slot['arm'] == 'BASELINE'}
+        if len(rows) != 50 or len(cases) != 50 or len(ids) != 100:
+            raise ValueError('A BASELINE series batch must declare 50 unique ordinary cases and identities')
+        return cases, ids
+
+    if series is None:
+        return
+    cases, ids = identities(index)
+    for ordinal, ref in enumerate(series['predecessors'], 1):
+        try:
+            prior_root = Path(ref['root'])
+            path = prior_root / INDEX
+            if prior_root == root or prior_root.resolve(strict=True) != prior_root or path.is_symlink():
+                raise ValueError('Invalid predecessor round path')
+            digest = ref['round_sha256']
+            if file_sha(path) != digest:
+                raise ValueError('Referenced predecessor digest differs')
+            prior_index = ordinary_batch.read(path)
+            prior_selection = prior_root / 'SELECTION.json'
+            wanted = {'plan_sha256':series['plan_sha256'], 'batch':ordinal,
+                      'predecessors':series['predecessors'][:ordinal - 1]}
+            shared = ('system_commit','dataset','implementation_sha256','limits','mode','delivery_policy')
+            if (prior_selection.is_symlink() or file_sha(prior_selection) != prior_index['selection_sha256']
+                    or prior_index['schema'] != SCHEMA
+                    or any(prior_index.get(k) != index.get(k) for k in shared)
+                    or baseline_series(ordinary_batch.read(prior_selection), prior_index['mode']) != wanted
+                    or len(prior_index['units']) != 25):
+                raise ValueError('Predecessor disagrees with the frozen series contract')
+            old_cases, old_ids = identities(prior_index)
+            if cases & old_cases or ids & old_ids:
+                raise ValueError('Duplicate case or run identity across batches')
+            cases.update(old_cases)
+            ids.update(old_ids)
+            for pos, prior in enumerate(prior_index['units'], 1):
+                if prior['number'] != pos or len(prior['slots']) != 2:
+                    raise ValueError('Predecessor unit order or size differs')
+                prior_batch = unit_batch(prior_root, pos)
+                claim = prior_batch.parent / CLAIM
+                if not claim.exists() and not claim.is_symlink():
+                    raise BaselinePredecessorPending(f'Baseline batch predecessor {ordinal} is awaiting unit {pos}')
+                check_prior_unit(prior_batch, prior, digest, qualification=qualification, completed_only=True)
+        except BaselinePredecessorPending:
+            raise
+        except (OSError, KeyError, ValueError) as exc:
+            raise ValueError(f'Baseline batch predecessor {ordinal} did not close cleanly: {exc}') from exc
+
+
+def check_prior_unit(batch, prior, digest, *, qualification, completed_only=False):
+    claimed = ordinary_batch.read(batch.parent / CLAIM)
+    if claimed['round_sha256'] != digest or claimed['freeze_sha256'] != prior['freeze_sha256']:
+        raise ValueError('Prior unit claim belongs to another round')
+    if completed_only:
+        terminal = ordinary_batch.read(batch.parent / 'logs/BATCH_TERMINAL.json')
+        if terminal['state'] != 'COMPLETED':
+            raise ValueError('Predecessor supervisor did not complete normally')
+    check_completed(batch, prior, qualification=qualification, round_digest=digest)
+
+
 def verify(plan, batch, digest, round_digest, *, predecessor=True, slot=None, resources=True, qualification=False):
     unit = plan.get('round_unit')
     if unit is None:
@@ -168,12 +259,11 @@ def verify(plan, batch, digest, round_digest, *, predecessor=True, slot=None, re
         for prior in index['units'][:number-1]:
             prior_batch = unit_batch(root, prior['number'])
             try:
-                claimed = ordinary_batch.read(prior_batch.parent/CLAIM)
-                if claimed['round_sha256'] != round_digest or claimed['freeze_sha256'] != prior['freeze_sha256']:
-                    raise ValueError('Prior unit claim belongs to another round')
-                check_completed(prior_batch, prior, qualification=qualification, round_digest=round_digest)
+                check_prior_unit(prior_batch, prior, round_digest, qualification=qualification)
             except (OSError, KeyError, ValueError) as exc:
                 raise ValueError(f"Round predecessor {prior['number']} did not close cleanly: {exc}") from exc
+        require_baseline_predecessors(root, index, baseline_series(selection, index.get('mode','pairs')),
+                                      qualification=qualification)
     if resources:
         available, topology = ordinary_batch.measure(ordinary_batch.system_locations(batch/'not-claimed'))
         manifest = ordinary_batch.read(Path(plan['resources']))

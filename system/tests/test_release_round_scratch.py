@@ -140,3 +140,62 @@ def test_real_synthetic_predecessor_pass_and_semantic_fail_unlock_only_own_unit(
     with pytest.raises(ValueError,match='qualification'):
         round_guard.verify(plan,next_batch,digest(next_freeze),round_sha)
     assert next_gate()['schema']==round_guard.SCHEMA
+
+
+def test_baseline_series_requires_completed_receipts_and_disjoint_rounds(tmp_path, monkeypatch):
+    plan_digest = '1' * 64
+    mode = ordinary_batch.BASELINE_MODE
+    common = dict(schema=round_guard.SCHEMA, system_commit='system', dataset='dataset',
+                  implementation_sha256='implementation', limits={'scores':50}, mode=mode)
+
+    def freeze_batch(ordinal, predecessors):
+        root = tmp_path / f'batch-{ordinal}'
+        root.mkdir()
+        units = []
+        for number in range(1, 26):
+            slots = []
+            for offset in range(2):
+                name = f'case-{ordinal}-{number}-{offset}'
+                slots.append({'case':name,'arm':'BASELINE', 'live_id':name+'-live','score_id':name+'-score'})
+            units.append({'number':number,'freeze_sha256':f'freeze-{ordinal}-{number}','slots':slots})
+        series = {'plan_sha256':plan_digest, 'batch':ordinal,'predecessors':predecessors[:]}
+        selection = {round_guard.BASELINE_SERIES:series,
+                     'units':[{'case_order':[slot['case'] for slot in u['slots']]} for u in units]}
+        selected = root / 'SELECTION.json'
+        selected.write_text(json.dumps(selection))
+        index = dict(common, units=units, selection_sha256=digest(selected))
+        path = root / 'ROUND.json'
+        path.write_text(json.dumps(index))
+        return root, index, round_guard.baseline_series(selection, mode), {
+            'root':str(root), 'round_sha256':digest(path)}
+
+    def close(root, index, ref):
+        for unit in index['units']:
+            parent = round_guard.unit_batch(root, unit['number']).parent
+            (parent / 'logs').mkdir(parents=True)
+            (parent / round_guard.CLAIM).write_text(json.dumps(
+                {'round_sha256':ref['round_sha256'], 'freeze_sha256':unit['freeze_sha256']}))
+            (parent / 'logs/BATCH_TERMINAL.json').write_text(json.dumps({'state':'COMPLETED'}))
+
+    first, one, _, a = freeze_batch(1, [])
+    second, two, series_two, b = freeze_batch(2, [a])
+    third, three, series_three, _ = freeze_batch(3, [a, b])
+    calls = []
+    monkeypatch.setattr(round_guard,'check_completed',
+                        lambda path, unit, qualification, round_digest: calls.append((path, qualification)))
+    with pytest.raises(ValueError, match='predecessor 1'):
+        round_guard.require_baseline_predecessors(second, two, series_two, qualification=True)
+    close(first, one, a)
+    round_guard.require_baseline_predecessors(second, two, series_two, qualification=True)
+    assert len(calls) == 25 and all(scope for _, scope in calls)
+    with pytest.raises(ValueError, match='predecessor 2'):
+        round_guard.require_baseline_predecessors(third, three, series_three, qualification=True)
+    close(second, two, b)
+    round_guard.require_baseline_predecessors(third, three, series_three, qualification=True)
+    stop = round_guard.unit_batch(second, 25).parent/'logs/BATCH_TERMINAL.json'
+    with altered(stop, lambda row: row.update(state='STOPPED')):
+        with pytest.raises(ValueError, match='supervisor did not complete'):
+            round_guard.require_baseline_predecessors(third, three, series_three, qualification=True)
+    three['units'][0]['slots'][0]['case'] = one['units'][0]['slots'][0]['case']
+    with pytest.raises(ValueError, match='Duplicate case'):
+        round_guard.require_baseline_predecessors(third, three, series_three, qualification=True)
