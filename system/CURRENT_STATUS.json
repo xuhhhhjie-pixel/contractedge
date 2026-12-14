@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-r5-runtime-adapters-20261214.snapshot.json",
-    "snapshot_id": "develop-system-r5-runtime-adapters-20261214",
-    "scope": "Case-bound administrator evaluation runners for R5 file and directory protocols, durable container ownership and one-shot closure evidence. No change to generation or formal registration.",
+    "snapshot": "docs/development/develop-system-r5-private-index-20261214.snapshot.json",
+    "snapshot_id": "develop-system-r5-private-index-20261214",
+    "scope": "Bind immutable R5 delegate manifests and verify all private members before freezing.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

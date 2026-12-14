@@ -38,3 +38,26 @@ case registration, model allowance, authority, private evaluator or reference
 is supplied by this tooling. Adopt an exact deployment only after real
 closure probes, case-attributed resource measurement, delivery and permission
 checks, administrative binding and no-transport qualification.
+
+## Keep delegate fixtures inside the administrator boundary
+
+For an R5 deployment, build the complete relative path and SHA-256 map from
+the private, validated inventory. Use `r5_private_index.published(evaluation,
+case, full_map)` to obtain the registry's evaluation map. It locks the route,
+Broken source, native adapter, runner and its imports, and the digest of
+the runner's sibling `NATIVE.json`. The latter pins every transitive file.
+The checked file inventory stays private because a delegate can include
+historical calibration fixtures. No individual fixture index is distributed
+with the generation environment.
+
+Run `bind_score_assets.py` into a fresh private staging directory. Use
+`r5_private_index.expand(evaluation, case, registry_map)` to verify the
+private inventory before freezing. Check it equals the independently
+validated full map. Require the original staged files to match all direct
+evaluation and tool entries. Add every expanded absolute file and digest
+to a **new** private admin record, preserving all other fields. Bind that
+record with `live.score_binding` and run the usual permission and no-transport
+checks. Retain the staged and final records separately. Any missing, extra
+or changed member of the declared inventory, symlink, noncanonical path
+or case mismatch invalidates this preparation. The runtime also rechecks
+the route, native manifest and declared files before scoring.
