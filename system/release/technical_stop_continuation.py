@@ -461,6 +461,7 @@ def suffix(original, index, cfg):
 
 RESOURCE_POLICY = 'technical-stop-first-score-closure-v1'
 TIMEOUT_POLICY = 'tool-timeout-first-score-closure-v1'
+ENVELOPE_POLICY = 'envelope-map-first-score-closure-v1'
 
 
 def verify_recovered_score(cfg, witness):
@@ -501,7 +502,8 @@ def verify_recovered_score(cfg, witness):
 def old_context(cfg):
     common={'policy','original_root','original_round_sha256','original_unit','stopped_slot','stop_sha256','stop_path'}
     variants={POLICY:{'docker_error_path','journal_path'}, RESOURCE_POLICY:{'closure_path','closure_sha256'},
-              TIMEOUT_POLICY:{'closure_path','closure_sha256'},BUILD_POLICY:set(),NULL_POLICY:set()}
+              TIMEOUT_POLICY:{'closure_path','closure_sha256'}, ENVELOPE_POLICY:{'closure_path','closure_sha256'},
+              BUILD_POLICY:set(),NULL_POLICY:set()}
     require(cfg.get('policy') in variants and set(cfg)==common|variants[cfg['policy']],
             'Invalid technical continuation configuration')
     root = canonical(cfg['original_root'])
@@ -529,8 +531,8 @@ def verify(index, selection, root, *, predecessor):
     original, prior, picked = old_context(cfg)
     stop = bound(canonical(cfg['stop_path']),cfg['stop_sha256'])
     require(original!=root,'Continuation cannot use itself as predecessor')
-    timeout=cfg['policy']==TIMEOUT_POLICY
-    recovered=timeout or cfg['policy']==RESOURCE_POLICY
+    bound_stop=cfg['policy'] in (TIMEOUT_POLICY,ENVELOPE_POLICY)
+    recovered=bound_stop or cfg['policy']==RESOURCE_POLICY
     build=is_build_stop(cfg)
     explicit=cfg['policy']==NULL_POLICY
     if recovered:
@@ -539,12 +541,18 @@ def verify(index, selection, root, *, predecessor):
                 and stop['score_state']['state']=='NEVER_STARTED'
                 and selection.get('resource_wait_policy')=='resource-admission-wait-v1',
                 'Invalid resource-stopped suffix selection')
-        if timeout:
-            from recovery_score import TOOL_STOP
-            require(stop['historical_delivery']==TOOL_STOP and stop['first_score_authorized'] is False
+        from recovery_score import TOOL_STOP, ENVELOPE_STOP, RESOURCE_STOP
+        kind = {TIMEOUT_POLICY:TOOL_STOP, ENVELOPE_POLICY:ENVELOPE_STOP, RESOURCE_POLICY:RESOURCE_STOP}[cfg['policy']]
+        if bound_stop:
+            require(stop['historical_delivery']==kind and stop['first_score_authorized'] is False
                     and prior.get('resource_wait_policy')==index.get('resource_wait_policy')=='resource-admission-wait-v1',
-                    'Different timeout or resource policy')
-        verify_recovered_score(cfg,stop)
+                    'Different score binding or resource policy')
+        else:
+            require(stop['historical_delivery']==kind, 'Wrong original resource policy')
+        receipt = verify_recovered_score(cfg,stop)
+        if cfg['policy'] == ENVELOPE_POLICY:
+            require(receipt['score_status'] in ('PASS','SEMANTIC_FAIL'),
+                    'Incomplete first score for the extended envelope')
     elif explicit:
         evidence=stop['evidence']
         require(stop['state']=='CLOSED_EXPLICIT_ROUTE_STOP' and stop['unit']==cfg['original_unit']
@@ -580,9 +588,9 @@ def verify(index, selection, root, *, predecessor):
         from round_guard import baseline_series, require_baseline_predecessors
         require_baseline_predecessors(original,prior,baseline_series(picked,prior['mode']),qualification=False)
         if recovered:
-            from recovery_score import RESOURCE_STOP, TOOL_STOP, unscored_proof
+            from recovery_score import unscored_proof
             require(unscored_proof(original,cfg['original_unit'],cfg['original_round_sha256'],
-                                   stop['terminal_sha256'],cfg['stopped_slot'],TOOL_STOP if timeout else RESOURCE_STOP)==stop,
+                                   stop['terminal_sha256'],cfg['stopped_slot'],kind)==stop,
                     'Held candidate no longer closes as declared')
         else:
             require(verify_stop(original,prior,cfg)==stop,'Source evidence no longer closes as declared')
@@ -591,7 +599,7 @@ def verify(index, selection, root, *, predecessor):
         old_root = original/f"unit-{want['original_unit']:02d}"
         old = bound(old_root/'batch/freeze.json',prior['units'][want['original_unit']-1]['freeze_sha256'])
         new = bound(root/f"unit-{unit['number']:02d}"/'batch/freeze.json',unit['freeze_sha256'])
-        if (build or timeout or explicit) and want['original_unit'] != cfg['original_unit']:
+        if (build or bound_stop or explicit) and want['original_unit'] != cfg['original_unit']:
             for name in ('EXECUTION_LOCK.json','APPROVAL_SOURCE.txt','HISTORY.json','logs/BATCH_STARTED.json',
                          'logs/BATCH_TERMINAL.json','logs/BATCH_RESOURCE_PAUSE.json'):
                 require(not (old_root/name).exists() and not (old_root/name).is_symlink(),
@@ -609,7 +617,7 @@ def verify(index, selection, root, *, predecessor):
             require(all(a['slot'][key]==b['slot'][key] for key in ('case_binding','shared_public','score_assets','phases'))
                     and file_sha(Path(a['body']))==file_sha(Path(b['body'])),
                     'Public/scoring identity, request bytes or stage resources changed')
-            if build or timeout or explicit:
+            if build or bound_stop or explicit:
                 require(a['slot']['score_binding']==b['slot']['score_binding']
                         and old['files'][a['slot']['score_binding']]==new['files'][b['slot']['score_binding']]
                         and old['files'][a['slot']['profile']]==file_sha(canonical(a['slot']['profile']))
