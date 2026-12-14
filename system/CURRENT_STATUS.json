@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-scored-build-stop-20261214.snapshot.json",
-    "snapshot_id": "develop-system-scored-build-stop-20261214",
-    "scope": "Verify an immutable scored build failure before an ordered BASELINE suffix.",
+    "snapshot": "docs/development/develop-system-first-score-timeout-20261214.snapshot.json",
+    "snapshot_id": "develop-system-first-score-timeout-20261214",
+    "scope": "Bind the single uncalled score after a sealed shell timeout at score preparation.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
