@@ -1,8 +1,8 @@
-"""Authorize a new suffix after a closed, scored infrastructure stop.
+"""Prove a new BASELINE suffix after a closed stop without repeating the retired arm.
 
-This protocol v1 accepts only a contemporaneously corroborated local rootless
-Docker oomd outage. It does not retry the failed arm or infer behavior from
-partial cells. The previous round remains stopped.
+The Docker outage, previously uncalled first score and candidate build failure
+proofs have separate, explicit policies. Each predecessor remains stopped.
+No proof grants model requests, a retry, a score or a behavior label.
 """
 import argparse
 from datetime import datetime, timezone
@@ -135,6 +135,163 @@ def ensure_no_score_workers(live, score, retired):
             require(str(score) not in line and str(live) not in line,'A scorer still refers to the stopped arm')
 
 
+BUILD_POLICY = 'scored-build-stop-v1'
+
+
+def is_build_stop(cfg):
+    return cfg.get('policy') == BUILD_POLICY
+
+
+def one(value):
+    return type(value) is int and value == 1
+
+
+def build_outcome(raw, record, *, case, patch, adapter, contract):
+    """Only a known candidate build result is eligible. Never turn it into a behavior label."""
+    require(raw.get('status') == record.get('status') == 'BUILD_FAIL'
+            and raw.get('case_id') == case and raw.get('patch_sha256') == record.get('patch_sha256') == patch
+            and one(record.get('scorer_invocations')) and one(record.get('exit_code')),
+            'Not a single, bound, failed candidate build')
+    if contract is not None:
+        from contractedge.graph_repair.harness import native_score_result
+        verdict = native_score_result.interpret(raw, contract=contract, case_id=case,
+                                              patch_sha256=patch, adapter_sha256=adapter)
+        require(verdict['exit_code'] == 1 and verdict['reason_code'] == record.get('reason') == 'NATIVE_BUILD_FAIL',
+                'Native failure does not match the original receipt')
+    else:
+        reason = raw.get('reason_code')
+        require(raw.get('adapter_sha256') == adapter and record.get('reason') == reason and
+                reason in ('CANDIDATE_BRIDGE_BUILD_FAILED', 'CANDIDATE_BUILD_FAILED', 'NATIVE_BUILD_FAIL'),
+                'Unknown build reason, adapter or launcher output')
+        if reason == 'NATIVE_BUILD_FAIL':
+            require(bool(HEX.fullmatch(str(raw.get('native_score_sha256', ''))))
+                    and bool(HEX.fullmatch(str(raw.get('native_adapter_sha256', ''))))
+                    and type(raw.get('native_exit_code')) is int,
+                    'Missing native release result binding')
+        else:
+            require(raw.get('cells') == [], 'Unexpected partial cells in build result')
+    return record['reason']
+
+
+def build_evidence(root, old, cfg, unit, plan, item, score_plan, approval, invocation, raw, result, delivery):
+    """Cross-check the stop against the original authority, assets, score exit and ledger."""
+    from round_guard import APPROVAL, CLAIM, verify_approval
+    from contractedge.graph_repair.harness import ordinary_batch
+    slot = cfg['stopped_slot']
+    batch = unit/'batch'
+    freeze = batch/'freeze.json'
+    logs = unit/'logs'
+    idx = old['units'][cfg['original_unit']-1]
+    expected = idx['freeze_sha256']
+    source = unit/'APPROVAL_SOURCE.txt'
+    claim = read(unit/CLAIM)
+    lock_path = unit/'EXECUTION_LOCK.json'
+    lock = bound(lock_path, claim['lock_sha256'])
+    ledger = lock['files']
+    approved = verify_approval(root, old, cfg['original_round_sha256'], source.read_text().strip())
+    require(old['mode'] == plan['mode'] == 'baseline' and item['arm'] == 'BASELINE'
+            and not old.get('delivery_policy') and not plan.get('qualification_only')
+            and not score_plan.get('qualification_only') and score_plan['single_use'] is True
+            and lock['system_commit'] == old['system_commit']
+            and old['implementation_sha256'] == lock['implementation_sha256'] == plan['implementation_sha256']
+            and old['dataset'] == plan['dataset']
+            and claim['freeze_sha256'] == lock['batch_freeze_sha256'] == expected
+            and ledger[str(root/'ROUND.json')] == cfg['original_round_sha256']
+            and ledger[str(root/'SELECTION.json')] == old['selection_sha256']
+            and ledger[str(root/APPROVAL)] == approved and ledger[str(freeze)] == expected
+            and ledger[str(source)] == file_sha(source) and ledger[str(unit/'HISTORY.json')] == file_sha(unit/'HISTORY.json'),
+            'Stopped build was not authorized for its original BASELINE freeze')
+    live, score = (Path(item[k]) for k in ('live_out','score_out'))
+    terminal = read(logs/'BATCH_TERMINAL.json')
+    actual = read(logs/'BATCH_STARTED.json')
+    names = plan['order']
+    at = names.index(slot)
+    require(actual['lock_sha256'] == claim['lock_sha256'] and actual['batch_freeze_sha256'] == expected
+            and actual['pid'] == claim['owner']['pid'] and actual['order'] == names
+            and set(terminal['slots']) == set(names)
+            and all(terminal['slots'][s]['status'] == 'COMPLETED' for s in names[:at])
+            and all(terminal['slots'][s]['status'] == 'NOT_STARTED' for s in names[at+1:])
+            and terminal['slots'][slot]['detail'] == f'{slot} scoring did not return a recognized behavior result (exit 1)'
+            and not (logs/f'{slot}.completion.json').exists() and not (logs/'BATCH_RESOURCE_PAUSE.json').exists(),
+            'The original terminal did not stop solely at the reported score exit')
+    live_approval = unit/'approvals'/f'{slot}.live.json'
+    live_record = read(live_approval)
+    paid = read(live/'paid_claim.json')
+    preflight = read(live/'batch_preflight.json')
+    resource = canonical(plan['resources'])
+    require(paid['run_id'] == live_record['run_id'] == preflight['run_id'] == live.name
+            and live_record['case_id'] == preflight['case_id'] == item['id']
+            and preflight['status'] == 'PASS'
+            and preflight['batch_manifest_sha256'] == plan['files'][str(resource)] == file_sha(resource)
+            and paid['authorization_sha256'] == file_sha(live_approval)
+            and live_record['status'] == 'AUTHORIZED' and live_record['arm'] == 'BASELINE'
+            and live_record['comparison_freeze_sha256'] == expected
+            and paid['initial_request_sha256'] == file_sha(canonical(plan['slots'][slot]['body']))
+            and not paid.get('qualification_only') and live_record['max_calls'] == 24
+            and len(read(live/'money.json')['calls']) <= 24
+            and paid['cap_micro_cny'] == live_record['cap_micro_cny'] == 7_200_000,
+            'Build stop Live, quota, or profile mismatch')
+    assets = item['score_assets']
+    contract = assets.get('result_contract')
+    build_outcome(raw, result, case=item['id'], patch=delivery['patch_sha256'],
+                           adapter=assets['adapter_sha256'], contract=contract)
+    sidecar = logs/f'{slot}.score-approval-receipt.json'
+    score_auth = read(sidecar)
+    binding = batch/'pending-score-bindings'/slot
+    auth_path = binding/'AUTHORIZATION.json'
+    receipt = binding/'FREEZE.json'
+    require(score_auth['score_freeze'] == str(receipt) and score_auth['authorization'] == str(auth_path)
+            and score_auth['batch_freeze_sha256'] == expected and score_auth['slot'] == slot
+            and score_auth['score_freeze_sha256'] == approval['freeze_sha256']
+            and score_auth['authorization_sha256'] == approval['approval_sha256']
+            and score_auth['live_id'] == live.name and score_auth['score_id'] == score.name
+            and score_auth['patch_sha256'] == delivery['patch_sha256']
+            and score_plan.get('result_contract') == contract
+            and score_plan['adapter_sha256'] == assets['adapter_sha256']
+            and score_plan['images'] == assets['images']
+            and score_plan['patch'] == {'path':str(live/'candidate.patch'), 'sha256':delivery['patch_sha256']}
+            and score_plan['source_sha256_with_permissions'] == delivery['final_source_sha256']
+            and score_plan['argv'] == invocation['argv']
+            and invocation['argv'][-4:] == ['--patch',str(live/'candidate.patch'),'--output',str(score/'independent-score')]
+            and invocation['umask'] == '022' and one(invocation['max_calls'])
+            and invocation['preflight_sha256'] == file_sha(score/'preflight.stdout')
+            and one(read(score/'SCORER_STARTED.json')['scorer_invocations'])
+            and one(read(logs/f'{slot}.score.exit.json')['exit_code'])
+            and read(logs/f'{slot}.score.process.json')['ppid'] == claim['owner']['pid']
+            and read(logs/f'{slot}.score.started.json')['argv'][-4:] == [
+                '--freeze',str(receipt),'--authorization',str(auth_path)]
+            and all(score_plan['files'].get(k) == v for k,v in assets['files'].items()),
+            'Invalid independent build score handoff')
+    for inputs in (ledger,plan['files'],score_plan['files']):
+        require(all(HEX.fullmatch(digest) and file_sha(canonical(k)) == digest for k,digest in inputs.items()),
+                'Immutable build stop input drift')
+    calls = read(live/'money.json')['calls']
+    require(all(row['reserved_micro_cny'] <= 300_000 for row in calls)
+            and sum(row['charged_micro_cny'] for row in calls) <= 7_200_000,
+            'Stopped build exceeded its original limits')
+    ordinary_batch.require_post_edit_closure(live,item)
+    paths = [source,root/APPROVAL,root/'ROUND.json',root/'SELECTION.json',unit/'HISTORY.json',live_approval,
+             live/'paid_claim.json',live/'batch_preflight.json',live/'result.json',logs/'BATCH_STARTED.json',
+             logs/f'{slot}.score.started.json',sidecar,score/'preflight.stdout']
+    exit_paths = [logs/f'{slot}.{stage}.exit.json' for stage in ('preflight','draft','live','score-bind')]
+    require(all(read(path)['exit_code'] == 0 for path in exit_paths),'Incomplete earlier stage')
+    for path in (live/'public-checks').glob('*/observation.json'):
+        require(read(path)['status'] in ('EXECUTION_PASS','EXECUTION_FAILED'),'Public check not closed')
+        paths.append(path)
+    actions = live/'candidate-checks/actions.jsonl'
+    if actions.exists():
+        allowed = ordinary_batch.FUSION_PUBLIC_OUTCOMES
+        if item.get('shared_public',{}).get('kind') == 'published-build':
+            allowed = {'EXECUTION_PASS','EXECUTION_FAILED'}
+        for line in actions.read_text().splitlines():
+            row = json.loads(line)
+            require(row.get('status') == 'UNCHANGED' or row.get('observation',{}).get('status') in allowed,
+                    'Unrecognized public action at build stop')
+        paths.append(actions)
+    return paths + exit_paths
+
+
+
 def verify_stop(root, old, cfg):
     """Read original protected outputs, never start a scorer."""
     from round_guard import check_completed, check_prior_unit, slot_identities, unit_batch
@@ -200,10 +357,15 @@ def verify_stop(root, old, cfg):
             and read(score/'CLAIM.json')==approval and invocation['max_calls']==1
             and score_plan['patch_sha256']==invocation['patch_sha256']==result['patch_sha256']==raw['patch_sha256']==delivery['patch_sha256']
             and scorer['scorer_invocations']==result['scorer_invocations']==1
-            and raw['case_id']==item['id'] and raw['adapter_sha256']==score_plan['adapter_sha256']
-            and (result['status'],result['reason'],result['exit_code'])==('EXECUTION_FAIL','CANDIDATE_PROCESS_FAILED',1)
-            and raw['status']=='EXECUTION_FAIL' and raw['reason_code']=='CANDIDATE_PROCESS_FAILED'
-            and not raw['cells'], 'Score is unknown, uncalled, complete, or not an eligible infrastructure stop')
+            and raw['case_id']==item['id'], 'Score is not from the sealed candidate and original launcher')
+    build = is_build_stop(cfg)
+    if build:
+        extra_paths = build_evidence(root,old,cfg,unit,plan,item,score_plan,approval,invocation,raw,result,delivery)
+    else:
+        require(cfg.get('policy') == POLICY and raw['adapter_sha256']==score_plan['adapter_sha256']
+                and (result['status'],result['reason'],result['exit_code'])==('EXECUTION_FAIL','CANDIDATE_PROCESS_FAILED',1)
+                and raw['status']=='EXECUTION_FAIL' and raw['reason_code']=='CANDIDATE_PROCESS_FAILED'
+                and not raw['cells'], 'Score is unknown, uncalled, complete, or not an eligible infrastructure stop')
     process = logs/f'{slot}.score.process.json'
     score_exit = logs/f'{slot}.score.exit.json'
     start,end = read(process),read(score_exit)
@@ -211,21 +373,23 @@ def verify_stop(root, old, cfg):
     absence(start['pid'])
     ensure_no_score_workers(live,score,writers['removed'])
     require(end['exit_code']==1,'Missing original scorer exit')
+    paths = [freeze,unit_lock,terminal_path,claim_path,patch,live/'generation_closed.json',
+             live/'writer_closure.json',live/'money.json',live/'delivery.json',score_plan_path,score_approval,
+             score/'CLAIM.json',score/'SCORER_STARTED.json',score/'INVOCATION.json',score/'RESULT.json',
+             raw_path,process,score_exit]
+    common = {'slot':slot, 'unit':ordinal, 'behavior':'UNKNOWN', 'score_status':result['status'],
+              'score_reason':result['reason'], 'score_invocations':1, **accounting,
+              'patch_sha256':delivery['patch_sha256'], 'candidate_tree':delivery['candidate_tree']}
+    if build:
+        return {**common, 'state':'CLOSED_CANDIDATE_BUILD_STOP', 'evidence':checked_paths(paths+extra_paths)}
     error = canonical(cfg['docker_error_path'])
     require(error.is_relative_to(raw_path.parent) and error.suffix=='.stderr'
             and 'Cannot connect to the Docker daemon' in error.read_text(errors='replace'),
             'Missing same-scorer Docker transport error')
     journal = canonical(cfg['journal_path'])
     event = verify_incident(verified_journal(journal), datetime.fromisoformat(start['utc']),datetime.fromisoformat(end['utc']))
-    evidence = checked_paths([freeze,unit_lock,terminal_path,claim_path,patch,live/'generation_closed.json',
-        live/'writer_closure.json',live/'money.json',live/'delivery.json',score_plan_path,score_approval,
-        score/'CLAIM.json',score/'SCORER_STARTED.json',score/'INVOCATION.json',score/'RESULT.json',raw_path,
-        process,score_exit,error,journal])
-    return {'slot':slot,'unit':ordinal,'state':'CLOSED_INFRASTRUCTURE_STOP','behavior':'UNKNOWN',
-            'score_status':result['status'],'score_reason':result['reason'],'score_invocations':1,
-            **accounting,
-            'patch_sha256':delivery['patch_sha256'],'candidate_tree':delivery['candidate_tree'],
-            'docker_killed_at':event,'evidence':evidence}
+    return {**common, 'state':'CLOSED_INFRASTRUCTURE_STOP', 'docker_killed_at':event,
+            'evidence':checked_paths(paths+[error,journal])}
 
 
 def suffix(original, index, cfg):
@@ -253,6 +417,7 @@ def suffix(original, index, cfg):
 
 
 RESOURCE_POLICY = 'technical-stop-first-score-closure-v1'
+TIMEOUT_POLICY = 'tool-timeout-first-score-closure-v1'
 
 
 def verify_recovered_score(cfg, witness):
@@ -292,7 +457,8 @@ def verify_recovered_score(cfg, witness):
 
 def old_context(cfg):
     common={'policy','original_root','original_round_sha256','original_unit','stopped_slot','stop_sha256','stop_path'}
-    variants={POLICY:{'docker_error_path','journal_path'},RESOURCE_POLICY:{'closure_path','closure_sha256'}}
+    variants={POLICY:{'docker_error_path','journal_path'}, RESOURCE_POLICY:{'closure_path','closure_sha256'},
+              TIMEOUT_POLICY:{'closure_path','closure_sha256'},BUILD_POLICY:set()}
     require(cfg.get('policy') in variants and set(cfg)==common|variants[cfg['policy']],
             'Invalid technical continuation configuration')
     root = canonical(cfg['original_root'])
@@ -320,24 +486,37 @@ def verify(index, selection, root, *, predecessor):
     original, prior, picked = old_context(cfg)
     stop = bound(canonical(cfg['stop_path']),cfg['stop_sha256'])
     require(original!=root,'Continuation cannot use itself as predecessor')
-    recovered=cfg['policy']==RESOURCE_POLICY
+    timeout=cfg['policy']==TIMEOUT_POLICY
+    recovered=timeout or cfg['policy']==RESOURCE_POLICY
+    build=is_build_stop(cfg)
     if recovered:
         evidence=stop['original_evidence']
         require(stop['original_unit']==cfg['original_unit'] and stop['slot']==cfg['stopped_slot']
                 and stop['score_state']['state']=='NEVER_STARTED'
                 and selection.get('resource_wait_policy')=='resource-admission-wait-v1',
                 'Invalid resource-stopped suffix selection')
+        if timeout:
+            from recovery_score import TOOL_STOP
+            require(stop['historical_delivery']==TOOL_STOP and stop['first_score_authorized'] is False
+                    and prior.get('resource_wait_policy')==index.get('resource_wait_policy')=='resource-admission-wait-v1',
+                    'Different timeout or resource policy')
         verify_recovered_score(cfg,stop)
     else:
         evidence=stop['evidence']
-        require(stop['state']=='CLOSED_INFRASTRUCTURE_STOP' and stop['slot']==cfg['stopped_slot']
+        state = 'CLOSED_CANDIDATE_BUILD_STOP' if build else 'CLOSED_INFRASTRUCTURE_STOP'
+        if build:
+            require(stop['score_status']=='BUILD_FAIL' and one(stop['score_invocations'])
+                    and prior.get('resource_wait_policy')=='resource-admission-wait-v1'
+                    and index.get('resource_wait_policy')==prior['resource_wait_policy'],
+                    'Missing scored build result or resource admission')
+        require(stop['state']==state and stop['slot']==cfg['stopped_slot']
                 and stop['unit']==cfg['original_unit'] and stop['behavior']=='UNKNOWN'
-                and stop['score_invocations']==1, 'Invalid closed infrastructure receipt')
+                and stop['score_invocations']==1, 'Invalid closed stop receipt')
     require(evidence and all(HEX.fullmatch(v) and file_sha(canonical(k))==v for k,v in evidence.items()),
-            'Infrastructure stop evidence changed')
+            'Original stop evidence changed')
     expected = suffix(picked,prior,cfg)
     identity={'mode':'baseline',KEY:cfg,'units':expected}
-    if recovered:
+    if recovered or build:
         identity['resource_wait_policy']='resource-admission-wait-v1'
     require(selection==identity and index['mode']=='baseline'
             and all(index[k]==prior[k] for k in ('dataset','implementation_sha256'))
@@ -348,9 +527,9 @@ def verify(index, selection, root, *, predecessor):
         from round_guard import baseline_series, require_baseline_predecessors
         require_baseline_predecessors(original,prior,baseline_series(picked,prior['mode']),qualification=False)
         if recovered:
-            from recovery_score import resource_proof
-            require(resource_proof(original,cfg['original_unit'],cfg['original_round_sha256'],
-                                   stop['terminal_sha256'],cfg['stopped_slot'])==stop,
+            from recovery_score import RESOURCE_STOP, TOOL_STOP, unscored_proof
+            require(unscored_proof(original,cfg['original_unit'],cfg['original_round_sha256'],
+                                   stop['terminal_sha256'],cfg['stopped_slot'],TOOL_STOP if timeout else RESOURCE_STOP)==stop,
                     'Held candidate no longer closes as declared')
         else:
             require(verify_stop(original,prior,cfg)==stop,'Source evidence no longer closes as declared')
@@ -359,6 +538,11 @@ def verify(index, selection, root, *, predecessor):
         old_root = original/f"unit-{want['original_unit']:02d}"
         old = bound(old_root/'batch/freeze.json',prior['units'][want['original_unit']-1]['freeze_sha256'])
         new = bound(root/f"unit-{unit['number']:02d}"/'batch/freeze.json',unit['freeze_sha256'])
+        if (build or timeout) and want['original_unit'] != cfg['original_unit']:
+            for name in ('EXECUTION_LOCK.json','APPROVAL_SOURCE.txt','HISTORY.json','logs/BATCH_STARTED.json',
+                         'logs/BATCH_TERMINAL.json','logs/BATCH_RESOURCE_PAUSE.json'):
+                require(not (old_root/name).exists() and not (old_root/name).is_symlink(),
+                        'Original successor has already been bound or started')
         if want['original_unit']!=cfg['original_unit']:
             require(not (old_root/'ROUND_UNIT_CLAIM.json').exists() and not (old_root/'ROUND_UNIT_CLAIM.json').is_symlink(),
                     'Original successor unit already claimed')
@@ -372,6 +556,13 @@ def verify(index, selection, root, *, predecessor):
             require(all(a['slot'][key]==b['slot'][key] for key in ('case_binding','shared_public','score_assets','phases'))
                     and file_sha(Path(a['body']))==file_sha(Path(b['body'])),
                     'Public/scoring identity, request bytes or stage resources changed')
+            if build or timeout:
+                require(a['slot']['score_binding']==b['slot']['score_binding']
+                        and old['files'][a['slot']['score_binding']]==new['files'][b['slot']['score_binding']]
+                        and old['files'][a['slot']['profile']]==file_sha(canonical(a['slot']['profile']))
+                        and new['files'][b['slot']['profile']]==file_sha(canonical(b['slot']['profile']))
+                        and a['quote']['sha256']==b['quote']['sha256']==file_sha(canonical(b['body'])),
+                        'Original registration, profile or wire identity changed')
             require(method_profile(old,a)==method_profile(new,b),'Method profile changed')
     n = sum(len(unit['slots']) for unit in index['units'])
     require(index['limits']=={'calls_per_arm':24,'reservation_micro_cny':300000,'arm_micro_cny':7200000,
@@ -448,22 +639,35 @@ def claim_continuation(cfg, root, digest, unit, write_exact):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for flag in ('original-root','journal-path','docker-error-path','out'):
+    for flag in ('original-root','out'):
         parser.add_argument('--'+flag,type=Path,required=True)
+    for flag in ('journal-path','docker-error-path'):
+        parser.add_argument('--'+flag,type=Path)
+    parser.add_argument('--scored-build', action='store_true',
+                        help='Witness a closed, already scored candidate build failure')
     for flag in ('original-round-sha256','stopped-slot'):
         parser.add_argument('--'+flag,required=True)
     parser.add_argument('--original-unit',type=int,required=True)
     args = parser.parse_args()
+    incident=(args.journal_path, args.docker_error_path)
+    if args.scored_build and any(incident):
+        parser.error('A closed build result cannot use Docker incident evidence')
+    if not args.scored_build and not all(incident):
+        parser.error('Docker incident needs both --journal-path and --docker-error-path')
     from run_pair import write_exact
-    cfg={'policy':POLICY,**{k:str(canonical(v)) if isinstance(v,Path) else v
-                          for k,v in vars(args).items() if k!='out'}}
+    cfg={'policy':BUILD_POLICY if args.scored_build else POLICY,
+         **{k:str(canonical(v)) if isinstance(v,Path) else v
+            for k,v in vars(args).items() if k not in ('out','scored_build') and v is not None}}
     stop_path=args.out.with_suffix('.stop.json').absolute()
     cfg.update(stop_path=str(stop_path),stop_sha256='')
     root,index,selection = old_context(cfg)
     stop = verify_stop(root,index,cfg)
+    picked = {'mode':'baseline',KEY:cfg,'units':suffix(selection,index,cfg)}
+    if args.scored_build:
+        picked['resource_wait_policy']='resource-admission-wait-v1'
     write_exact(stop_path,stop)
     cfg['stop_sha256']=file_sha(stop_path)
-    write_exact(args.out,{'mode':'baseline',KEY:cfg,'units':suffix(selection,index,cfg)})
+    write_exact(args.out,picked)
 
 
 if __name__=='__main__':
