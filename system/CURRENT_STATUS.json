@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-extended-score-bind-20261214.snapshot.json",
-    "snapshot_id": "develop-system-extended-score-bind-20261214",
-    "scope": "Validate the original extended scoring assets before resource checks and bind one verified, uncalled first score after a file-map rejection. Preserve closed BASELINE slots, generation, billing, score time and prior claims.",
+    "snapshot": "docs/development/develop-system-batch3-reviewed-extended-score-20261214.snapshot.json",
+    "snapshot_id": "develop-system-batch3-reviewed-extended-score-20261214",
+    "scope": "Third-batch review of the extended scoring inventory and the deployed first-parent continuation chain. No generation or registration changes.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
