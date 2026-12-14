@@ -175,3 +175,35 @@ def test_policy_bootstrap_checks_its_parent_and_both_runtime_contents(two_releas
     wrong = advance(repo, {succession.ROUND_GUARD: ['replacement guard']})
     with pytest.raises(ValueError, match='protected path'):
         verified_score_successor(repo, prior, wrong, succession.REVIEWED_POLICY)
+
+
+def test_policy_review_updater_cannot_edit_round_guard_or_scorer(two_releases, monkeypatch):
+    repo, prior, parent, _ = two_releases
+    monkeypatch.setattr(succession, 'CONTINUATION_REVIEW_PARENT', parent)
+    (repo/succession.REVIEW_VERIFIER).write_bytes(Path(succession.__file__).read_bytes())
+    guard = ['same guard is required']
+    altered = advance(repo, {succession.ROUND_GUARD: guard})
+    with pytest.raises(ValueError, match='protected path'):
+        verified_score_successor(repo, prior, altered, succession.REVIEWED_POLICY)
+
+
+def test_only_the_matching_review_module_can_add_the_review(two_releases, monkeypatch):
+    repo, prior, parent, _ = two_releases
+    monkeypatch.setattr(succession, 'CONTINUATION_REVIEW_PARENT', parent)
+    (repo/succession.REVIEW_VERIFIER).write_bytes(Path(succession.__file__).read_bytes())
+    added = advance(repo, {'system/CURRENT_STATUS.json': ['metadata']})
+    assert verified_score_successor(repo, prior, added, succession.REVIEWED_POLICY) == ('LATER',)
+    later = advance(repo, {succession.REVIEW_VERIFIER: ['unrelated policy']})
+    with pytest.raises(ValueError, match='protected path'):
+        verified_score_successor(repo, prior, later, succession.REVIEWED_POLICY)
+
+
+def test_closure_paths_are_never_globally_allowlisted(two_releases):
+    repo, prior, parent, _ = two_releases
+    for path in ('system/release/technical_stop_continuation.py',
+                 'system/release/recovery_score.py', 'system/release/live.py',
+                 'system/release/run_pair.py', 'system/release/round_guard.py'):
+        changed = advance(repo, {path: ['a different change']})
+        with pytest.raises(ValueError, match='protected path'):
+            verified_score_successor(repo, parent, changed, succession.REVIEWED_POLICY)
+        parent = changed

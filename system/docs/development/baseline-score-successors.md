@@ -58,3 +58,21 @@ The opt-in path protects both the verifier and the round guard on every later
 edge. Its bootstrap is restricted to the reviewed maintenance parent, the
 exact round-guard digest, and the verifier actually executing the check. The
 existing append-only policy retains its historical behavior.
+
+## Continuations through the second BASELINE batch
+
+The reviewed path now pins the already deployed bootstrap and three specific
+first-parent changes. The build-stop release requires one confirmed vote,
+closed processes, immutable delivery and settled charges. Tool timeout recovery
+requires first-score proof, its own approval and verified closure. The explicit
+public route change is confined to a frozen BASELINE profile whose original
+slot carries a null shared route. It checks the native vote and retains the
+original public tool. No method prompt, generation limits, case membership or
+existing scoring registration changed in these three releases.
+
+Each edge binds both commit IDs, the exact tree and the full protected path set.
+The review module can be installed only directly on the last reviewed parent
+when its bytes match the executing verifier and the guard stays unchanged.
+The default policy remains strict. These checks never supply terminal receipts,
+model authority, a claim, or a permission to run. Third-batch selection still
+requires the original two series roots and independently validated real suffixes.

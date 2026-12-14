@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-explicit-only-closure-20261214.snapshot.json",
-    "snapshot_id": "develop-system-explicit-only-closure-20261214",
-    "scope": "Normalize the unshared explicit route for terminal checks and verify an already scored historical stop.",
+    "snapshot": "docs/development/develop-system-batch3-reviewed-continuations-20261214.snapshot.json",
+    "snapshot_id": "develop-system-batch3-reviewed-continuations-20261214",
+    "scope": "Pin the exact three previously deployed BASELINE continuation edges across ordered batches",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
