@@ -1498,6 +1498,17 @@
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
+      },
+      "baseline_score_registration_qualification": {
+        "scope": "BASELINE",
+        "synthetic_public_delivery": "PASSED",
+        "rootless_permissions": "PASSED",
+        "evaluation_adapter": "native-release-score-route-v1",
+        "official_score_calls": 0,
+        "engineering_reference_count": 1,
+        "engineering_reference_result": "PASS",
+        "engineering_score_receipt_sha256": "c72a22b560c5e3217fd296a6d800a044715451f0e46a5d8704fc6d828784b25e",
+        "engineering_closure_sha256": "85299ae92371b471c3bbc5db51e59346dd08ebefeeac048756c394827ea44c9d"
       }
     },
     "RW-ARGO-CD-27136": {
@@ -2361,6 +2372,17 @@
       "overlay_files": {
         "manifest.json": "fd4233206ee338c03fac60cb119a14823e607ee863cc4adca00213f17a1ab8af",
         "task.yaml": "ee8c2dabdb87fdbc8d59072522d4413cea97058bb9b98e2ccf93e9d97260e2c0"
+      },
+      "baseline_score_registration_qualification": {
+        "scope": "BASELINE",
+        "synthetic_public_delivery": "PASSED",
+        "rootless_permissions": "PASSED",
+        "evaluation_adapter": "native-release-score-route-v1",
+        "official_score_calls": 0,
+        "engineering_reference_count": 1,
+        "engineering_reference_result": "PASS",
+        "engineering_score_receipt_sha256": "e0eed855cd2ba7419e7365eeece17b32075059ab0b64fbdee873aa492d997ed3",
+        "engineering_closure_sha256": "0acca872612c1ee4fcce5bcebe220754d4676a602164367d43d6a20131555aa4"
       }
     },
     "RW-DAPR-9173": {
@@ -2504,6 +2526,17 @@
       "overlay_files": {
         "manifest.json": "f823c8a77b97018d332938059082d9a92e6b9125d8d41ab8291ef1edd4a3df6a",
         "task.yaml": "183ecc6d882a3240fba283438cdc8298cc3b87e47c7fa68fdfb11cda13da53d5"
+      },
+      "baseline_score_registration_qualification": {
+        "scope": "BASELINE",
+        "synthetic_public_delivery": "PASSED",
+        "rootless_permissions": "PASSED",
+        "evaluation_adapter": "native-release-score-route-v1",
+        "official_score_calls": 0,
+        "engineering_reference_count": 1,
+        "engineering_reference_result": "PASS",
+        "engineering_score_receipt_sha256": "8812c6ea4a4cd92a3494be796944b614bbde6a27e72a0d676ee927a0f0979d87",
+        "engineering_closure_sha256": "e7a3f5142341e25e2731f7b08dbbbc8f4897f070c5c0ab4ddca8f731236cd05b"
       }
     },
     "RW-HAPROXY-HASH-NUMERIC-001": {
@@ -2524,6 +2557,17 @@
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
+      },
+      "baseline_score_registration_qualification": {
+        "scope": "BASELINE",
+        "synthetic_public_delivery": "PASSED",
+        "rootless_permissions": "PASSED",
+        "evaluation_adapter": "native-release-score-route-v1",
+        "official_score_calls": 0,
+        "engineering_reference_count": 1,
+        "engineering_reference_result": "PASS",
+        "engineering_score_receipt_sha256": "0f46d8e531de43371e0b4b38d691449ece2621c9005e5a0eda96747100604d19",
+        "engineering_closure_sha256": "4705a4fab665a92cbb701468212233ce0caeacb46de9f5a9ea63751122962150"
       }
     },
     "RW-HAPROXY-REDIRECT-QS-001": {
@@ -2544,6 +2588,17 @@
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
+      },
+      "baseline_score_registration_qualification": {
+        "scope": "BASELINE",
+        "synthetic_public_delivery": "PASSED",
+        "rootless_permissions": "PASSED",
+        "evaluation_adapter": "native-release-score-route-v1",
+        "official_score_calls": 0,
+        "engineering_reference_count": 1,
+        "engineering_reference_result": "PASS",
+        "engineering_score_receipt_sha256": "562c026fe9a4a4319da8065c5c3ebce3c4c7b55f19cd32d8925408fb1d943f1f",
+        "engineering_closure_sha256": "442d22b0d1f8b0ab8620aedd6134813ce45c01e6c54742350d9745eea36db9a2"
       }
     },
     "RW-HELM-CONTROLLER-1411": {
@@ -2693,6 +2748,17 @@
         "permission": "NOT_TESTED",
         "historical_same_identity": "NOT_CONFIRMED",
         "new_formal_scoring_invocations": 0
+      },
+      "baseline_score_registration_qualification": {
+        "scope": "BASELINE",
+        "synthetic_public_delivery": "PASSED",
+        "rootless_permissions": "PASSED",
+        "evaluation_adapter": "native-release-score-route-v1",
+        "official_score_calls": 0,
+        "engineering_reference_count": 1,
+        "engineering_reference_result": "PASS",
+        "engineering_score_receipt_sha256": "ccb128d25e6341fa807bbdbf3a254b27bb53e8772284259745214813b4223476",
+        "engineering_closure_sha256": "a54f14ff4130b4dc44103e3a9b1e07aa9c5b27af29ac0fa15534639a617ec2d4"
       }
     },
     "RW-KEDA-7777": {

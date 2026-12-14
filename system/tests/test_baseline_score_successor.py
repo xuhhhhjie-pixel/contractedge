@@ -278,3 +278,52 @@ def test_a_new_score_deadline_change_needs_its_own_review(two_releases, monkeypa
     replacement = advance(repo, {path: ['unreviewed deadline']})
     with pytest.raises(ValueError, match='protected path'):
         verified_score_successor(repo, parent, replacement, succession.REVIEWED_POLICY)
+
+
+def test_entire_baseline_roster_has_score_and_stage_registration():
+    release = Path(__file__).resolve().parents[1] / 'release'
+    roster = json.loads((release/'main140_cases.json').read_bytes())['cases']
+    base = json.loads((release/'cases.json').read_bytes())
+    extra = json.loads((release/'main140_score_locks.json').read_bytes())
+    assert len(roster) == 150
+    assert not set(base) & set(extra)
+    assert set(base) | set(extra) == set(roster)
+    for case, registered in extra.items():
+        assert registered['score_public_identity']['broken-source.tar.gz'] == roster[case]['source_sha256']
+        # Legacy assets can have distinct publisher and case version labels.
+        assert registered['case_version'] and registered['score_published_release']
+        assert registered['score_images']
+        assert 'BASELINE' in registered['resource_floors']
+
+
+@pytest.mark.parametrize('case', ['RW-ALLOY-6818', 'RW-DAPR-10220', 'RW-ISTIO-2944',
+                                 'RW-HAPROXY-0D540394', 'RW-HAPROXY-REDIRECT-QS-001',
+                                 'RW-HAPROXY-HASH-NUMERIC-001'])
+def test_third_batch_r5_direct_locks_and_measurement_evidence(case):
+    release = Path(__file__).resolve().parents[1] / 'release'
+    row = json.loads((release/'main140_score_locks.json').read_bytes())[case]
+    data = json.loads((release/'CASE_QUALIFICATION.json').read_bytes())['cases'][case]
+    proof = data['baseline_score_registration_qualification']
+    assert row['case_version'] == row['score_published_release'] == data['case_version']
+    assert row['case_version'] == json.loads((release/'main140_cases.json').read_bytes())['cases'][case]['release']
+    assert proof['scope'] == 'BASELINE' and proof['official_score_calls'] == 0
+    assert proof['rootless_permissions'] == proof['synthetic_public_delivery'] == 'PASSED'
+    assert proof['engineering_reference_count'] == 1 and proof['engineering_reference_result'] == 'PASS'
+    for k in ('engineering_closure_sha256', 'engineering_score_receipt_sha256'):
+        assert len(proof[k]) == 64 and len(bytes.fromhex(proof[k])) == 32
+    lock = row['score_admin_lock']
+    assert lock['entry'] == 'native_release_score.py' and lock['scorer_timeout_seconds'] == 3600
+    mapping = lock['evaluation']
+    assert mapping[f'native-release-routes/{case}.json'] == row['score_identity']['adapter_sha256']
+    folder = f'R5/{case}/native/'
+    assert folder+'NATIVE.json' in mapping
+    assert list(mapping.values()).count(data['public_broken_sha256']) == 1
+    assert len(mapping) == (6 if case == 'RW-DAPR-10220' else 8)
+    assert all(not Path(name).is_absolute() and '..' not in Path(name).parts and
+               not name.endswith('.patch') and len(bytes.fromhex(value)) == 32
+               for name, value in mapping.items())
+    assert set(row['resource_floors']) == {'BASELINE'}
+    phases = row['resource_floors']['BASELINE']
+    for phase in ('live_required_free', 'sealed_retained', 'score_required_free', 'post_score_retained'):
+        assert all(type(phases[phase][k]) is int and phases[phase][k] > 0 for k in ('bytes', 'inodes'))
+    assert phases['score_required_free']['bytes'] >= 8 * 1024**3

@@ -100,3 +100,40 @@ deadline remains a consumed scoring call with unknown behavior. Recheck
 the real closure chain before using it as a predecessor. No replacement
 candidate, repeated scoring call or change to the generation contract is
 permitted by this transition.
+
+### Completing the third BASELINE batch
+
+The six added R5 registrations cover Alloy 6818, Dapr 10220, Istio 2944
+and the three HAProxy cases (0D540394, REDIRECT-QS and HASH-NUMERIC).
+Existing registrations, method settings and the separate dual-arm
+qualification scope are unchanged. Every new entry is BASELINE-only.
+Do not infer paired eligibility from this list.
+
+The deployed native adapters are pinned to the released input bytes.
+For these six cases only, the public score lock covers the outer files
+and the digest of a private manifest. The controlled evaluation host
+uses the evaluator-side helper in
+[PR 105](https://github.com/xuhhhhjie-pixel/contractedge/pull/105)
+at commit `ad91ef08fa64a896ea74fb67b7e84d4a40eb3410`.
+Reconstruct and verify the complete file map from the exact bound
+manifest before installing the private admin binding. Recheck both
+the expanded binding and the scored candidate with the official entry
+point. A missing or changed private member invalidates the binding.
+Keep the private manifest, member list and calibration inputs outside
+the method workspace and repository.
+
+Engineering acceptance included synthetic public delivery, rootless
+permission probes, invalid inputs, per-stage cleanup tests and native
+interruptions. Each reference calibration was verified against the
+same task and Broken identity. The Dapr calibration and attributable
+resource capture were reused after checking the relocated input bytes.
+Reference outcomes qualify the evaluator only. They never supply a
+formal candidate or count towards BASELINE results. Registered resource
+floors include headroom for the measured phases and retained files.
+Use the actual free-space and memory checks before dispatch.
+
+The HAProxy native trigger can start before the control process.
+Identify each sampled stage by the first observation of its ownership
+record and exact Docker ID. Verify those identities against the closure
+receipts. Never infer the active stage from the order of a mapping.
+Compute the overall high-water mark from all original measurements.

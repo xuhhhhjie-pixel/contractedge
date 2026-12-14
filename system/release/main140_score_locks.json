@@ -5713,6 +5713,77 @@
     },
     "score_published_release": "r5-v3.4-rebuilt-20261126"
   },
+  "RW-ALLOY-6818": {
+    "case_version": "r5-v3.4-rebuilt-20261126",
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 7776846452,
+          "inodes": 120000
+        },
+        "post_score_retained": {
+          "bytes": 2415919104,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 17179869184,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 2147483648,
+          "inodes": 50000
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "native_release_score.py",
+      "evaluation": {
+        "R5/RW-ALLOY-6818/native/NATIVE.json": "1e92fbf4598ed4cf9ffe7f3c4a78714456e668093a7b2d38ea02335730378bf7",
+        "R5/RW-ALLOY-6818/native/bundle/files/evaluation/R5/RW-ALLOY-6818/scorer-v2-preparation/adapter.json": "a6d7675da65ffdc54016441cad3da133756adb65e37567aa20199c681dfd625a",
+        "R5/RW-ALLOY-6818/native/bundle/files/public/R5/tasks/RW-ALLOY-6818/source.tar.gz": "36a79ad9bedd16b87003882fff8d18d4c533420f11db6f2fa634dc8aa3e159db",
+        "R5/RW-ALLOY-6818/native/file_result_handoff.py": "28b4bc7430ac72f4eb21cdc0a65a0dd60a72080d2817fba4145b60c511ae9367",
+        "R5/RW-ALLOY-6818/native/haproxy_directory_attachment.py": "b52f437227132cea883b39166ab8c51ba209166e74b357fee30e8f924e808d1c",
+        "R5/RW-ALLOY-6818/native/r5_managed_release.py": "2f7b8b63973cd763a6714b002a77a8b0c66f39a2c569d4b035662abf9d367c8e",
+        "R5/RW-ALLOY-6818/native/r5_runtime.py": "e3959c8e0ba9fb363d498fa559f73d5f65e624499584b49d14111dfd5d2d6734",
+        "native-release-routes/RW-ALLOY-6818.json": "fd8c2dff355652cdf83099c3e80965a48f2b7fe8dcc16d48274fd4887d26208b"
+      },
+      "runtime_resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 1024
+      },
+      "sample": "internal/component/loki/source/reconcile.go",
+      "scorer_timeout_seconds": 3600,
+      "source_mount_mode": "readonly",
+      "tools": {
+        "native_release_score.py": "62d87091562fb192ef9c68a5af5829331904d989e36353d606b8ecb7efb3392f",
+        "score_time_envelope.py": "ad56ca231160500724433669f13d9934bd39d03058fd15d3c3ba5a778d34092f",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "fd8c2dff355652cdf83099c3e80965a48f2b7fe8dcc16d48274fd4887d26208b",
+      "baseline_tree": "76916d49cdd862f6c59ae94d9cf684061e7a9ff1",
+      "broken_source_sha256_with_permissions": "cda4d0fb566dc74853c3350c0b8f0400e5dcbcb97d3661ed46a81e75b9173859"
+    },
+    "score_images": {
+      "golang@sha256:116d58cbd88c1297624acc6e967a060012422bacf9930927e23fb719189c6f36": "sha256:116d58cbd88c1297624acc6e967a060012422bacf9930927e23fb719189c6f36",
+      "python@sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b": "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b"
+    },
+    "score_public_identity": {
+      "RW-ALLOY-6818.json": "fd8c2dff355652cdf83099c3e80965a48f2b7fe8dcc16d48274fd4887d26208b",
+      "broken-source.tar.gz": "36a79ad9bedd16b87003882fff8d18d4c533420f11db6f2fa634dc8aa3e159db"
+    },
+    "score_published_release": "r5-v3.4-rebuilt-20261126"
+  },
   "RW-ARGO-CD-23823": {
     "case_version": "R2-v2.1-frozen-20261204",
     "resource_floors": {
@@ -9835,6 +9906,75 @@
     },
     "score_published_release": "r2-v2"
   },
+  "RW-DAPR-10220": {
+    "case_version": "r5-v3.4-rebuilt-20261126",
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 5368709120,
+          "inodes": 120000
+        },
+        "post_score_retained": {
+          "bytes": 1610612736,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 19327352832,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "native_release_score.py",
+      "evaluation": {
+        "R5/RW-DAPR-10220/native/NATIVE.json": "3a0fb1663712e7cc5d6c0ccecd7773669b2644562f5c15a707a2b5881caf6384",
+        "R5/RW-DAPR-10220/native/inputs/contractedge/audits/r3-r5-v3.2-acceptance-20261124/evidence/remediation/RW-DAPR-10220/target-request-observation/adapter.json": "eafc42b3ab255f61d5b0af9c345a126fdad9bc6626b8cfb4a23631dcf7a9ddc4",
+        "R5/RW-DAPR-10220/native/inputs/contractedge/benchmark-ready-export/benchmark/ContractEdge-formal150-v1-build/evaluation/R5/RW-DAPR-10220/broken-source.tar.gz": "bd09fde66e4a5b90fab7374787e9b0e48682642f2a9f9e43b53c7ba174902ce8",
+        "R5/RW-DAPR-10220/native/review_dapr_receipt.py": "35e41f4545d32560871326a6ef7b15b59358a782c00428798a13f0c7a5e029fc",
+        "R5/RW-DAPR-10220/native/run_dapr_score_release.py": "895828e34f321bf315f96f352f31cd6a57f578e02b7fa0efb3c2a38c542dda18",
+        "native-release-routes/RW-DAPR-10220.json": "39595258ce56e30af441e6546c61ac3ebafdf9bd2290dc593fc3b31f1a284550"
+      },
+      "runtime_resources": {
+        "cpus": 2,
+        "memory_bytes": 7516192768,
+        "pids": 256
+      },
+      "sample": "pkg/acl/acl.go",
+      "scorer_timeout_seconds": 3600,
+      "source_mount_mode": "readonly",
+      "tools": {
+        "native_release_score.py": "62d87091562fb192ef9c68a5af5829331904d989e36353d606b8ecb7efb3392f",
+        "score_time_envelope.py": "ad56ca231160500724433669f13d9934bd39d03058fd15d3c3ba5a778d34092f",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "39595258ce56e30af441e6546c61ac3ebafdf9bd2290dc593fc3b31f1a284550",
+      "baseline_tree": "097b23db574426a95b2bae405126d0b12897374d",
+      "broken_source_sha256_with_permissions": "d23282532ceaaf5b610914136475bf9dd0f321beb1f83f602b19f8ec8cf5a46b"
+    },
+    "score_images": {
+      "golang:1.26.8-bookworm@sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+      "python@sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b": "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b"
+    },
+    "score_public_identity": {
+      "RW-DAPR-10220.json": "39595258ce56e30af441e6546c61ac3ebafdf9bd2290dc593fc3b31f1a284550",
+      "broken-source.tar.gz": "bd09fde66e4a5b90fab7374787e9b0e48682642f2a9f9e43b53c7ba174902ce8"
+    },
+    "score_published_release": "r5-v3.4-rebuilt-20261126"
+  },
   "RW-DAPR-9173": {
     "case_version": "r5-v3.4-rebuilt-20261126",
     "resource_floors": {
@@ -10146,6 +10286,220 @@
     "score_public_identity": {
       "adapter-v2.json": "75fcba3ea83b23dae8a67eaa20b82d45bc8dbcef81deaec5f20819317a01124a",
       "broken-source.tar.gz": "f410ab1b6b2bdeabbe875554ff062d921468d2044fa69103562d2fb7c459dcaf"
+    },
+    "score_published_release": "r5-v3.4-rebuilt-20261126"
+  },
+  "RW-HAPROXY-0D540394": {
+    "case_version": "r5-v3.4-rebuilt-20261126",
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 5368709120,
+          "inodes": 120000
+        },
+        "post_score_retained": {
+          "bytes": 1610612736,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 25769803776,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "native_release_score.py",
+      "evaluation": {
+        "R5/RW-HAPROXY-0D540394/native/NATIVE.json": "474982b2a502e2196a88616c49b0298ff8d41ae9a815621f498486e49abfe141",
+        "R5/RW-HAPROXY-0D540394/native/assets/0004.bin": "2945e3e5444c03b6bb3cd0b0ca9e2bb14871509f75a885a847193945b5a49750",
+        "R5/RW-HAPROXY-0D540394/native/assets/0006.bin": "9653e4e0bab83f57e46c33bb711b66f86fcb0fc4b6fd915d4ad28f4b3ac22142",
+        "R5/RW-HAPROXY-0D540394/native/file_result_handoff.py": "28b4bc7430ac72f4eb21cdc0a65a0dd60a72080d2817fba4145b60c511ae9367",
+        "R5/RW-HAPROXY-0D540394/native/haproxy_directory_attachment.py": "b52f437227132cea883b39166ab8c51ba209166e74b357fee30e8f924e808d1c",
+        "R5/RW-HAPROXY-0D540394/native/r5_managed_release.py": "2f7b8b63973cd763a6714b002a77a8b0c66f39a2c569d4b035662abf9d367c8e",
+        "R5/RW-HAPROXY-0D540394/native/r5_runtime.py": "e3959c8e0ba9fb363d498fa559f73d5f65e624499584b49d14111dfd5d2d6734",
+        "native-release-routes/RW-HAPROXY-0D540394.json": "3f4b7db34128e017dd6dddcd9d2c154bfb63353e6d0c3e9271bd1f66c8b747f9"
+      },
+      "runtime_resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 256
+      },
+      "sample": "src/_ceb_addr.c",
+      "scorer_timeout_seconds": 3600,
+      "source_mount_mode": "writable",
+      "tools": {
+        "native_release_score.py": "62d87091562fb192ef9c68a5af5829331904d989e36353d606b8ecb7efb3392f",
+        "score_time_envelope.py": "ad56ca231160500724433669f13d9934bd39d03058fd15d3c3ba5a778d34092f",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "3f4b7db34128e017dd6dddcd9d2c154bfb63353e6d0c3e9271bd1f66c8b747f9",
+      "baseline_tree": "b049e04a09b9bbe0ef20978dd3addd3a1f3be66a",
+      "broken_source_sha256_with_permissions": "dd7da907f6b11eee5110a90f359f850e1c41d6747c4aaa1da22e9c6e761448cd"
+    },
+    "score_images": {
+      "golang:1.26.8-bookworm@sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+      "python@sha256:2e32f7d302adc1c37428355c1e646897c0c53f4fd60b6a551245fb90ee129f91": "sha256:2e32f7d302adc1c37428355c1e646897c0c53f4fd60b6a551245fb90ee129f91",
+      "python@sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b": "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b"
+    },
+    "score_public_identity": {
+      "RW-HAPROXY-0D540394.json": "3f4b7db34128e017dd6dddcd9d2c154bfb63353e6d0c3e9271bd1f66c8b747f9",
+      "broken-source.tar.gz": "9653e4e0bab83f57e46c33bb711b66f86fcb0fc4b6fd915d4ad28f4b3ac22142"
+    },
+    "score_published_release": "r5-v3.4-rebuilt-20261126"
+  },
+  "RW-HAPROXY-HASH-NUMERIC-001": {
+    "case_version": "r5-v3.4-rebuilt-20261126",
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 5368709120,
+          "inodes": 120000
+        },
+        "post_score_retained": {
+          "bytes": 1610612736,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 8589934592,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "native_release_score.py",
+      "evaluation": {
+        "R5/RW-HAPROXY-HASH-NUMERIC-001/native/NATIVE.json": "c1c26e0b9c26213655dd4f3ce17fca278fe4faa44125d2ee494390e470eef828",
+        "R5/RW-HAPROXY-HASH-NUMERIC-001/native/assets/0004.bin": "384c4fd3150aedcfa37f27714ecefb3db59ac2aa549ecbddba72dacc2251c7a5",
+        "R5/RW-HAPROXY-HASH-NUMERIC-001/native/assets/0024.bin": "b36ce7c52a86ce534ee8832c0622dec19700cdd7fa03b1fc3d3278743e34d3f4",
+        "R5/RW-HAPROXY-HASH-NUMERIC-001/native/file_result_handoff.py": "28b4bc7430ac72f4eb21cdc0a65a0dd60a72080d2817fba4145b60c511ae9367",
+        "R5/RW-HAPROXY-HASH-NUMERIC-001/native/haproxy_directory_attachment.py": "b52f437227132cea883b39166ab8c51ba209166e74b357fee30e8f924e808d1c",
+        "R5/RW-HAPROXY-HASH-NUMERIC-001/native/r5_managed_release.py": "2f7b8b63973cd763a6714b002a77a8b0c66f39a2c569d4b035662abf9d367c8e",
+        "R5/RW-HAPROXY-HASH-NUMERIC-001/native/r5_runtime.py": "e3959c8e0ba9fb363d498fa559f73d5f65e624499584b49d14111dfd5d2d6734",
+        "native-release-routes/RW-HAPROXY-HASH-NUMERIC-001.json": "8f7fb077c5d700c1ebd9c1c4f0d19704eea2ec4d1bea6deb238316ef596bd7ce"
+      },
+      "runtime_resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 256
+      },
+      "sample": "src/_ceb_addr.c",
+      "scorer_timeout_seconds": 3600,
+      "source_mount_mode": "writable",
+      "tools": {
+        "native_release_score.py": "62d87091562fb192ef9c68a5af5829331904d989e36353d606b8ecb7efb3392f",
+        "score_time_envelope.py": "ad56ca231160500724433669f13d9934bd39d03058fd15d3c3ba5a778d34092f",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "8f7fb077c5d700c1ebd9c1c4f0d19704eea2ec4d1bea6deb238316ef596bd7ce",
+      "baseline_tree": "d2a8f3fc0cecb21ec6f5d92bc5b25ab0863013a5",
+      "broken_source_sha256_with_permissions": "71edd859669d145162468f1949ba642a3cf059b5a84add855866f2d8c2c4c158"
+    },
+    "score_images": {
+      "golang:1.26.8-bookworm@sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+      "python@sha256:2e32f7d302adc1c37428355c1e646897c0c53f4fd60b6a551245fb90ee129f91": "sha256:2e32f7d302adc1c37428355c1e646897c0c53f4fd60b6a551245fb90ee129f91"
+    },
+    "score_public_identity": {
+      "RW-HAPROXY-HASH-NUMERIC-001.json": "8f7fb077c5d700c1ebd9c1c4f0d19704eea2ec4d1bea6deb238316ef596bd7ce",
+      "broken-source.tar.gz": "b36ce7c52a86ce534ee8832c0622dec19700cdd7fa03b1fc3d3278743e34d3f4"
+    },
+    "score_published_release": "r5-v3.4-rebuilt-20261126"
+  },
+  "RW-HAPROXY-REDIRECT-QS-001": {
+    "case_version": "r5-v3.4-rebuilt-20261126",
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 5368709120,
+          "inodes": 120000
+        },
+        "post_score_retained": {
+          "bytes": 1610612736,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 8589934592,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "native_release_score.py",
+      "evaluation": {
+        "R5/RW-HAPROXY-REDIRECT-QS-001/native/NATIVE.json": "1b1fb1103c5266318a336a3d11b7ece4170a946a467d7ecfba9316d36d6e73cf",
+        "R5/RW-HAPROXY-REDIRECT-QS-001/native/assets/0005.bin": "1081397b2e47de496c4f2572e9c4df4e95205b5c54bdb7ed17c9159068a04057",
+        "R5/RW-HAPROXY-REDIRECT-QS-001/native/assets/0026.bin": "03c2f39ca9ec92bcfe0408990a0ae1b995fe92fd94213533b6482a2794201dc5",
+        "R5/RW-HAPROXY-REDIRECT-QS-001/native/file_result_handoff.py": "28b4bc7430ac72f4eb21cdc0a65a0dd60a72080d2817fba4145b60c511ae9367",
+        "R5/RW-HAPROXY-REDIRECT-QS-001/native/haproxy_directory_attachment.py": "b52f437227132cea883b39166ab8c51ba209166e74b357fee30e8f924e808d1c",
+        "R5/RW-HAPROXY-REDIRECT-QS-001/native/r5_managed_release.py": "2f7b8b63973cd763a6714b002a77a8b0c66f39a2c569d4b035662abf9d367c8e",
+        "R5/RW-HAPROXY-REDIRECT-QS-001/native/r5_runtime.py": "e3959c8e0ba9fb363d498fa559f73d5f65e624499584b49d14111dfd5d2d6734",
+        "native-release-routes/RW-HAPROXY-REDIRECT-QS-001.json": "9eb0ed914509efd19f79698db7b04628a28573793c7f33e3030b0d2b5ace4114"
+      },
+      "runtime_resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 256
+      },
+      "sample": "src/acl.c",
+      "scorer_timeout_seconds": 3600,
+      "source_mount_mode": "writable",
+      "tools": {
+        "native_release_score.py": "62d87091562fb192ef9c68a5af5829331904d989e36353d606b8ecb7efb3392f",
+        "score_time_envelope.py": "ad56ca231160500724433669f13d9934bd39d03058fd15d3c3ba5a778d34092f",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "9eb0ed914509efd19f79698db7b04628a28573793c7f33e3030b0d2b5ace4114",
+      "baseline_tree": "518e72e60e7ac7246ebf6f89db301b9c521af07d",
+      "broken_source_sha256_with_permissions": "be68009e6110346affad794f0bcc6a2661625199a3e5f2911e6e7ba973fa01e2"
+    },
+    "score_images": {
+      "golang:1.26.8-bookworm@sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+      "python@sha256:2e32f7d302adc1c37428355c1e646897c0c53f4fd60b6a551245fb90ee129f91": "sha256:2e32f7d302adc1c37428355c1e646897c0c53f4fd60b6a551245fb90ee129f91"
+    },
+    "score_public_identity": {
+      "RW-HAPROXY-REDIRECT-QS-001.json": "9eb0ed914509efd19f79698db7b04628a28573793c7f33e3030b0d2b5ace4114",
+      "broken-source.tar.gz": "03c2f39ca9ec92bcfe0408990a0ae1b995fe92fd94213533b6482a2794201dc5"
     },
     "score_published_release": "r5-v3.4-rebuilt-20261126"
   },
@@ -10808,6 +11162,77 @@
       "broken-source.tar.gz": "5aa854f47df37366ccdebf3055458317b2d9bb3826263c2e6e5fa502b8622d81"
     },
     "score_published_release": "r2-v2"
+  },
+  "RW-ISTIO-2944": {
+    "case_version": "r5-v3.4-rebuilt-20261126",
+    "resource_floors": {
+      "BASELINE": {
+        "live_required_free": {
+          "bytes": 5368709120,
+          "inodes": 120000
+        },
+        "post_score_retained": {
+          "bytes": 1610612736,
+          "inodes": 60000
+        },
+        "score_required_free": {
+          "bytes": 17179869184,
+          "inodes": 100000
+        },
+        "score_start_margin": {
+          "bytes": 134217728,
+          "inodes": 0
+        },
+        "sealed_retained": {
+          "bytes": 1073741824,
+          "inodes": 50000
+        }
+      }
+    },
+    "score_admin_lock": {
+      "entry": "native_release_score.py",
+      "evaluation": {
+        "R5/RW-ISTIO-2944/native/NATIVE.json": "9e03df266ebe21874c4b56b323dad226be1f386cc1d6f80e22e99c9108a7eb7b",
+        "R5/RW-ISTIO-2944/native/bundle/files/evaluation/R5/RW-ISTIO-2944/scorer-v2/adapter.json": "3cadd38dd17fc6c0e296d09e4c0c749ed815d3482c297583f153f474b5f3f088",
+        "R5/RW-ISTIO-2944/native/bundle/files/public/R5/tasks/RW-ISTIO-2944/source.tar.gz": "87e3ebd5c963b97e7e7957f91db0e1184825e5e6c5c09e8c0ae882b7d202f9e8",
+        "R5/RW-ISTIO-2944/native/file_result_handoff.py": "28b4bc7430ac72f4eb21cdc0a65a0dd60a72080d2817fba4145b60c511ae9367",
+        "R5/RW-ISTIO-2944/native/haproxy_directory_attachment.py": "b52f437227132cea883b39166ab8c51ba209166e74b357fee30e8f924e808d1c",
+        "R5/RW-ISTIO-2944/native/r5_managed_release.py": "2f7b8b63973cd763a6714b002a77a8b0c66f39a2c569d4b035662abf9d367c8e",
+        "R5/RW-ISTIO-2944/native/r5_runtime.py": "e3959c8e0ba9fb363d498fa559f73d5f65e624499584b49d14111dfd5d2d6734",
+        "native-release-routes/RW-ISTIO-2944.json": "29dd8d3c90c53c9048b786055dc40a7449d141507e0ab29c6100515a4fdcc71c"
+      },
+      "runtime_resources": {
+        "cpus": 2,
+        "memory_bytes": 6442450944,
+        "pids": 512
+      },
+      "sample": "pilot/pkg/kube/inject/webhook.go",
+      "scorer_timeout_seconds": 3600,
+      "source_mount_mode": "readonly",
+      "tools": {
+        "native_release_score.py": "62d87091562fb192ef9c68a5af5829331904d989e36353d606b8ecb7efb3392f",
+        "score_time_envelope.py": "ad56ca231160500724433669f13d9934bd39d03058fd15d3c3ba5a778d34092f",
+        "scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+        "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+        "scorer/isolation.py": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c",
+        "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+        "scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48"
+      }
+    },
+    "score_identity": {
+      "adapter_sha256": "29dd8d3c90c53c9048b786055dc40a7449d141507e0ab29c6100515a4fdcc71c",
+      "baseline_tree": "6ce360a41b3f35fb32bd5f4337802ef2b844e305",
+      "broken_source_sha256_with_permissions": "01e8778a0f679ce50db5e3e48dae09806c5f09f08d7ab42575192def1b1c3976"
+    },
+    "score_images": {
+      "golang:1.26.6-bookworm@sha256:116d58cbd88c1297624acc6e967a060012422bacf9930927e23fb719189c6f36": "sha256:116d58cbd88c1297624acc6e967a060012422bacf9930927e23fb719189c6f36",
+      "python@sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b": "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b"
+    },
+    "score_public_identity": {
+      "RW-ISTIO-2944.json": "29dd8d3c90c53c9048b786055dc40a7449d141507e0ab29c6100515a4fdcc71c",
+      "broken-source.tar.gz": "87e3ebd5c963b97e7e7957f91db0e1184825e5e6c5c09e8c0ae882b7d202f9e8"
+    },
+    "score_published_release": "r5-v3.4-rebuilt-20261126"
   },
   "RW-KEDA-7777": {
     "case_version": "R2-v2-frozen-20261126",

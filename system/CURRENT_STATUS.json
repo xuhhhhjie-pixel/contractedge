@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-batch3-reviewed-deadline-20261214.snapshot.json",
-    "snapshot_id": "develop-system-batch3-reviewed-deadline-20261214",
-    "scope": "Review the sealed scoring timeout predecessor for BASELINE batch 3 without altering generation or previous registrations.",
+    "snapshot": "docs/development/develop-system-third-r5-scores-20261214.snapshot.json",
+    "snapshot_id": "develop-system-third-r5-scores-20261214",
+    "scope": "Append six R5 BASELINE score locks, resource floors and verified engineering qualification records",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
