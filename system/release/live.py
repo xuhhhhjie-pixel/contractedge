@@ -652,7 +652,8 @@ def draft(plan, row, path, provider, history, *, round_digest=None):
             found = True
             break
         unit_digest=file_sha(path)
-        isolated=ordinary_batch.require_terminal(preceding,file_sha(manifest),batch=path.parent,slot=previous,
+        from round_guard import terminal_case
+        isolated=ordinary_batch.require_terminal(terminal_case(preceding),file_sha(manifest),batch=path.parent,slot=previous,
                                                  round_unit=plan.get('round_unit'),round_digest=round_digest,
                                                  unit_digest=unit_digest,bind_run=True,fusion=True)
         if isolated is None:

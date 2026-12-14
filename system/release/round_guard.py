@@ -93,6 +93,27 @@ def ordered_round(root, batches, selection_sha256, commit, *, delivery_policy=No
                 'scores': len(phases)}}
 
 
+def terminal_case(case):
+    """Adapt the nullable 5940 slot to the explicit-only profile at closure.
+
+    Keep the frozen slot, input and profile unchanged. The harness still checks
+    explicit observations, delivery, identities, money and the independent vote.
+    """
+    if 'shared_public' not in case or isinstance(case['shared_public'],dict):
+        return case
+    if (case['shared_public'] is not None or case.get('arm') != 'BASELINE'
+            or case.get('id') != 'R3-KUSTOMIZE-5940' or 'bridge_pair' in case
+            or post_edit_public_pair.MARKER in case):
+        raise ValueError('Unexpected null or invalid shared public route')
+    profile = ordinary_batch.read(Path(case['profile']))
+    if ('shared_public' in profile or 'research' in profile or 'research_fusion' in profile
+            or profile.get('fusion_pair',{}).get('arm') != 'BASELINE'
+            or profile.get('case',{}).get('id') != case['id']
+            or profile.get('case') != case.get('case_binding')):
+        raise ValueError('Null route contradicts the explicit-only frozen profile')
+    return {key:value for key,value in case.items() if key != 'shared_public'}
+
+
 def check_completed(batch, unit, qualification=False, *, round_digest=None, prefix=None):
     freeze = batch/'freeze.json'
     if file_sha(freeze) != unit['freeze_sha256']:
@@ -113,7 +134,7 @@ def check_completed(batch, unit, qualification=False, *, round_digest=None, pref
         row = plan['slots'][slot]['slot']
         live = Path(row['live_out'])
         score = Path(row['score_out'])
-        isolated = ordinary_batch.require_terminal(row,file_sha(resources),batch=batch,slot=slot,
+        isolated = ordinary_batch.require_terminal(terminal_case(row),file_sha(resources),batch=batch,slot=slot,
                                                    round_unit=plan.get('round_unit'),round_digest=round_digest,
                                                    unit_digest=unit['freeze_sha256'],qualification=qualification,
                                                    bind_run=True,fusion=True)

@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-first-score-timeout-20261214.snapshot.json",
-    "snapshot_id": "develop-system-first-score-timeout-20261214",
-    "scope": "Bind the single uncalled score after a sealed shell timeout at score preparation.",
+    "snapshot": "docs/development/develop-system-explicit-only-closure-20261214.snapshot.json",
+    "snapshot_id": "develop-system-explicit-only-closure-20261214",
+    "scope": "Normalize the unshared explicit route for terminal checks and verify an already scored historical stop.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
