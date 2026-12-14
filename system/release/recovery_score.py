@@ -69,7 +69,192 @@ def require_resource_stop(terminal, slot, score):
         raise ValueError('The pre-score resource stop or zero score state cannot be established')
 
 
+TOOL_STOP = 'SEALED_SHELL_TIMEOUT_BIND_REFUSED_ZERO_SCORE'
+
+
+ENVELOPE_STOP = 'SEALED_ENVELOPE_FILE_MAP_REFUSED_ZERO_SCORE'
+BIND_STOPS = (TOOL_STOP, ENVELOPE_STOP)
+# These identify the affected public binding and launch modules, never a score or a candidate.
+PRIOR_SCORE_ADMIN_SHA = '1ab57ff416c4421d5be1edeb698875726b7ce3b4fde63e98630546ca83c5fb4a'
+PRIOR_SCORE_LAUNCH_SHA = '338f81c7e3515b6afa7dce9597529c8c70d39ed9184b141ddf4f90ce6942b2dc'
+
+
+def require_envelope_trace(trace, admin, locked):
+    """Only accept the original pre-stage failure in a verified release pair."""
+    launcher = admin.parents[1]/'scripts'/'supplemental_score_launch.py'
+    if (admin.name != 'score_admin.py' or admin.parent.name != 'release'
+            or locked.get(str(admin)) != PRIOR_SCORE_ADMIN_SHA
+            or locked.get(str(launcher)) != PRIOR_SCORE_LAUNCH_SHA
+            or trace != f"""Traceback (most recent call last):
+  File "{admin}", line 176, in <module>
+    main()
+  File "{admin}", line 163, in main
+    verify_resources(plan)
+  File "{launcher}", line 130, in verify_resources
+    score_timeout(freeze)
+  File "{launcher}", line 125, in score_timeout
+    freeze['files'], freeze['images'])
+KeyError: 'files'
+"""):
+        raise ValueError('Unrecognized asset-map failure or historical binder')
+
+
+def require_envelope_stop(*, slot, terminal, generation, result, admission, profile, steps):
+    from score_time_envelope import CASE
+    reason = 'Global model calls budget exhausted: required=25, allowed=24, gap=1'
+    counts = (generation.get('model_calls'), generation.get('transport_entries'),
+              profile.get('budget', {}).get('calls'), steps)
+    if (slot != CASE+'.BASELINE' or terminal.get('state') != 'STOPPED'
+            or terminal.get('slots', {}).get(slot) != {
+                'status':'EXCEPTION_STOP', 'detail':f'{slot} score-bind exited 1'}
+            or generation.get('closed') is not True or generation.get('run_status') != 'BudgetStop'
+            or any(type(n) is not int or n != 24 for n in counts)
+            or admission.get('state') != 'not_sent' or admission.get('reason') != reason
+            or result.get('run_status') != 'BudgetStop' or result.get('detail') != reason):
+        raise ValueError('Unverified original call limit or score-bind stop')
+
+
+def require_envelope_registration(row, binding):
+    from score_time_envelope import validate_registration
+    timeout = binding.get('score_timeout_seconds')
+    assets = row['score_assets']
+    if (type(timeout) is not int or timeout <= launch.MAX_SCORE_TIMEOUT_SECONDS
+            or type(assets.get('score_timeout_seconds')) is not int
+            or timeout != assets['score_timeout_seconds'] or row['id'] != binding['case_id']
+            or assets.get('result_contract') != binding.get('result_contract')
+            or assets['files'] != binding['files'] or assets['images'] != binding['images']
+            or assets['adapter_sha256'] != binding['adapter_sha256']):
+        raise ValueError('Extended score envelope disagrees with the original registration')
+    validate_registration(row['id'], timeout, binding['adapter_path'], binding['adapter_sha256'],
+                          binding['files'], binding['images'])
+
+
+def require_tool_timeout(*,slot,terminal,generation,result,last,steps,seconds):
+    """Exclude infrastructure, arbitrary ToolStop and provider failures."""
+    if (terminal.get('state')!='STOPPED' or terminal.get('slots',{}).get(slot)!={
+            'status':'EXCEPTION_STOP','detail':f'{slot} score-bind exited 1'}
+            or generation.get('run_status')!='ToolStop' or result.get('run_status')!='ToolStop'
+            or result.get('detail')!='Tool timed out and further dispatch was closed'
+            or generation.get('closed') is not True
+            or any(type(v) is not int or v<=0 for v in (steps,seconds,generation.get('model_calls'),
+                    generation.get('transport_entries'),last.get('sequence')))
+            or not 0<generation['model_calls']==generation['transport_entries']<=24
+            or not steps==last['sequence']<=generation['model_calls']
+            or last.get('status')!='TOOL_TIMEOUT'
+            or not 0<last['start_monotonic']<last['deadline_monotonic']<=last['end_monotonic']<=generation['closed_at_monotonic']
+            or last['deadline_monotonic']-last['start_monotonic']!=seconds):
+        raise ValueError('Not a closed ordinary shell timeout at score binding')
+
+
+def timeout_bind_files(logs,slot):
+    observed=set(logs.glob(slot+'.score*'))
+    expected={logs/(slot+'.score-bind.'+k) for k in ('exit.json','process.json','started.json','stderr','stdout')}
+    if observed!=expected or any(p.is_symlink() or not p.is_file() for p in expected):
+        raise ValueError('Expected only the five original score-binding receipts')
+    return {str(p):launch.digest(p) for p in sorted(expected)}
+
+
+def bind_evidence(root,index,batch,logs,slot,frozen,number,round_sha,kind):
+    from technical_stop_continuation import canonical,checked_paths,pending,absence
+    from round_guard import check_completed,check_prior_unit,unit_batch
+    from host_admission import WAIT_POLICY
+    old=frozen['slots'][slot]['slot']
+    live,score=(canonical(old['live_out']),Path(old['score_out']))
+    if (index.get('resource_wait_policy')!=WAIT_POLICY or old['arm']!='BASELINE'
+            or old['id']+'.BASELINE'!=slot or live.parent!=batch or score.parent!=batch
+            or frozen.get('delivery_policy') or 'bridge_pair' in old):
+        raise ValueError('Not an ordinary frozen resource-admitted BASELINE')
+    prefix=frozen['order'].index(slot)
+    for prev in index['units'][:number-1]:
+        check_prior_unit(unit_batch(root,prev['number']),prev,round_sha,qualification=False,completed_only=True)
+    if prefix:
+        check_completed(batch,index['units'][number-1],round_digest=round_sha,prefix=prefix)
+    terminal=launch.read(logs/'BATCH_TERMINAL.json')
+    if set(terminal['slots'])!=set(frozen['order']):
+        raise ValueError('Original terminal slots changed')
+    for name in frozen['order'][prefix+1:]:
+        pending(batch.parent,frozen['slots'][name]['slot'])
+        if terminal['slots'][name]['status']!='NOT_STARTED':
+            raise ValueError('Original successor was started')
+    records=timeout_bind_files(logs,slot)
+    gate.no_original_score(batch,slot,score,records)
+    failure=logs/(slot+'.score-bind.stderr')
+    argv=launch.read(logs/(slot+'.score-bind.started.json'))['argv']
+    proc=launch.read(logs/(slot+'.score-bind.process.json'))
+    absence(proc['pid'])
+    previous=launch.read(batch.parent/'EXECUTION_LOCK.json')
+    unit_sha=index['units'][number-1]['freeze_sha256']
+    if kind == ENVELOPE_STOP:
+        require_envelope_trace(failure.read_bytes().decode(), canonical(argv[1]), previous['files'])
+        if (frozen['files'].get(argv[1]) != PRIOR_SCORE_ADMIN_SHA or argv[0] != sys.executable
+                or frozen['files'].get(old['score_binding']) != launch.digest(canonical(old['score_binding']))):
+            raise ValueError('Historical extended binding identity changed')
+        require_envelope_registration(old, launch.read(Path(old['score_binding'])))
+    elif kind != TOOL_STOP or not failure.read_text().rstrip().endswith(
+            'ValueError: Generation, writers or accounting not closed'):
+        raise ValueError('Not the historical shell timeout rejection')
+    if (launch.read(logs/(slot+'.score-bind.exit.json'))['exit_code']!=1
+            or (logs/(slot+'.score-bind.stdout')).stat().st_size
+            or proc['ppid']!=launch.read(logs/'BATCH_STARTED.json')['pid']
+            or argv[2:]!=['--batch',str(batch),'--freeze',unit_sha,'--slot',slot]
+            or Path(argv[1]).name!='score_admin.py' or argv[1] not in previous['files']
+            or previous['files'][str(root/'ROUND.json')]!=round_sha
+            or previous['files'][str(root/'SELECTION.json')]!=index['selection_sha256']
+            or previous['files'][str(batch.parent/'HISTORY.json')]!=launch.digest(batch.parent/'HISTORY.json')
+            or (logs/(slot+'.completion.json')).exists() or (logs/'BATCH_RESOURCE_PAUSE.json').exists()):
+        raise ValueError('Not an unscored score-binding rejection')
+    for manifest in (previous['files'],frozen['files']):
+        if any(launch.digest(canonical(k))!=v for k,v in manifest.items()):
+            raise ValueError('Historical lock or input changed')
+    gen=launch.read(live/'generation_closed.json')
+    writer=launch.read(live/'writer_closure.json')
+    delivery=launch.read(live/'delivery.json')
+    tools=live/'tools.jsonl'
+    events=[json.loads(line) for line in tools.read_bytes().splitlines()]
+    profile=canonical(old['profile'])
+    if (not events or [t['sequence'] for t in events]!=list(range(1,len(events)+1))
+            or any(t.get('status')=='TOOL_TIMEOUT' for t in events[:-1])
+            or delivery['selection']!='CURRENT_AFTER_WRITER_CLOSURE'
+            or delivery['sealed_at_monotonic']<writer['confirmed_at_monotonic']
+            or writer['confirmed_at_monotonic']<gen['closed_at_monotonic']
+            or launch.read(live/'identity.json')['profile_sha256']!=launch.digest(profile)
+            or not isinstance(events[-1].get('command'),str)
+            or not events[-1]['command'].strip()
+            or (kind==TOOL_STOP and events[-1]['command'].strip().startswith('ce-public'))):
+        raise ValueError('Unproven terminal action or writer seal')
+    paths=[tools,profile,root/'SELECTION.json',batch.parent/'HISTORY.json',live/'identity.json',
+           live/'batch_preflight.json',*[Path(k) for k in records]]
+    if kind == ENVELOPE_STOP:
+        admission = canonical(live/'admission_stop.json')
+        approval = batch.parent/'approvals'/f'{slot}.score.json'
+        if (approval.exists() or approval.is_symlink() or events[-1].get('status')=='TOOL_TIMEOUT'
+                or delivery.get('status') != 'EMPTY_PATCH'):
+            raise ValueError('Unexpected scoring authority or candidate state')
+        require_envelope_stop(slot=slot, terminal=terminal, generation=gen, result=launch.read(live/'result.json'),
+                              admission=launch.read(admission), profile=launch.read(profile), steps=len(events))
+        paths.extend([admission, Path(argv[1]), Path(argv[1]).parents[1]/'scripts'/'supplemental_score_launch.py'])
+    else:
+        require_tool_timeout(slot=slot,terminal=terminal,generation=gen,result=launch.read(live/'result.json'),
+                             last=events[-1],steps=len(events),seconds=launch.read(profile)['tools']['shell_seconds'])
+    for stage in ('preflight','draft','live'):
+        finish=logs/(slot+'.'+stage+'.exit.json')
+        if launch.read(finish)['exit_code']!=0:
+            raise ValueError('Original live stages did not close')
+        paths.append(finish)
+    for path in (live/'public-checks').glob('*/observation.json'):
+        if launch.read(path)['status'] not in ('EXECUTION_PASS','EXECUTION_FAILED'):
+            raise ValueError('Unresolved public tool')
+        paths.append(path)
+    ordinary_batch.require_post_edit_closure(live,old)
+    checked_paths(paths)
+    return paths
+
+
 def resource_proof(original_round, unit_number, round_sha, terminal_sha, slot):
+    return unscored_proof(original_round,unit_number,round_sha,terminal_sha,slot,RESOURCE_STOP)
+
+
+def unscored_proof(original_round, unit_number, round_sha, terminal_sha, slot, kind):
     from review_preflight_score_recovery import verify_live, verify_plan_and_stage
     from technical_stop_continuation import canonical, ensure_no_score_workers
 
@@ -87,8 +272,13 @@ def resource_proof(original_round, unit_number, round_sha, terminal_sha, slot):
         raise ValueError('Original resource stop receipt changed')
     old=frozen['slots'][slot]['slot']
     live,score=(Path(old[k]) for k in ('live_out','score_out'))
-    require_resource_stop(launch.read(term),slot,score)
-    gate.no_original_score(batch,slot,score,{})
+    if kind in BIND_STOPS:
+        evidence.extend(bind_evidence(root,index,batch,batch.parent/'logs',slot,frozen,unit_number,round_sha,kind))
+    elif kind==RESOURCE_STOP:
+        require_resource_stop(launch.read(term),slot,score)
+        gate.no_original_score(batch,slot,score,{})
+    else:
+        raise ValueError('Unknown first-score policy')
     existing=gate.claim_path(root.parent/'recovery-first-score-claims',{'original_score_id':score.name})
     ensure_no_score_workers(live,score,launch.read(live/'writer_closure.json')['removed'])
     delivery=launch.read(live/'delivery.json')
@@ -106,10 +296,10 @@ def resource_proof(original_round, unit_number, round_sha, terminal_sha, slot):
             'candidate_tree':delivery['candidate_tree'],'sealed_candidate_source':str(candidate),
             'baseline_git_objects':str(replay/'.git/objects'),
             'source_sha256_with_permissions':delivery['final_source_sha256']}
-    accounting,live_files=verify_live(batch,slot,unit_sha,old,anchor)
+    accounting,live_files=verify_live(batch,slot,unit_sha,old,anchor,allow_empty=kind in BIND_STOPS)
     return {'scope':'OFFLINE_ENGINEERING_QUALIFICATION_ONLY','status':'RECOVERED_UNSCORED',
             'first_score_authorized':False,'score_state':{'state':'NEVER_STARTED','score_directory':str(score)},
-            'historical_delivery':RESOURCE_STOP,'slot':slot,'round_sha256':round_sha,
+            'historical_delivery':kind,'slot':slot,'round_sha256':round_sha,
             'original_unit_sha256':unit_sha,'original_unit':unit_number,'original_score_id':score.name,
             'original_live_id':live.name,'terminal_sha256':terminal_sha,'registry_key':existing.name,
             'original_patch_bytes':delivery['patch_bytes'],'changed_paths':delivery['paths'],
@@ -123,7 +313,7 @@ def resource_proof(original_round, unit_number, round_sha, terminal_sha, slot):
 
 def verified_copy(qa, receipt, live, output, row):
     evidence = receipt.parent
-    resource=qa['historical_delivery']==RESOURCE_STOP
+    resource=qa['historical_delivery'] in (RESOURCE_STOP,*BIND_STOPS)
     patch_name = 'candidate.patch' if resource or qa['historical_delivery']=='SEALED_SCORE_BIND_REFUSED' else 'candidate.pending.patch'
     original_patch = live/patch_name
     qualified_patch = original_patch if resource else evidence/'candidate.patch'
@@ -201,13 +391,14 @@ def prepare(receipt, output, user_source=None, user_sha=None):
           'qualification_receipt_sha256':launch.digest(receipt),'original_score_path':str(historical),
           'system_commit':head,'implementation_sha256':source, 'run_id':run_id,
           'case_id':original['id'],'status':gate.FREEZE_STATUS,'single_use':True}
-    resource=qa['historical_delivery']==RESOURCE_STOP
+    resource=qa['historical_delivery'] in (RESOURCE_STOP,*BIND_STOPS)
     if resource:
         from host_admission import WAIT_POLICY
         if (user_source is None or user_source.is_symlink() or launch.digest(user_source)!=user_sha
                 or not user_source.read_text().strip()
                 or qa['implementation_sha256']!=source
-                or qa!=resource_proof(original_round.parent,qa['original_unit'],qa['round_sha256'],qa['terminal_sha256'],slot)):
+                or qa!=unscored_proof(original_round.parent,qa['original_unit'],qa['round_sha256'],
+                                       qa['terminal_sha256'],slot,qa['historical_delivery'])):
             raise ValueError('Resource recovery scope, original proof or approval source differs')
         plan.update(resource_wait_policy=WAIT_POLICY,resource_stop_receipt=str(receipt),
                     user_approval_sha256=user_sha,user_approval_source=str(output/'APPROVAL_SOURCE.txt'))
@@ -221,7 +412,7 @@ def prepare(receipt, output, user_source=None, user_sha=None):
     if resource:
         live=Path(original['live_out'])
         supervision=batch/'live-supervision'/slot
-        stages={}
+        stages=(timeout_bind_files(batch.parent/'logs',slot) if qa['historical_delivery'] in BIND_STOPS else {})
     else:
         live,supervision,stages=closed_original(batch,slot,original,qa['historical_delivery'])
     binding_path=Path(original['score_binding'])
@@ -294,6 +485,21 @@ def prepare(receipt, output, user_source=None, user_sha=None):
                 permission_probe=str(HERE/'score_permission_probe.py'),permission_tools=str(HERE/'score_permission_tools.py'),
                 free_space_minimum_by_path={v['path']:floors[v['device']]['bytes'] for v in topology.values()},
                 frozen_topology=topology,recovery_resources=floors)
+    if qa['historical_delivery'] in BIND_STOPS:
+        if qa['historical_delivery'] == ENVELOPE_STOP:
+            helper = HERE/'score_time_envelope.py'
+            files[str(helper)] = launch.digest(helper)
+        for path in (HERE/'review_preflight_score_recovery.py',HERE/'run_preflight_first_score.py',
+                     HERE/'technical_stop_continuation.py'):
+            files[str(path)]=launch.digest(path)
+        if not qa['changed_paths']:
+            sample=binding['sample']
+            c,r=(output/k/sample for k in ('candidate','replay'))
+            if (not c.resolve(strict=True).is_relative_to(output/'candidate')
+                    or not r.resolve(strict=True).is_relative_to(output/'replay')
+                    or launch.digest(c)!=launch.digest(r)):
+                raise ValueError('Empty sealed delivery changed its registered read sample')
+            plan['empty_patch_read_sample']={'path':sample,'sha256':launch.digest(c)}
     if 'result_contract' in binding:
         plan['result_contract']=binding['result_contract']
     if 'score_timeout_seconds' in binding:

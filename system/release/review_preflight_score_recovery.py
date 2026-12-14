@@ -119,7 +119,16 @@ def verify_plan_and_stage(root, round_sha, number, slot, unit_sha, lock_sha):
                                          source_path, root / round_guard.APPROVAL]
 
 
-def verify_live(batch, slot, unit_sha, row, plan):
+def closed_patch(delivery, *, allow_empty=False):
+    if delivery['status']=='SEALED':
+        return True
+    return (allow_empty and delivery['status']=='EMPTY_PATCH' and delivery['paths']==[]
+            and type(delivery['patch_bytes']) is int and delivery['patch_bytes']==0
+            and delivery['patch_sha256']=='e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
+            and delivery['baseline_tree']==delivery['candidate_tree']==delivery['replay_tree'])
+
+
+def verify_live(batch, slot, unit_sha, row, plan, *, allow_empty=False):
     live, patch = Path(row['live_out']), Path(plan['patch']['path'])
     supervision = batch / 'live-supervision' / slot
     live_supervision.require_successful_exit(live, supervision, slot=slot, freeze=unit_sha)
@@ -148,7 +157,7 @@ def verify_live(batch, slot, unit_sha, row, plan):
     require(not set(names).intersection(writer['removed']), 'Historical writer is still present')
     require(patch == live / 'candidate.patch' and patch.is_file() and not patch.is_symlink()
             and launch.digest(patch) == plan['patch_sha256'] == delivery['patch_sha256']
-            and delivery['status'] == 'SEALED' and delivery['behavior_scoring'] == 'NOT_RUN'
+            and closed_patch(delivery,allow_empty=allow_empty) and delivery['behavior_scoring'] == 'NOT_RUN'
             and patch.stat().st_size == delivery['patch_bytes']
             and delivery['candidate_tree'] == delivery['replay_tree'] == plan['candidate_tree']
             and delivery['baseline_tree'] == plan['baseline_tree']

@@ -25,6 +25,18 @@ def git(root, *args):
     return subprocess.check_output(['git','-C',str(root),*args],text=True,env=env,timeout=60).strip()
 
 
+def write_binding(stage, plan, files, delivery, physical):
+    """Validate the complete asset inventory before creating any score stage."""
+    plan = {**plan, 'files': files.copy()}
+    verify_resources(plan)
+    stage.mkdir(mode=0o700, parents=True, exist_ok=False)
+    receipt = stage/'DELIVERY_RECEIPT.json'
+    write_once(receipt, {'eligible_for_scoring':True, 'source_sha256':[physical, physical],
+                         'replay_index_tree':delivery['replay_tree'], 'delivery':delivery})
+    plan['files'][str(receipt)] = file_sha(receipt)
+    write_once(stage/'FREEZE.json', plan)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--batch',type=Path,required=True)
@@ -160,13 +172,7 @@ def main():
         if file_sha(candidate/sample)!=file_sha(replay/sample):
             raise ValueError('Empty-patch readability sample changed')
         plan['empty_patch_read_sample'] = {'path':sample,'sha256':file_sha(candidate/sample)}
-    verify_resources(plan)
-    stage.mkdir(mode=0o700,parents=True,exist_ok=False)
-    write_once(receipt,{'eligible_for_scoring':True,'source_sha256':[physical,physical],
-                        'replay_index_tree':delivery['replay_tree'],'delivery':delivery})
-    files[str(receipt)] = file_sha(receipt)
-    plan['files'] = files
-    write_once(stage/'FREEZE.json',plan)
+    write_binding(stage, plan, files, delivery, physical)
     print(stage/'FREEZE.json')
     print(json.dumps({'run_id':out.name,'freeze_sha256':file_sha(stage/'FREEZE.json'),
                       'patch_sha256':file_sha(patch),'max_calls':1,'status':'PREPARED_NOT_AUTHORIZED'}))
