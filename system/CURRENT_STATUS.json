@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-later-baseline-managed-score-hooks-20261214-r4.snapshot.json",
-    "snapshot_id": "develop-system-later-baseline-managed-score-hooks-20261214-r4",
-    "scope": "Integrate managed score receipt checks with reviewed baseline transitions and enforce local evidence paths.",
+    "snapshot": "docs/development/develop-system-r5-runtime-adapters-20261214.snapshot.json",
+    "snapshot_id": "develop-system-r5-runtime-adapters-20261214",
+    "scope": "Case-bound administrator evaluation runners for R5 file and directory protocols, durable container ownership and one-shot closure evidence. No change to generation or formal registration.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
