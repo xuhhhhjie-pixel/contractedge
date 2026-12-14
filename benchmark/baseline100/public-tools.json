@@ -1,0 +1,135 @@
+{
+  "files": {
+    "tools/prepare_case.py": "78fcc27ab4a7d9adfc7fe42134db5809626b844035fad165e0393288b23ae497",
+    "tools/public_hash.py": "0db2771f06a9991d60dab5c3ce67aea0abbfbdbfd54ae832ae334915b7f2b3aa",
+    "tools/public_runners/garden6713_v1/README.md": "50f6f45f3230077b50e65b1959cdcb666ff9f03f0b0455404b4ccd89847dc0c7",
+    "tools/public_runners/garden6713_v1/manifest.json": "ede89f7ce7a9c432720abdd22c6a2f3023f37adcb1a50a1edb84c99278182ea5",
+    "tools/public_runners/garden6713_v1/run_contract_public.py": "de3ab577856bde5db42817631a48b40ae828ae1cdb71843eb845303d969fe33c",
+    "tools/public_runners/pulumi4426_v1/README.md": "50f6f45f3230077b50e65b1959cdcb666ff9f03f0b0455404b4ccd89847dc0c7",
+    "tools/public_runners/pulumi4426_v1/manifest.json": "7e2d7ce8f40bd6966f4f90c7b6fc5e4f12f473302a6885cc7cfd694c933f3804",
+    "tools/public_runners/pulumi4426_v1/run_contract_public.py": "de3ab577856bde5db42817631a48b40ae828ae1cdb71843eb845303d969fe33c",
+    "tools/public_runners/rollouts4604_v1/README.md": "9b6271f6b3063706c46a3743958406961e67f8f5628827e53af1141825abd4f4",
+    "tools/public_runners/rollouts4604_v1/manifest.json": "ee2d0e65a35fd6ea0f71ce2aa20222bd6d3a5adcddf8fd8ab81746ea35af02cb",
+    "tools/public_runners/rollouts4604_v1/run_public.py": "4e49993f98f1faedbf435b1c58e267d877d1cfae1241c372211e42d43063c132",
+    "tools/published_build_compat.py": "b71562d4296f6d35a95b3ac3b5d224dc0413688792bca728faac11bcf6f50ca1",
+    "tools/published_helm.py": "ebbe2ae236888dd4229a12dea0a8c32034ca488e0954efcd4261ef02cc4232c4",
+    "tools/rebuilt_public.py": "f4dca044c98702c3371109597037f194e47ec6632890d6c87df6ac725d00656e",
+    "tools/run_public_case.py": "ba8d300620ca16d50b7e128c929b8efcec76a43ed29a69596e2b5e69b2b66955",
+    "tools/scorer/__init__.py": "e3c007e4563fd239eaf1fdc6f29c8a744dc0dac97068ccb97ec60a6bf789e956",
+    "tools/scorer/executor.py": "30ba462be5740dc6a23faf6f63d015e697d98263ae24ee1a3514cebd4c52032a",
+    "tools/scorer/isolation.py": "bc4444648a7a1a24568456d511efe949a2bf9be10936816ff5057e11b978dd5a",
+    "tools/scorer/model.py": "b71e7aa4382e2b4616187cc8e3f472ae6d3d1df3fd8463cc41923c0988d25675",
+    "tools/scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48"
+  },
+  "provenance": {
+    "tools/prepare_case.py": {
+      "copied_verbatim": false,
+      "origin": "system/release/public-tools/prepare_case.py",
+      "sha256": "78fcc27ab4a7d9adfc7fe42134db5809626b844035fad165e0393288b23ae497",
+      "upstream_sha256": "7db744662a2fd4e61f90a251bb150b0891557bae124f0e00797ecaa8273c96bc"
+    },
+    "tools/public_runners/garden6713_v1/README.md": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/garden6713_v1/README.md",
+      "sha256": "50f6f45f3230077b50e65b1959cdcb666ff9f03f0b0455404b4ccd89847dc0c7",
+      "upstream_sha256": "50f6f45f3230077b50e65b1959cdcb666ff9f03f0b0455404b4ccd89847dc0c7"
+    },
+    "tools/public_runners/garden6713_v1/manifest.json": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/garden6713_v1/manifest.json",
+      "sha256": "ede89f7ce7a9c432720abdd22c6a2f3023f37adcb1a50a1edb84c99278182ea5",
+      "upstream_sha256": "ede89f7ce7a9c432720abdd22c6a2f3023f37adcb1a50a1edb84c99278182ea5"
+    },
+    "tools/public_runners/garden6713_v1/run_contract_public.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/garden6713_v1/run_contract_public.py",
+      "sha256": "de3ab577856bde5db42817631a48b40ae828ae1cdb71843eb845303d969fe33c",
+      "upstream_sha256": "de3ab577856bde5db42817631a48b40ae828ae1cdb71843eb845303d969fe33c"
+    },
+    "tools/public_runners/pulumi4426_v1/README.md": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/pulumi4426_v1/README.md",
+      "sha256": "50f6f45f3230077b50e65b1959cdcb666ff9f03f0b0455404b4ccd89847dc0c7",
+      "upstream_sha256": "50f6f45f3230077b50e65b1959cdcb666ff9f03f0b0455404b4ccd89847dc0c7"
+    },
+    "tools/public_runners/pulumi4426_v1/manifest.json": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/pulumi4426_v1/manifest.json",
+      "sha256": "7e2d7ce8f40bd6966f4f90c7b6fc5e4f12f473302a6885cc7cfd694c933f3804",
+      "upstream_sha256": "7e2d7ce8f40bd6966f4f90c7b6fc5e4f12f473302a6885cc7cfd694c933f3804"
+    },
+    "tools/public_runners/pulumi4426_v1/run_contract_public.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/pulumi4426_v1/run_contract_public.py",
+      "sha256": "de3ab577856bde5db42817631a48b40ae828ae1cdb71843eb845303d969fe33c",
+      "upstream_sha256": "de3ab577856bde5db42817631a48b40ae828ae1cdb71843eb845303d969fe33c"
+    },
+    "tools/public_runners/rollouts4604_v1/README.md": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/rollouts4604_v1/README.md",
+      "sha256": "9b6271f6b3063706c46a3743958406961e67f8f5628827e53af1141825abd4f4",
+      "upstream_sha256": "9b6271f6b3063706c46a3743958406961e67f8f5628827e53af1141825abd4f4"
+    },
+    "tools/public_runners/rollouts4604_v1/manifest.json": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/rollouts4604_v1/manifest.json",
+      "sha256": "ee2d0e65a35fd6ea0f71ce2aa20222bd6d3a5adcddf8fd8ab81746ea35af02cb",
+      "upstream_sha256": "ee2d0e65a35fd6ea0f71ce2aa20222bd6d3a5adcddf8fd8ab81746ea35af02cb"
+    },
+    "tools/public_runners/rollouts4604_v1/run_public.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/rollouts4604_v1/run_public.py",
+      "sha256": "4e49993f98f1faedbf435b1c58e267d877d1cfae1241c372211e42d43063c132",
+      "upstream_sha256": "4e49993f98f1faedbf435b1c58e267d877d1cfae1241c372211e42d43063c132"
+    },
+    "tools/published_build_compat.py": {
+      "copied_verbatim": true,
+      "origin": "system/src/contractedge/execution/published_build_compat.py",
+      "sha256": "b71562d4296f6d35a95b3ac3b5d224dc0413688792bca728faac11bcf6f50ca1",
+      "upstream_sha256": "b71562d4296f6d35a95b3ac3b5d224dc0413688792bca728faac11bcf6f50ca1"
+    },
+    "tools/published_helm.py": {
+      "copied_verbatim": true,
+      "origin": "system/src/contractedge/execution/published_helm.py",
+      "sha256": "ebbe2ae236888dd4229a12dea0a8c32034ca488e0954efcd4261ef02cc4232c4",
+      "upstream_sha256": "ebbe2ae236888dd4229a12dea0a8c32034ca488e0954efcd4261ef02cc4232c4"
+    },
+    "tools/rebuilt_public.py": {
+      "copied_verbatim": false,
+      "origin": "system/src/contractedge/execution/rebuilt_public.py",
+      "sha256": "f4dca044c98702c3371109597037f194e47ec6632890d6c87df6ac725d00656e",
+      "upstream_sha256": "0537bfe9c1f50c16eb78d99d9a5c52cd5d42e1666be5ed592b81ed0cc5de6e24"
+    },
+    "tools/run_public_case.py": {
+      "copied_verbatim": false,
+      "origin": "system/release/public-tools/run_public_case.py",
+      "sha256": "ba8d300620ca16d50b7e128c929b8efcec76a43ed29a69596e2b5e69b2b66955",
+      "upstream_sha256": "ee73e0fb99b03342ec0b48b2f62fcd3313025e58f2cdf924428c54e22294d258"
+    },
+    "tools/scorer/executor.py": {
+      "copied_verbatim": false,
+      "origin": "system/release/public-tools/scorer/executor.py",
+      "sha256": "30ba462be5740dc6a23faf6f63d015e697d98263ae24ee1a3514cebd4c52032a",
+      "upstream_sha256": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3"
+    },
+    "tools/scorer/isolation.py": {
+      "copied_verbatim": false,
+      "origin": "system/release/public-tools/scorer/isolation.py",
+      "sha256": "bc4444648a7a1a24568456d511efe949a2bf9be10936816ff5057e11b978dd5a",
+      "upstream_sha256": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c"
+    },
+    "tools/scorer/model.py": {
+      "copied_verbatim": false,
+      "origin": "system/release/public-tools/scorer/model.py",
+      "sha256": "b71e7aa4382e2b4616187cc8e3f472ae6d3d1df3fd8463cc41923c0988d25675",
+      "upstream_sha256": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c"
+    },
+    "tools/scorer/patches.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/scorer/patches.py",
+      "sha256": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48",
+      "upstream_sha256": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48"
+    }
+  },
+  "upstream": "83565f470d34dc042488f38d822146231164582c"
+}
