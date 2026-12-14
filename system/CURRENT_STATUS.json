@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-closed-score-deadline-20261214.snapshot.json",
-    "snapshot_id": "develop-system-closed-score-deadline-20261214",
-    "scope": "Verify a single consumed 900-second scoring deadline with no raw result and a closed runtime before a never-started BASELINE suffix. Preserve original stop, behavior unknown, generation and budget.",
+    "snapshot": "docs/development/develop-system-batch3-reviewed-deadline-20261214.snapshot.json",
+    "snapshot_id": "develop-system-batch3-reviewed-deadline-20261214",
+    "scope": "Review the sealed scoring timeout predecessor for BASELINE batch 3 without altering generation or previous registrations.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

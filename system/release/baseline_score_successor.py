@@ -46,7 +46,70 @@ REVIEW_POLICY_RUNTIME = frozenset({REVIEW_VERIFIER, ROUND_GUARD})
 
 # The review names the ordinary merge's first parent, commit and resulting tree.
 # The protected path set is exact. Whole tree verification also pins modes, additions and deletions.
+CONTINUATION_REVIEW_PARENT = 'f9733ebcbcda1d8d8db5c217de379dff2e7db156'
 REVIEWED_EDGES = {
+    ('83565f470d34dc042488f38d822146231164582c',
+     'f9733ebcbcda1d8d8db5c217de379dff2e7db156'): (
+        'e30ade257021fdbde11b56278e1e720db7044808',
+        frozenset({
+            'system/docs/development/closed-score-deadline.md',
+            'system/release/technical_stop_continuation.py',
+            'system/tests/test_closed_score_deadline.py',
+        }),
+    ),
+    ('59081aeee266252d4f8dca80414147985f819b37',
+     '83565f470d34dc042488f38d822146231164582c'): (
+        'b462671cd0654711a31f3d9cbf215874b7f2ddb6',
+        frozenset({
+            'system/docs/development/extended-score-bind.md',
+            'system/release/recovery_score.py',
+            'system/release/score_admin.py',
+            'system/release/technical_stop_continuation.py',
+            'system/scripts/recovery_score_gate.py',
+            'system/tests/test_envelope_binding.py',
+        }),
+    ),
+    ('33dca04b2cfc5f0dd0aaec9e52b2d3cf1b621bf5',
+     'b39b799a5907b1fd42fcd5c0689298a9560bfeb5'): (
+        '988f4f01a54215b00d97064873393482c88b30c5',
+        frozenset({
+            'system/release/baseline_score_successor.py',
+            'system/release/round_guard.py',
+        }),
+    ),
+    ('14dbec9fdef3bfdd863fca755878f5d5f7173e37',
+     'ae1f14c9cff5f64e166c6d468309b918abbfbe7c'): (
+        '81ca8e5b08fc1011a9af0f9143a11e8e5ad2d224',
+        frozenset({
+            'system/docs/development/scored-build-stop.md',
+            'system/release/technical_stop_continuation.py',
+            'system/tests/test_scored_build_stop.py',
+        }),
+    ),
+    ('ae1f14c9cff5f64e166c6d468309b918abbfbe7c',
+     'bb104136d8b847a32d175f4fb9422dac2085fe15'): (
+        '6c491f83c123fdc22ab7caa9d6bc9c425098add9',
+        frozenset({
+            'system/docs/development/tool-timeout-first-score.md',
+            'system/release/recovery_score.py',
+            'system/release/review_preflight_score_recovery.py',
+            'system/release/technical_stop_continuation.py',
+            'system/scripts/recovery_score_gate.py',
+            'system/tests/test_tool_timeout_first_score.py',
+        }),
+    ),
+    ('bb104136d8b847a32d175f4fb9422dac2085fe15',
+     '59081aeee266252d4f8dca80414147985f819b37'): (
+        'a868dfd09f37d5fb88381257002e186db015d38b',
+        frozenset({
+            'system/docs/development/explicit-only-closure.md',
+            'system/release/live.py',
+            'system/release/round_guard.py',
+            'system/release/run_pair.py',
+            'system/release/technical_stop_continuation.py',
+            'system/tests/test_explicit_only_closure.py',
+        }),
+    ),
     ('02261d73a236f1af7c334820fb158b9a8b86c7fe',
      '73ce0ae302b9a9c3c61fc2e64c43460fa21b9a1d'): (
         '050be2ef15cdf7fd2e476bb0caebb46c36425724',
@@ -77,6 +140,25 @@ REVIEWED_EDGES = {
 # A reviewed edge may change score or admission code, never the generation contract.
 # Future additions to this surface require review in addition to their exact edge.
 SCORE_REVIEW_SURFACE = frozenset({
+    'system/docs/development/closed-score-deadline.md',
+    'system/tests/test_closed_score_deadline.py',
+    'system/docs/development/extended-score-bind.md',
+    'system/release/score_admin.py',
+    'system/tests/test_envelope_binding.py',
+    'system/docs/development/explicit-only-closure.md',
+    'system/docs/development/scored-build-stop.md',
+    'system/docs/development/tool-timeout-first-score.md',
+    'system/release/baseline_score_successor.py',
+    'system/release/live.py',
+    'system/release/recovery_score.py',
+    'system/release/review_preflight_score_recovery.py',
+    'system/release/round_guard.py',
+    'system/release/run_pair.py',
+    'system/release/technical_stop_continuation.py',
+    'system/scripts/recovery_score_gate.py',
+    'system/tests/test_explicit_only_closure.py',
+    'system/tests/test_scored_build_stop.py',
+    'system/tests/test_tool_timeout_first_score.py',
     'system/docs/development/pulumi-score-time-envelope.md',
     'system/release/bind_score_assets.py',
     'system/release/native_release_score.py',
@@ -143,6 +225,10 @@ def verify_registrations(repo, previous, current):
 
 
 def valid_policy_bootstrap(repo, parent, child, paths):
+    # The old policy bootstrap is independently pinned in REVIEWED_EDGES.
+    # Updating the module cannot change the guard or any other protected file.
+    if parent == CONTINUATION_REVIEW_PARENT and paths == {REVIEW_VERIFIER}:
+        return git(repo, 'show', f'{child}:{REVIEW_VERIFIER}') == Path(__file__).read_bytes()
     if parent != POLICY_BOOTSTRAP_PARENT or paths != REVIEW_POLICY_RUNTIME:
         return False
     def digest(path):

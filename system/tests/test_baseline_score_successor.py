@@ -175,3 +175,106 @@ def test_policy_bootstrap_checks_its_parent_and_both_runtime_contents(two_releas
     wrong = advance(repo, {succession.ROUND_GUARD: ['replacement guard']})
     with pytest.raises(ValueError, match='protected path'):
         verified_score_successor(repo, prior, wrong, succession.REVIEWED_POLICY)
+
+
+def test_policy_review_updater_cannot_edit_round_guard_or_scorer(two_releases, monkeypatch):
+    repo, prior, parent, _ = two_releases
+    monkeypatch.setattr(succession, 'CONTINUATION_REVIEW_PARENT', parent)
+    (repo/succession.REVIEW_VERIFIER).write_bytes(Path(succession.__file__).read_bytes())
+    guard = ['same guard is required']
+    altered = advance(repo, {succession.ROUND_GUARD: guard})
+    with pytest.raises(ValueError, match='protected path'):
+        verified_score_successor(repo, prior, altered, succession.REVIEWED_POLICY)
+
+
+def test_only_the_matching_review_module_can_add_the_review(two_releases, monkeypatch):
+    repo, prior, parent, _ = two_releases
+    monkeypatch.setattr(succession, 'CONTINUATION_REVIEW_PARENT', parent)
+    (repo/succession.REVIEW_VERIFIER).write_bytes(Path(succession.__file__).read_bytes())
+    added = advance(repo, {'system/CURRENT_STATUS.json': ['metadata']})
+    assert verified_score_successor(repo, prior, added, succession.REVIEWED_POLICY) == ('LATER',)
+    later = advance(repo, {succession.REVIEW_VERIFIER: ['unrelated policy']})
+    with pytest.raises(ValueError, match='protected path'):
+        verified_score_successor(repo, prior, later, succession.REVIEWED_POLICY)
+
+
+def test_closure_paths_are_never_globally_allowlisted(two_releases):
+    repo, prior, parent, _ = two_releases
+    for path in ('system/release/technical_stop_continuation.py',
+                 'system/release/recovery_score.py', 'system/release/live.py',
+                 'system/release/run_pair.py', 'system/release/round_guard.py'):
+        changed = advance(repo, {path: ['a different change']})
+        with pytest.raises(ValueError, match='protected path'):
+            verified_score_successor(repo, parent, changed, succession.REVIEWED_POLICY)
+        parent = changed
+
+
+def test_extended_binding_review_is_exact():
+    parent = '59081aeee266252d4f8dca80414147985f819b37'
+    child = '83565f470d34dc042488f38d822146231164582c'
+    tree, paths = succession.REVIEWED_EDGES[parent, child]
+    assert tree == 'b462671cd0654711a31f3d9cbf215874b7f2ddb6'
+    assert (child, succession.CONTINUATION_REVIEW_PARENT) in succession.REVIEWED_EDGES
+    assert paths == {
+        'system/docs/development/extended-score-bind.md',
+        'system/release/recovery_score.py',
+        'system/release/score_admin.py',
+        'system/release/technical_stop_continuation.py',
+        'system/scripts/recovery_score_gate.py',
+        'system/tests/test_envelope_binding.py',
+    }
+    assert paths <= succession.SCORE_REVIEW_SURFACE
+
+
+def test_another_binding_commit_is_not_inherited(two_releases, monkeypatch):
+    repo, prior, parent, _ = two_releases
+    file = 'system/release/score_admin.py'
+    child = advance(repo, {file: ['preflight receives the registered file map']})
+    monkeypatch.setattr(succession, 'REVIEWED_EDGES', review_edge(repo, parent, child, [file]))
+    assert verified_score_successor(repo, prior, child, succession.REVIEWED_POLICY) == ('LATER',)
+    with pytest.raises(ValueError, match='protected path'):
+        verified_score_successor(repo, prior, child)
+    replacement = advance(repo, {file: ['a different binding']})
+    with pytest.raises(ValueError, match='protected path'):
+        verified_score_successor(repo, parent, replacement, succession.REVIEWED_POLICY)
+
+
+def test_a_sibling_of_the_execution_commit_cannot_replace_it(two_releases):
+    repo, _, parent, _ = two_releases
+    sibling = commit(repo, {'system/CURRENT_STATUS.json': ['alternate branch']})
+    latest = advance(repo, {'system/CURRENT_STATUS.json': ['successor']})
+    merge = subprocess.check_output([
+        'git', '-C', str(repo), 'commit-tree', latest+'^{tree}',
+        '-p', latest, '-p', sibling, '-m', 'sibling merge',
+    ], text=True).strip()
+    with pytest.raises(ValueError, match='first-parent'):
+        verified_score_successor(repo, sibling, merge, succession.REVIEWED_POLICY)
+    assert verified_score_successor(repo, parent, merge, succession.REVIEWED_POLICY) == ()
+
+
+def test_sealed_deadline_is_bound_to_the_exact_reviewed_edge():
+    parent = '83565f470d34dc042488f38d822146231164582c'
+    child = 'f9733ebcbcda1d8d8db5c217de379dff2e7db156'
+    tree, paths = succession.REVIEWED_EDGES[parent, child]
+    assert succession.CONTINUATION_REVIEW_PARENT == child
+    assert tree == 'e30ade257021fdbde11b56278e1e720db7044808'
+    assert paths == {
+        'system/docs/development/closed-score-deadline.md',
+        'system/release/technical_stop_continuation.py',
+        'system/tests/test_closed_score_deadline.py',
+    }
+    assert paths <= succession.SCORE_REVIEW_SURFACE
+
+
+def test_a_new_score_deadline_change_needs_its_own_review(two_releases, monkeypatch):
+    repo, _, parent, _ = two_releases
+    path = 'system/release/technical_stop_continuation.py'
+    child = advance(repo, {path: ['bound timeout evidence']})
+    review = review_edge(repo, parent, child, [path])
+    monkeypatch.setattr(succession, 'REVIEWED_EDGES', review)
+    assert verified_score_successor(repo, parent, child, succession.REVIEWED_POLICY) == ()
+    with pytest.raises(ValueError, match='protected path'):
+        verified_score_successor(repo, parent, child)
+    replacement = advance(repo, {path: ['unreviewed deadline']})
+    with pytest.raises(ValueError, match='protected path'):
+        verified_score_successor(repo, parent, replacement, succession.REVIEWED_POLICY)
