@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-reviewed-baseline-score-transitions-20261214-r2.snapshot.json",
-    "snapshot_id": "develop-system-reviewed-baseline-score-transitions-20261214-r2",
-    "scope": "Harden the reviewed transition bootstrap and protect the active verifier and round guard on later edges.",
+    "snapshot": "docs/development/develop-system-third-r5-scores-20261214.snapshot.json",
+    "snapshot_id": "develop-system-third-r5-scores-20261214",
+    "scope": "Append six R5 BASELINE score locks, resource floors and verified engineering qualification records",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

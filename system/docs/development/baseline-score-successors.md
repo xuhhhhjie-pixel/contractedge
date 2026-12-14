@@ -58,3 +58,82 @@ The opt-in path protects both the verifier and the round guard on every later
 edge. Its bootstrap is restricted to the reviewed maintenance parent, the
 exact round-guard digest, and the verifier actually executing the check. The
 existing append-only policy retains its historical behavior.
+
+## Continuations through the second BASELINE batch
+
+The reviewed path now pins the already deployed bootstrap and three specific
+first-parent changes. The build-stop release requires one confirmed vote,
+closed processes, immutable delivery and settled charges. Tool timeout recovery
+requires first-score proof, its own approval and verified closure. The explicit
+public route change is confined to a frozen BASELINE profile whose original
+slot carries a null shared route. It checks the native vote and retains the
+original public tool. No method prompt, generation limits, case membership or
+existing scoring registration changed in these three releases.
+
+Each edge binds both commit IDs, the exact tree and the full protected path set.
+The review module can be installed only directly on the last reviewed parent
+when its bytes match the executing verifier and the guard stays unchanged.
+The default policy remains strict. These checks never supply terminal receipts,
+model authority, a claim, or a permission to run. Third-batch selection still
+requires the original two series roots and independently validated real suffixes.
+
+### Extended scoring preflight
+
+A further reviewed edge binds the predecessor that changed when the extended
+score route first supplies its immutable inventory to resource verification.
+Only the exact first-parent pair, resulting tree and protected files listed in
+the verifier qualify. The original score time envelope, candidates and
+registered adapters are unchanged. A different binder still requires review.
+
+The continuation code checks the archived, sealed zero-invocation incident
+and any subsequent first-score decision. A later batch needs the actual
+closed successor. Neither the proposed release nor its regression fixtures
+can stand in for that evidence. Keep the deployed successor on the first
+parent of any derived review to preserve this check.
+
+### Sealed scoring deadline
+
+The last second-batch continuation used the deadline review at
+`f9733ebcbcda1d8d8db5c217de379dff2e7db156`. The successor checks its
+exact first parent, resulting tree and protected paths. A fully evidenced
+deadline remains a consumed scoring call with unknown behavior. Recheck
+the real closure chain before using it as a predecessor. No replacement
+candidate, repeated scoring call or change to the generation contract is
+permitted by this transition.
+
+### Completing the third BASELINE batch
+
+The six added R5 registrations cover Alloy 6818, Dapr 10220, Istio 2944
+and the three HAProxy cases (0D540394, REDIRECT-QS and HASH-NUMERIC).
+Existing registrations, method settings and the separate dual-arm
+qualification scope are unchanged. Every new entry is BASELINE-only.
+Do not infer paired eligibility from this list.
+
+The deployed native adapters are pinned to the released input bytes.
+For these six cases only, the public score lock covers the outer files
+and the digest of a private manifest. The controlled evaluation host
+uses the evaluator-side helper in
+[PR 105](https://github.com/xuhhhhjie-pixel/contractedge/pull/105)
+at commit `ad91ef08fa64a896ea74fb67b7e84d4a40eb3410`.
+Reconstruct and verify the complete file map from the exact bound
+manifest before installing the private admin binding. Recheck both
+the expanded binding and the scored candidate with the official entry
+point. A missing or changed private member invalidates the binding.
+Keep the private manifest, member list and calibration inputs outside
+the method workspace and repository.
+
+Engineering acceptance included synthetic public delivery, rootless
+permission probes, invalid inputs, per-stage cleanup tests and native
+interruptions. Each reference calibration was verified against the
+same task and Broken identity. The Dapr calibration and attributable
+resource capture were reused after checking the relocated input bytes.
+Reference outcomes qualify the evaluator only. They never supply a
+formal candidate or count towards BASELINE results. Registered resource
+floors include headroom for the measured phases and retained files.
+Use the actual free-space and memory checks before dispatch.
+
+The HAProxy native trigger can start before the control process.
+Identify each sampled stage by the first observation of its ownership
+record and exact Docker ID. Verify those identities against the closure
+receipts. Never infer the active stage from the order of a mapping.
+Compute the overall high-water mark from all original measurements.
