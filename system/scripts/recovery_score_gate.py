@@ -103,7 +103,8 @@ def verify(plan, freeze_path, *, claimed=None):
     """Recheck frozen provenance and state without reading a private result."""
     if plan['status'] != FREEZE_STATUS:
         raise ValueError('Wrong recovery score freeze')
-    resource=plan.get('historical_delivery')=='SEALED_RESOURCE_ADMISSION_REFUSED_ZERO_SCORE'
+    timeout=plan.get('historical_delivery')=='SEALED_SHELL_TIMEOUT_BIND_REFUSED_ZERO_SCORE'
+    resource=timeout or plan.get('historical_delivery')=='SEALED_RESOURCE_ADMISSION_REFUSED_ZERO_SCORE'
     if not resource:
         registered(plan)
     original = Path(plan['original_score_path'])
@@ -135,14 +136,14 @@ def verify(plan, freeze_path, *, claimed=None):
     else:
         no_original_score(batch, plan['slot'], original, plan['original_bind_rejection'])
     if resource:
-        from recovery_score import RESOURCE_STOP, require_resource_stop
+        from recovery_score import RESOURCE_STOP, TOOL_STOP, require_resource_stop, unscored_proof, timeout_bind_files
         from host_admission import WAIT_POLICY
         receipt_path=Path(plan['resource_stop_receipt'])
         witness=read(receipt_path)
         terminal=batch.parent/'logs/BATCH_TERMINAL.json'
         source=Path(plan['user_approval_source'])
         approval=Path(plan['authorization_path'])
-        expected_witness={'historical_delivery':RESOURCE_STOP,'slot':plan['slot'],
+        expected_witness={'historical_delivery':TOOL_STOP if timeout else RESOURCE_STOP,'slot':plan['slot'],
             'original_score_id':plan['original_score_id'],'original_live_id':plan['reference_live_run'],
             'round_sha256':plan['original_round_sha256'],'original_unit_sha256':plan['original_unit_sha256'],
             'patch_sha256':plan['patch_sha256'],'candidate_tree':plan['candidate_tree'],
@@ -155,7 +156,24 @@ def verify(plan, freeze_path, *, claimed=None):
                 or row['score_assets']['adapter_sha256']!=plan['adapter_sha256']
                 or row['score_assets']['images']!=plan['images']):
             raise ValueError('Resource recovery proof or scoped approval differs')
-        require_resource_stop(read(terminal),plan['slot'],original)
+        if timeout:
+            if (plan['original_bind_rejection']!=timeout_bind_files(terminal.parent,plan['slot'])
+                    or witness!=unscored_proof(round_path.parent,witness['original_unit'],plan['original_round_sha256'],
+                                                digest(terminal),plan['slot'],TOOL_STOP)
+                    or plan['source_sha256_with_permissions']!=witness['source_sha256_with_permissions']
+                    or plan['changed_paths']!=witness['changed_paths']):
+                raise ValueError('Unverified timeout, delivery or zero-call handoff')
+            binding=read(Path(row['score_binding']))
+            argv=binding['argv_template'][:]
+            argv[0],argv[-3],argv[-1]=os.sys.executable,str(root/'candidate.patch'),str(output/'independent-score')
+            if (plan['argv']!=argv or digest(root/'candidate.patch')!=witness['patch_sha256']
+                    or plan['patch']!={'path':str(root/'candidate.patch'),'sha256':witness['patch_sha256']}
+                    or plan.get('result_contract')!=binding.get('result_contract')
+                    or plan.get('score_timeout_seconds')!=binding.get('score_timeout_seconds')
+                    or any(plan['files'].get(k)!=v for k,v in binding['files'].items())):
+                raise ValueError('Timeout recovery scorer, budget or patch differs')
+        else:
+            require_resource_stop(read(terminal),plan['slot'],original)
     import sys
     sys.path.insert(0,str(SYSTEM/'src'))
     from contractedge.graph_repair.harness.common_checks import source_tree_sha
