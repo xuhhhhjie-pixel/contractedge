@@ -1,0 +1,75 @@
+name: Public benchmark batches 1 and 2
+on:
+  pull_request:
+    paths:
+      - 'benchmark/baseline100/**'
+      - '.github/workflows/public-baseline100.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'benchmark/baseline100/**'
+      - '.github/workflows/public-baseline100.yml'
+  workflow_dispatch:
+    inputs:
+      download:
+        description: 'Also fetch and check the two published batches independently'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  public-inputs:
+    name: Public contracts and patch replay / Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.12', '3.13']
+    defaults:
+      run:
+        working-directory: benchmark/baseline100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Offline tests and manifest checks
+        run: |
+          python -B ce100.py plan --batch 1
+          python -B ce100.py plan --batch 2
+          python -B ce100.py plan --batch all
+          python -B -m unittest discover -s tests -v
+          umask 077
+          python -B -m unittest discover -s tests
+
+  published-assets:
+    if: github.event_name == 'workflow_dispatch' && inputs.download
+    name: Anonymous release download / batch ${{ matrix.batch }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        batch: [1, 2]
+    defaults:
+      run:
+        working-directory: benchmark/baseline100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check release hashes and construct both workspaces
+        env:
+          BATCH: ${{ matrix.batch }}
+        run: |
+          python -B ce100.py fetch --batch "$BATCH" --root "$RUNNER_TEMP/ce"
+          python -B ce100.py verify --batch "$BATCH" --root "$RUNNER_TEMP/ce"
+          python -B ce100.py smoke --batch "$BATCH" --root "$RUNNER_TEMP/ce"

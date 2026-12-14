@@ -2,6 +2,21 @@
 
 真实云原生声明式部署与配置缺陷修复 Benchmark。历史完整发布包含 **R1–R5 各 30 条，共 150 条**。R1 另有 27 条备用案例，保留于原资源池。
 
+## 前两批对照实验 · 100 案
+
+**[从这里取得数据、启动工作区和交回补丁](benchmark/baseline100/README.md)** · [公开数据与离线镜像](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/baseline100-public-20261214) · [第一批](benchmark/baseline100/batch-1.jsonl) · [第二批](benchmark/baseline100/batch-2.jsonl)
+
+这次对照实验固定使用 `baseline100-public-20261214`。按正式普通组的原顺序分两批，每批 50 案。两种方法各使用相同的 100 案，分别生成补丁。第三批不在本次发布中。下方历史下载器、分轨索引和旧版成绩另作复现用途。请使用本入口，避免混入旧版任务或源码。
+
+```bash
+# 在仓库根目录执行，默认同时取得两批，单批可将 all 改为 1 或 2
+python3 -B benchmark/baseline100/ce100.py fetch --batch all
+python3 -B benchmark/baseline100/ce100.py verify --batch all
+python3 -B benchmark/baseline100/ce100.py smoke --batch all
+```
+
+以上步骤都不调用模型。下载内容只涵盖方法可见材料。正式行为评分与 GT 相似度由评价方在提交后独立计算。
+
 ## 当前验收版
 
 | 类别 | 行为与 GT 双指标合格 | 当前发布范围 | 入口 |

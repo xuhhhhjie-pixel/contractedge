@@ -1,0 +1,5 @@
+# Preserve published task and tool digests even under core.autocrlf=true.
+* -text
+# Verbatim upstream public runners retain a single space on line 44.
+tools/public_runners/garden6713_v1/run_contract_public.py whitespace=-blank-at-eol
+tools/public_runners/pulumi4426_v1/run_contract_public.py whitespace=-blank-at-eol

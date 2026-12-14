@@ -1,0 +1,11 @@
+{
+  "schema_version": "contractedge.public_raw_runner.v1",
+  "case_id": "RW-ARGO-ROLLOUTS-4604",
+  "entry": "run_public.py",
+  "files_sha256": {
+    "run_public.py": "4e49993f98f1faedbf435b1c58e267d877d1cfae1241c372211e42d43063c132",
+    "README.md": "9b6271f6b3063706c46a3743958406961e67f8f5628827e53af1141825abd4f4"
+  },
+  "private_materials_included": false,
+  "execution_scope": "Raw production controller API actions and persisted tracker observations only; no private semantic grading"
+}
