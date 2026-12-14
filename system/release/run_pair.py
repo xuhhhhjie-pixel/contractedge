@@ -164,7 +164,7 @@ def score_sealed_slot(batch, log, freeze, slot, source, *, qualification=False):
     scored = load(score / 'RESULT.json')
     require(code == PAIR_EXITS.get((scored['status'], scored.get('reason'))) == scored['exit_code'],
             f'{slot} scoring did not return a recognized behavior result (exit {code})')
-    ordinary_batch.require_predecessor(case, digest(Path(plan['resources'])), bind_run=True, fusion=True)
+    ordinary_batch.require_predecessor(round_guard.terminal_case(case), digest(Path(plan['resources'])), bind_run=True, fusion=True)
     state = {'status': 'COMPLETED', 'patch_sha256': scored['patch_sha256'], 'score': scored}
     if qualification:
         state['qualification_only'] = True
