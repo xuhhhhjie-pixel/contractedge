@@ -1,0 +1,6 @@
+/references/
+*.patch
+*.diff
+/handoff/
+/results*/
+/SHA256SUMS

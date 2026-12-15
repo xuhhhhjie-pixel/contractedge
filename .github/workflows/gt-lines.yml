@@ -1,0 +1,33 @@
+name: R3-R5 GT line metrics
+
+on:
+  push:
+    paths: ['scoring/r3r5-gt/**', '.github/workflows/gt-lines.yml']
+  pull_request:
+    paths: ['scoring/r3r5-gt/**', '.github/workflows/gt-lines.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Verify release metadata and synthetic submissions
+        working-directory: scoring/r3r5-gt
+        run: |
+          python -B -m unittest discover -s tests -v
+          python -I -B similarity.py --help
+          test ! -e references
+          test -z "$(git ls-files -- '*.patch' '*.diff')"

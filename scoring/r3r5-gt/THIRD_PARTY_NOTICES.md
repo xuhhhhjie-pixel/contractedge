@@ -1,0 +1,7 @@
+# 来源和使用范围
+
+- 本包用于 ContractEdge 生成结束后的独立评价。R3–R5 的参考补丁来自项目登记的任务参考及其受限编辑范围内的修复。部分参考仅包含选定的生产文件变更，不能将整套 GT 等同于原作者提交的完整 PR。逐案基础提交、源码摘要、原始与交付摘要见 [GT_CASES.csv](GT_CASES.csv)。
+- 对应源文件及上游声明随 [第 2 批](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/baseline100-public-20261214)和[第 3 批](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/baseline-batch3-public-20261215)任务归档提供。补丁涉及的源文件沿用各自上游项目的许可与声明，请一并查阅相应项目的 LICENSE、COPYING、NOTICE 及 [ContractEdge 第三方说明](https://github.com/xuhhhhjie-pixel/contractedge/blob/r3r5-gt-20261216/THIRD_PARTY_NOTICES.md)。
+- [主指标实现](https://github.com/xuhhhhjie-pixel/contractedge/blob/60a05519ba144ea4cd1f09ce58d158a379c2e778/system/release/patch_line_prf.py)随包原样分发，SHA-256 为 `97134b65119a8d7ebcb65c639995c01d7d7d33802941ad0b2a1a223b6bfb1f49`。补丁格式与路径检查使用 [r3r5-score-20261215 的公开校验器](https://github.com/xuhhhhjie-pixel/contractedge/tree/8323a9baf7251adcc0cb5d65cf2ba810a1f1dce7/scoring/r3r5/scorer)。
+- LEMOD 参考口径对照 [RISElabQueens/SATD-Auto-Repayment 的 SATD_tool.py](https://github.com/RISElabQueens/SATD-Auto-Repayment/blob/92fe5587af3e4eed05df25cf366056da660a5044/SATD_tool.py)，提交 `92fe5587af3e4eed05df25cf366056da660a5044`，源码 SHA-256 为 `f5564cf999a32ec95399c32e7fe8d3b51955bab8bcaa359ba3c901b66780dfb6`。本工具独立实现普通组约定的 Git hunk 文本投影，按 `get_linePRF` 的 `language="diff"`、`remove_icd=False`、`ignore_whitespace=True` 调用结果核对。评价对象是增删行，未运行上游项目的其他实验。
+- 本次分发只包含公开的参考 diff、版本索引、计量工具和说明。原始实验候选、私有评分载荷、模型记录、管理员凭据和内部路径均不随包分发。
