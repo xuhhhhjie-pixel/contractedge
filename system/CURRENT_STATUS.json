@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-paired-environment-20261215.snapshot.json",
-    "snapshot_id": "develop-system-paired-environment-20261215",
-    "scope": "Prospective ordinary-arm parity for the pinned Go login shell and timeout-aware score registration. Unchanged historical releases and generation limits.",
+    "snapshot": "docs/development/develop-system-research-common-export-20261215.snapshot.json",
+    "snapshot_id": "develop-system-research-common-export-20261215",
+    "scope": "Use the reviewed research profile with the common shell and scoring environment. Recognize full context admission codes during export.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
