@@ -4,6 +4,7 @@
 
 固定数据集包含 150 案（含 R2 v2.1 追加冻结的 8 案、R1 v4.3 新增的 `RW-CAND-166` 和 R2 v2.2 追加的 `RW-SOURCE-CONTROLLER-1904`）。150 案已通过双组配置加载，92 案有双组真实公开执行及重放证据，50 案具备完整双组资格。R1 v4.3 的 30 案（沿用 29 案加 166）和 R2 的 30 案已登记评分锁（`RW-ARGO-ROLLOUTS-4604` 经原生结果合同）。完整资格仍以当前设备、管理员资产和实际实验授权为前提。整体效果仍在研究中。
 
+- [R3–R5 独立评分包与安装说明](scoring/r3r5/README.md) · [下载公开发行包](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r3r5-score-20261215)。支持前两批中的第 61–100 案及第三批全部 50 案，读取生成后的 Git 补丁或交付目录，输出逐案判定和配对汇总。
 - [协作者安装、运行与无付费冒烟](docs/COLLABORATOR_SETUP_ZH.md)
 - [发布源、方法与资格口径](RELEASE_SOURCE_VERIFICATION.md)
 - [150 案逐案接入状态](system/release/CASE_QUALIFICATION.json) · [R1/R2 评分登记](docs/R1R2_SCORE_LOCKS_ZH.md)
