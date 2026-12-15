@@ -71,7 +71,7 @@ def main():
     writers = read(live/'writer_closure.json')
     calls = read(live/'money.json')['calls']
     current = subprocess.check_output(['docker','ps','-aq','--no-trunc'],text=True,timeout=15).splitlines()
-    if (not closed['closed'] or closed['run_status'] not in ('Submitted','BudgetStop')
+    if (not closed['closed'] or not ordinary_batch.scoreable_stop(live, case, closed, writers)
             or not writers['dispatch_closed'] or writers['remaining'] or set(writers['removed'])&set(current)
             or len(calls)!=closed['model_calls'] or any(r['status']!='SETTLED' for r in calls)
             or (live/'provider_stop.json').exists()):
@@ -117,6 +117,9 @@ def main():
     for name in ('batch_preflight.json','paid_claim.json','generation_closed.json','writer_closure.json',
                  'identity.json','delivery.json','result.json','money.json','candidate.patch'):
         files[str(live/name)] = file_sha(live/name)
+    if closed['run_status'] == 'ToolStop':
+        for path in (live/'tools.jsonl', Path(case['profile'])):
+            files[str(path)] = file_sha(path)
     for name in ('supervisor-started.json','controller-started.json','controller-exit.json'):
         files[str(supervision/name)] = file_sha(supervision/name)
     native_module = (HERE.parents[0]/'src/contractedge/graph_repair/harness/native_score_result.py',) \

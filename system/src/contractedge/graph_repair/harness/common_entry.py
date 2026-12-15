@@ -81,6 +81,7 @@ def load_profile(path):
     profile = json.loads(path.read_text())
     if profile['schema'] != 'contractedge.common_live_local.v1':
         raise ValueError('Unsupported common entry profile')
+    common_runtime.shell_environment(profile.get('tools', {}), profile.get('method_image'))
     feedback_field = common_runtime.PUBLIC_EXECUTION_FEEDBACK_FIELD
     if feedback_field in profile and profile[feedback_field] != common_runtime.PUBLIC_EXECUTION_FEEDBACK_VERSION:
         raise ValueError('Unsupported public execution feedback format')
@@ -313,6 +314,50 @@ def native_executable(path, info):
         struct.unpack_from(endian + 'I', table, i * phsize)[0] == 1 for i in range(phnum))
 
 
+def relocatable_object(path, info):
+    """Recognize a bounded ELF ET_REL section table, without loading the file."""
+    if info.st_size < 64 or stat.S_IMODE(info.st_mode) != 0o644:
+        return False
+    with path.open('rb') as stream:
+        data = stream.read(64)
+        if (len(data) != 64 or data[:4] != b'\x7fELF' or data[4] not in (1, 2)
+                or data[5] not in (1, 2) or data[6] != 1):
+            return False
+        wide = data[4] == 2
+        order = '<' if data[5] == 1 else '>'
+        header = struct.unpack_from(order + ('HHIQQQIHHHHHH' if wide else 'HHIIIIIHHHHHH'), data, 16)
+        kind, machine, version, entry, phoff, offset, _, size, _, phnum, width, count, names = header
+        section = struct.Struct(order + ('IIQQQQIIQQ' if wide else '10I'))
+        if (kind != 1 or not machine or version != 1 or entry or phoff or phnum
+                or size != (64 if wide else 52) or width != section.size
+                or not 0 < names < count <= 4096 or not size <= offset <= info.st_size - width * count):
+            return False
+        stream.seek(offset)
+        table = stream.read(width * count)
+    if len(table) != width * count or any(table[:width]):
+        return False
+    sections = list(section.iter_unpack(table))
+    if sections[names][1] != 3 or sections[names][5] == 0:  # section name string table
+        return False
+    for name, typ, _, _, start, length, *_ in sections[1:]:
+        if name >= sections[names][5] or (typ != 8 and start + length > info.st_size):
+            return False
+    return {1, 2}.issubset({s[1] for s in sections})  # PROGBITS and SYMTAB
+
+
+def build_options_record(source, replay, original, deadline):
+    rule = Path('Makefile')
+    if rule not in original or not stat.S_ISREG(original[rule].st_mode):
+        return False
+    content = (replay / rule).read_bytes()
+    if (not re.search(rb'(?m)^\.build_opts:', content)
+            or (source / rule).is_symlink() or not (source / rule).is_file()
+            or (source / rule).read_bytes() != content
+            or git(replay, deadline, 'cat-file', 'blob', 'HEAD:Makefile') != content):
+        return False
+    return bool(re.fullmatch(rb"'[A-Za-z0-9 _.=+/-]+'\n", (source / '.build_opts').read_bytes()))
+
+
 def frozen_ignore_rules(replay, regular, deadline):
     try:
         wire = git(replay, deadline, 'check-ignore', '-v', '-z', '--stdin',
@@ -392,13 +437,29 @@ def quarantine_patch_extras(source, replay, out, index, policy, deadline):
             raise ValueError(f'Extra physical candidate entry conflicts with the declared edit scope or index: {name}')
         if stat.S_ISDIR(info.st_mode):
             entry = {'kind': 'directory', 'reason': 'DIRECTORY_WITH_ONLY_ELIGIBLE_RESIDUES'}
-        elif (stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and native_executable(source / rel, info)):
+        elif stat.S_ISREG(info.st_mode) and info.st_nlink == 1:
+            path = source / rel
+            sibling = rel.with_suffix('.c')
+            if native_executable(path, info):
+                reason = 'NATIVE_EXECUTABLE_OUTSIDE_PATCH_WITH_FROZEN_IGNORE'
+            elif (rel.suffix == '.o' and sibling in original and sibling in candidate
+                  and stat.S_ISREG(original[sibling].st_mode) and os.fsencode(sibling) in tracked
+                  and relocatable_object(path, info)):
+                reason = 'RELOCATABLE_OBJECT_WITH_TRACKED_SOURCE_AND_FROZEN_IGNORE'
+            elif (name == '.build_opts' and stat.S_IMODE(info.st_mode) == 0o644
+                  and 0 < info.st_size <= 4096 and build_options_record(source, replay, original, deadline)):
+                reason = 'BUILD_OPTIONS_WITH_FROZEN_RULE_AND_OBJECT'
+            else:
+                raise UnclassifiedResidue(f'Unexpected extra physical candidate entry: {name}')
             regular.add(wire_name)
-            entry = {'kind': 'file', 'bytes': info.st_size, 'sha256': file_sha(source / rel),
-                     'reason': 'NATIVE_EXECUTABLE_OUTSIDE_PATCH_WITH_FROZEN_IGNORE'}
+            entry = {'kind': 'file', 'bytes': info.st_size, 'sha256': file_sha(path), 'reason': reason}
         else:
             raise UnclassifiedResidue(f'Unexpected extra physical candidate entry: {name}')
         entries[name] = {**entry, 'mode': stat.S_IMODE(info.st_mode)}
+    if (entries.get('.build_opts', {}).get('reason') == 'BUILD_OPTIONS_WITH_FROZEN_RULE_AND_OBJECT'
+            and not any(v['reason'] == 'RELOCATABLE_OBJECT_WITH_TRACKED_SOURCE_AND_FROZEN_IGNORE'
+                        for v in entries.values())):
+        raise UnclassifiedResidue('Build options lack an independently recognized object file')
     if regular:
         rules = frozen_ignore_rules(replay, regular, deadline)
         for name, rule in rules.items():

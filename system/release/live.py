@@ -109,6 +109,13 @@ def case_assets(root, cid, arm):
     return config,profile,data,task,task_text,text_path,files
 
 
+def configure_ordinary_shell(profile, arm, *, single):
+    if (not single and arm in ('BASELINE', 'RESEARCH')
+            and profile.get('method_image') == common_runtime.GO_METHOD_IMAGE):
+        common_runtime.shell_environment(profile['tools'], profile['method_image'])
+        profile['tools'] = {**profile['tools'], 'shell_environment': common_runtime.GO_SHELL_ENVIRONMENT}
+
+
 def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, single=False, run_label=None,
                    bridge_basis_policy=None, scratch_root=None, post_edit_public_pair_enabled=False,
                    public_dependency_locator=None, research_post_edit_public=False, public_product_check=None,
@@ -117,6 +124,7 @@ def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, singl
     bridge_pair = arm in bridge_checks.ARMS and not post_edit_public_pair_enabled
     underlying_arm = 'RESEARCH' if bridge_pair or post_edit_public_pair_enabled else arm
     config,profile,public,task,text,name,files = case_assets(root,cid,underlying_arm)
+    configure_ordinary_shell(profile, arm, single=single)
     profile[common_runtime.PUBLIC_EXECUTION_FEEDBACK_FIELD] = common_runtime.PUBLIC_EXECUTION_FEEDBACK_VERSION
     if post_edit_public_pair_enabled:
         policy = post_edit_public_pair.selection_marker(public_dependency_locator, public_product_check, read_presentation)

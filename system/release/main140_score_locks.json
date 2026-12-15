@@ -154,6 +154,7 @@
         "pids": 512
       },
       "sample": "packages/cdk8s/src/index.ts",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -249,6 +250,7 @@
         "pids": 512
       },
       "sample": "cmd/type-scaffold/main.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -347,6 +349,7 @@
         "pids": 512
       },
       "sample": "flink-autoscaler/src/main/java/org/apache/flink/autoscaler/ScalingRecord.java",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -441,6 +444,7 @@
         "pids": 512
       },
       "sample": "api/v1/doc.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -609,6 +613,7 @@
         "pids": 512
       },
       "sample": "pkg/uploader/doc.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -704,6 +709,7 @@
         "pids": 512
       },
       "sample": "pkg/uploader/doc.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -799,6 +805,7 @@
         "pids": 512
       },
       "sample": "pkg/helmexec/context.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -894,6 +901,7 @@
         "pids": 512
       },
       "sample": "main.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -989,6 +997,7 @@
         "pids": 512
       },
       "sample": "main.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -1179,6 +1188,7 @@
         "pids": 512
       },
       "sample": "commands/commands.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -1274,6 +1284,7 @@
         "pids": 512
       },
       "sample": "api/doc.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -1370,6 +1381,7 @@
         "pids": 512
       },
       "sample": "pkg/plugins/domain.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -1466,6 +1478,7 @@
         "pids": 512
       },
       "sample": "pkg/plugins/domain.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -1750,6 +1763,7 @@
         "pids": 512
       },
       "sample": "apis/apis.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -1846,6 +1860,7 @@
         "pids": 512
       },
       "sample": "apis/apis.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -2037,6 +2052,7 @@
         "pids": 512
       },
       "sample": "sdk/go/kubernetes/doc.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -2133,6 +2149,7 @@
         "pids": 512
       },
       "sample": "cmd/skaffold/skaffold.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -2229,6 +2246,7 @@
         "pids": 512
       },
       "sample": "cmd/skaffold/skaffold.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -2324,6 +2342,7 @@
         "pids": 512
       },
       "sample": "pkg/version/version.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -2605,6 +2624,7 @@
         "pids": 512
       },
       "sample": "apis/v1alpha1/doc.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -2700,6 +2720,7 @@
         "pids": 512
       },
       "sample": "apis/v1alpha1/doc.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -2795,6 +2816,7 @@
         "pids": 512
       },
       "sample": "pkg/shared_constants/stack.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "readonly",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -2890,6 +2912,7 @@
         "pids": 512
       },
       "sample": "exp/doc.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -3088,6 +3111,7 @@
         "pids": 512
       },
       "sample": "pkg/cloud/services/networking/service.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "readonly",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -3183,6 +3207,7 @@
         "pids": 512
       },
       "sample": "cmd/models-schema/main.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -3278,6 +3303,7 @@
         "pids": 512
       },
       "sample": "provider/recordfilter.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -3375,6 +3401,7 @@
         "pids": 512
       },
       "sample": "source/gateway_hostname.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -3549,6 +3576,7 @@
         "pids": 512
       },
       "sample": "apis/meta/doc.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -3718,6 +3746,7 @@
         "pids": 512
       },
       "sample": "pkg/certificates/certificate_manager.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -3813,6 +3842,7 @@
         "pids": 512
       },
       "sample": "pkg/certificates/certificate_manager.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -3907,6 +3937,7 @@
         "pids": 1024
       },
       "sample": "cmd/gather/cluster/cluster.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -4002,6 +4033,7 @@
         "pids": 512
       },
       "sample": "pkg/version/version.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -4097,6 +4129,7 @@
         "pids": 512
       },
       "sample": "pkg/version/version.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -4192,6 +4225,7 @@
         "pids": 512
       },
       "sample": "pkg/controller/helm.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -4287,6 +4321,7 @@
         "pids": 512
       },
       "sample": "pkg/clients/helm/args.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "readonly",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -4382,6 +4417,7 @@
         "pids": 512
       },
       "sample": "internal/utils/strings.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -4478,6 +4514,7 @@
         "pids": 512
       },
       "sample": "apis/sql.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -4574,6 +4611,7 @@
         "pids": 512
       },
       "sample": "apis/sql.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -4669,6 +4707,7 @@
         "pids": 512
       },
       "sample": "config/registry_common.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -4764,6 +4803,7 @@
         "pids": 512
       },
       "sample": "config/registry_common.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -4837,6 +4877,7 @@
         "pids": 512
       },
       "sample": "config/apigroup_config.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -4910,6 +4951,7 @@
         "pids": 512
       },
       "sample": "config/apigroup_config.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -5065,6 +5107,7 @@
         "pids": 512
       },
       "sample": "config/registry_namespaced.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -5138,6 +5181,7 @@
         "pids": 512
       },
       "sample": "pkg/version/version.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -5211,6 +5255,7 @@
         "pids": 512
       },
       "sample": "pkg/version/version.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -5284,6 +5329,7 @@
         "pids": 512
       },
       "sample": "go.mod",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -5357,6 +5403,7 @@
         "pids": 512
       },
       "sample": "go.mod",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -5429,6 +5476,7 @@
         "pids": 512
       },
       "sample": "asset/doc.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -5501,6 +5549,7 @@
         "pids": 512
       },
       "sample": "asset/doc.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -5596,6 +5645,7 @@
         "pids": 512
       },
       "sample": "applicationset/controllers/applicationset_controller.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -5691,6 +5741,7 @@
         "pids": 512
       },
       "sample": "controller/appcontroller.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -5787,6 +5838,7 @@
         "pids": 512
       },
       "sample": "applicationset/controllers/applicationset_controller.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -8513,6 +8565,7 @@
         "pids": 512
       },
       "sample": "pkg/acme/accounts/client.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -8608,6 +8661,7 @@
         "pids": 512
       },
       "sample": "pkg/acme/accounts/client.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -8703,6 +8757,7 @@
         "pids": 512
       },
       "sample": "pkg/acme/accounts/client.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -8797,6 +8852,7 @@
         "pids": 512
       },
       "sample": "internal/controllers/topology/cluster/blueprint.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "readonly",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -8917,6 +8973,7 @@
         "pids": 512
       },
       "sample": "bootstrap/kubeadm/reconcilers/kubeadmconfig/configowner.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "readonly",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -9071,6 +9128,7 @@
         "pids": 512
       },
       "sample": "apis/apis.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -9167,6 +9225,7 @@
         "pids": 512
       },
       "sample": "apis/apiextensions/apiextensions.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -9263,6 +9322,7 @@
         "pids": 512
       },
       "sample": "apis/apiextensions/apiextensions.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -9359,6 +9419,7 @@
         "pids": 512
       },
       "sample": "apis/apiextensions/apiextensions.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -9432,6 +9493,7 @@
         "pids": 512
       },
       "sample": "pkg/version/version.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -9528,6 +9590,7 @@
         "pids": 512
       },
       "sample": "pkg/certificates/certificates.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -9623,6 +9686,7 @@
         "pids": 512
       },
       "sample": "pkg/acl/acl.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -9696,6 +9760,7 @@
         "pids": 512
       },
       "sample": "pkg/diagnostics/tracing_sampler.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -9793,6 +9858,7 @@
         "pids": 512
       },
       "sample": "pkg/diagnostics/tracing_sampler.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -9865,6 +9931,7 @@
         "pids": 512
       },
       "sample": "src/flb_mem.c",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -9937,6 +10004,7 @@
         "pids": 512
       },
       "sample": "src/flb_mem.c",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -10032,6 +10100,7 @@
         "pids": 512
       },
       "sample": "internal/acl/acl.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -10127,6 +10196,7 @@
         "pids": 512
       },
       "sample": "internal/acl/acl.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -10222,6 +10292,7 @@
         "pids": 512
       },
       "sample": "internal/acl/acl.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -10597,6 +10668,7 @@
         "pids": 512
       },
       "sample": "internal/controller/database.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "readonly",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -10692,6 +10764,7 @@
         "pids": 512
       },
       "sample": "controllers/eventing/cloudeventsource_controller.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -10787,6 +10860,7 @@
         "pids": 512
       },
       "sample": "controllers/eventing/cloudeventsource_controller.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -10860,6 +10934,7 @@
         "pids": 512
       },
       "sample": "internal/wrapper.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -10955,6 +11030,7 @@
         "pids": 512
       },
       "sample": "internal/controller/constants.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -11170,6 +11246,7 @@
         "pids": 512
       },
       "sample": "pkg/controllers/report/resource/controller.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "readonly",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -11242,6 +11319,7 @@
         "pids": 512
       },
       "sample": "main.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -11412,6 +11490,7 @@
         "pids": 512
       },
       "sample": "service/config.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -11485,6 +11564,7 @@
         "pids": 512
       },
       "sample": "confmap/confmap.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -11682,6 +11762,7 @@
         "pids": 512
       },
       "sample": "plugins/minimum.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -11777,6 +11858,7 @@
         "pids": 512
       },
       "sample": "scrape/clientprotobuf.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -11982,6 +12064,7 @@
         "pids": 512
       },
       "sample": "pkg/admission/admission.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -12077,6 +12160,7 @@
         "pids": 512
       },
       "sample": "pkg/admission/admission.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -12150,6 +12234,7 @@
         "pids": 512
       },
       "sample": "pkg/version/version.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -12283,6 +12368,7 @@
         "pids": 512
       },
       "sample": "internal/helm/chart/builder.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "readonly",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -12377,6 +12463,7 @@
         "pids": 512
       },
       "sample": "modules/frontend/grpc_util.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -12471,6 +12558,7 @@
         "pids": 512
       },
       "sample": "go.mod",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -12566,6 +12654,7 @@
         "pids": 512
       },
       "sample": "cmd/thanos/main.go",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",

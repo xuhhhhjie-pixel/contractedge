@@ -248,9 +248,21 @@ def cleanup_owned_containers(roots):
             raise ValueError('Container inventory did not return complete identities')
         return list(dict.fromkeys(identifiers))
 
+    recheck = {}
+
     def is_owned(cid):
-        result = subprocess.run(['docker', 'inspect', '--format', '{{json .Mounts}}', cid],
-                                capture_output=True, text=True, timeout=10)
+        argv = ['docker', 'inspect', '--format', '{{json .Mounts}}', cid]
+        try:
+            result = subprocess.run(argv, capture_output=True, text=True, timeout=10)
+        except subprocess.TimeoutExpired:
+            # At most one read-only recovery per cleanup, including the final
+            # inventory pass. Never repeat a mutation or trust a partial ID.
+            if recheck:
+                raise
+            recheck['inspect_timeout_recheck'] = cid
+            if cid not in inventory():
+                return False
+            result = subprocess.run(argv, capture_output=True, text=True, timeout=10)
         if result.returncode:
             # Another qualification may clean up while this snapshot is being
             # inspected. Only a fresh daemon inventory can confirm absence.
@@ -305,7 +317,7 @@ def cleanup_owned_containers(roots):
         errors.append(str(exc))
     status = ('OWNED_CLEANUP_FAILED' if removal_failed else
               'CLEANUP_UNCONFIRMED' if errors else 'OWNED_CONTAINERS_CLOSED')
-    return {'status': status, 'removed': removed, 'errors': list(dict.fromkeys(errors))}
+    return {'status': status, 'removed': removed, 'errors': list(dict.fromkeys(errors)), **recheck}
 
 
 class BenchmarkPublicRunner:

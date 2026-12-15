@@ -245,3 +245,39 @@ def test_cleanup_accepts_confirmed_disappearance_of_another_container(tmp_path, 
     report = public.cleanup_owned_containers([tmp_path / 'owned'])
     assert report['status'] == 'OWNED_CONTAINERS_CLOSED'
     assert report['removed'] == []
+
+
+@pytest.mark.parametrize('outcome,expected', [
+    ('owned', 'OWNED_CONTAINERS_CLOSED'), ('gone', 'OWNED_CONTAINERS_CLOSED'),
+    ('foreign', 'OWNED_CONTAINERS_CLOSED'), ('timeout', 'CLEANUP_UNCONFIRMED'),
+    ('bad-list', 'CLEANUP_UNCONFIRMED'), ('bad-inspect', 'CLEANUP_UNCONFIRMED'),
+])
+def test_one_bounded_read_only_mount_recheck(tmp_path, monkeypatch, outcome, expected):
+    cid = 'd' * 64
+    root = tmp_path/'job'
+    docker = OfflineDocker({cid: container(root if outcome != 'foreign' else tmp_path/'other')})
+    operations = []
+
+    def flaky(argv, **kwargs):
+        operations.append(argv[1])
+        if argv[1] == 'inspect':
+            assert argv[-1] == cid
+            if len(operations) == 2 or outcome == 'timeout':
+                if outcome == 'gone':
+                    docker.containers.pop(cid)
+                raise public.subprocess.TimeoutExpired(argv, 10)
+            if outcome == 'bad-inspect':
+                return SimpleNamespace(returncode=0, stdout='[{}]', stderr='')
+        if outcome == 'bad-list' and len(operations) == 3:
+            return SimpleNamespace(returncode=0, stdout=cid[:12], stderr='')
+        return docker(argv, **kwargs)
+
+    monkeypatch.setattr(public.subprocess, 'run', flaky)
+    report = public.cleanup_owned_containers([root])
+    assert report['status'] == expected
+    assert report['inspect_timeout_recheck'] == cid
+    assert operations[:3] == ['ps', 'inspect', 'ps']
+    assert operations.count('ps') == 3
+    assert operations.count('rm') == int(outcome == 'owned')
+    assert report['removed'] == ([cid] if outcome == 'owned' else [])
+    assert len(operations) <= 6

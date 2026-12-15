@@ -15,6 +15,18 @@ from contractedge.retrieval import live_source
 from contractedge.source.snapshot import compute_snapshot
 
 
+GO_METHOD_IMAGE = 'sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d'
+GO_SHELL_ENVIRONMENT = 'pinned-go-tools-v1'
+
+
+def shell_environment(tools, image):
+    if 'shell_environment' not in tools:
+        return None  # Historical profiles keep upstream login-shell behaviour.
+    if tools['shell_environment'] != GO_SHELL_ENVIRONMENT or image != GO_METHOD_IMAGE:
+        raise ValueError('Unsupported shell environment or method image')
+    return GO_SHELL_ENVIRONMENT
+
+
 PUBLIC_EXECUTION_FEEDBACK_FIELD = 'public_execution_feedback'
 PUBLIC_EXECUTION_FEEDBACK_VERSION = 'public-execution-receipt-v1'
 PUBLIC_EXECUTION_FEEDBACK_TEMPLATE = """{% if output.public_execution_receipt is defined %}
@@ -54,6 +66,10 @@ class CommonEnvironment(DockerEnvironment):
         self.runner, self.workspace, self.out = runner, workspace, out
         self.action_deadline, self.final_deadline = action_deadline, final_deadline
         self.public_seconds = profile['tools']['public_seconds']
+        self.shell_policy = shell_environment(profile['tools'], image)
+        if self.shell_policy == GO_SHELL_ENVIRONMENT:
+            # The root filesystem is read-only. Use only the existing per-container tmpfs.
+            shell_env = {**shell_env, 'GOMODCACHE': '/tmp/go-mod', 'GOCACHE': '/tmp/go-build-cache'}
         self.case_id = profile.get('case', {}).get('id')
         self.show_public_execution_receipt = (
             profile.get(PUBLIC_EXECUTION_FEEDBACK_FIELD) == PUBLIC_EXECUTION_FEEDBACK_VERSION
@@ -328,6 +344,11 @@ class CommonEnvironment(DockerEnvironment):
                 if self.post_edit_public is not None:
                     self.post_edit_public.record_explicit(output, result, started=started)
             else:
+                if self.shell_policy == GO_SHELL_ENVIRONMENT:
+                    # Upstream uses bash -lc, whose /etc/profile replaces Docker's PATH.
+                    # A static, separate line preserves the original command and its quoting.
+                    record['shell_environment'] = self.shell_policy
+                    command = 'export PATH="/usr/local/go/bin:$PATH"\n' + command
                 result = super().execute(command, cwd, timeout=remaining(deadline))
             record.update(result)
             if self.candidate_checks is not None:
