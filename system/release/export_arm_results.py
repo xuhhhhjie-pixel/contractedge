@@ -149,6 +149,41 @@ def delivery_view(live, writer, delivery):
     return True, base
 
 
+def sealed_replay_snapshot(live, final_source_sha256):
+    """Resolve the same project root as the sealed replay, never a guessed child."""
+    if not final_source_sha256:
+        return None
+    try:
+        workspace = live.resolve(strict=True) / 'clean-broken'
+        source = workspace / 'source'
+        manifest = workspace / 'workspace.json'
+        if workspace.is_symlink() or source.is_symlink() or manifest.is_symlink():
+            return None
+        root = source
+        if manifest.exists():
+            if not manifest.is_file():
+                return None
+            record = read(manifest)
+            name = record.get('source_root') if isinstance(record, dict) else None
+            if not isinstance(name, str):
+                return None
+            root = Path(name)
+            if not root.is_relative_to(source) or '..' in root.parts:
+                return None
+            # Reject intermediate links too, including links back into this workspace.
+            parent = source
+            for part in root.relative_to(source).parts:
+                parent = parent / part
+                if parent.is_symlink():
+                    return None
+        # Only legacy layouts with no manifest may implicitly use source itself.
+        if not root.is_dir() or source_tree_sha(root) != final_source_sha256:
+            return None
+        return compute_snapshot(root).snapshot_id
+    except (OSError, ValueError, RuntimeError):
+        return None
+
+
 def public_checks(live, complete):
     explicit = [item for item in lines(live/'tools.jsonl')
                 if item.get('command','').strip() == 'ce-public'
@@ -256,9 +291,9 @@ def process_view(live, started, generation, run, admission, delivery):
         explicit_snapshots = {note.get('snapshot_id') for note, _ in explicit
                               if note.get('execution_status') in {'EXECUTION_PASS', 'EXECUTION_FAILED'}}
         if not matched and explicit_snapshots:
-            replay = live/'clean-broken/source'
-            if replay.is_dir() and not replay.is_symlink() and source_tree_sha(replay) == final:
-                matched = compute_snapshot(replay).snapshot_id in explicit_snapshots
+            replay_id = sealed_replay_snapshot(live, final)
+            if replay_id is not None:
+                matched = replay_id in explicit_snapshots
                 if not projection:
                     value['final_candidate_publicly_checked'] = matched
             else:
