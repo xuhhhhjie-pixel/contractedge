@@ -1,0 +1,32 @@
+name: Standalone R3-R5 scorer
+
+on:
+  push:
+    paths: ['scoring/r3r5/**', '.github/workflows/standalone-score.yml']
+  pull_request:
+    paths: ['scoring/r3r5/**', '.github/workflows/standalone-score.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Check public manifest and offline contracts
+        working-directory: scoring/r3r5
+        run: |
+          python -B score.py list --all --json >/dev/null
+          python -B -m unittest discover -v -s tests
+          test ! -e payload && test ! -e extra
