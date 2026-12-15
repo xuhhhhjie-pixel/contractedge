@@ -1,0 +1,71 @@
+name: Public benchmark batch 3
+
+on:
+  pull_request:
+    paths:
+      - 'benchmark/baseline-batch3/**'
+      - '.github/workflows/public-baseline-batch3.yml'
+  push:
+    branches: [main, 'data/baseline-batch3-*']
+    paths:
+      - 'benchmark/baseline-batch3/**'
+      - '.github/workflows/public-baseline-batch3.yml'
+  workflow_dispatch:
+    inputs:
+      download:
+        description: 'Download the public release and prepare both methods'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  public-inputs:
+    name: Public contracts and patch replay / Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.12', '3.13']
+    defaults:
+      run:
+        working-directory: benchmark/baseline-batch3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Verify the catalog, joins with batches 1 and 2, and isolated handoff
+        run: |
+          python -B ce3.py plan --batch 3
+          python -B -m unittest discover -s tests -v
+          umask 077
+          python -B -m unittest discover -s tests
+
+  published-assets:
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.download)
+    name: Anonymous download, offline verification and 100 workspaces
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: benchmark/baseline-batch3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch and validate the public artifacts without model credentials
+        run: |
+          set -e
+          DATA="$RUNNER_TEMP/ce-batch3"
+          python -B ce3.py fetch --batch 3 --root "$DATA"
+          python -B ce3.py verify --batch 3 --root "$DATA"
+          cmp batch-3.jobs.jsonl "$DATA/batch-3/jobs.jsonl"
+          python -B ce3.py smoke --batch 3 --root "$DATA"

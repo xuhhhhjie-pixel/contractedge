@@ -1,0 +1,11 @@
+{
+  "schema_version": "contractedge.public_raw_runner.v1",
+  "case_id": "RW-ISTIO-2944",
+  "entry": "run_contract_public.py",
+  "files_sha256": {
+    "README.md": "ffcc1787a24bfb69f328516ee0ff76bbd54a70aeded07b22c8b456cc8e132e7f",
+    "run_contract_public.py": "f43fcc8557a57db9b0472403d9a6b9cc0fbf7b8bbf6735385385d484bd252d0f"
+  },
+  "private_materials_included": false,
+  "execution_scope": "Raw native configuration-consumer observations only; no private semantic verdict"
+}

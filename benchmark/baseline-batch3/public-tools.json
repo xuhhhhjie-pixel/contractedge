@@ -1,0 +1,422 @@
+{
+  "files": {
+    "tools/prepare_case.py": "78fcc27ab4a7d9adfc7fe42134db5809626b844035fad165e0393288b23ae497",
+    "tools/public_hash.py": "0db2771f06a9991d60dab5c3ce67aea0abbfbdbfd54ae832ae334915b7f2b3aa",
+    "tools/public_runners/alloy6818_v1/README.md": "9bcd92681db23ceaf8573a30c4db2e2eac8c6c1789c0b1133415932ef3f429c6",
+    "tools/public_runners/alloy6818_v1/manifest.json": "8dc401aa8240d14a84bb5e41f6d9a48f0726fa344f90e5a573dac2d97c1a7b98",
+    "tools/public_runners/alloy6818_v1/run_contract_public.py": "f5d5df0464ac90739fcfdba4ab997ec51f4741695b9229186ffc05f0b29e5b8a",
+    "tools/public_runners/flink1168_v1/README.md": "50f6f45f3230077b50e65b1959cdcb666ff9f03f0b0455404b4ccd89847dc0c7",
+    "tools/public_runners/flink1168_v1/manifest.json": "1c18d9d2db6974ae013da6d0459dd57880e19e5254d53c21f909c59711faa06b",
+    "tools/public_runners/flink1168_v1/run_contract_public.py": "de3ab577856bde5db42817631a48b40ae828ae1cdb71843eb845303d969fe33c",
+    "tools/public_runners/haproxy0d540394_v1/README.md": "ae1087a46c9950895a9fb109826bf07fb2088f51cdaba873dd54b248f9304a94",
+    "tools/public_runners/haproxy0d540394_v1/manifest.json": "0c150bb69cde0d0a5dea94512022a4840d05145db54c4aa3bfae882ee2c19375",
+    "tools/public_runners/haproxy0d540394_v1/public-inputs/control.configmap.json": "21694fa422720456272d772af9bdcfd4a608640aed539f40dce71777698f08ec",
+    "tools/public_runners/haproxy0d540394_v1/public-inputs/raw-observer.py": "d25f78bf1b496334ec3c45d8c05468e54f277568300c119b3226b43e3fce774a",
+    "tools/public_runners/haproxy0d540394_v1/public-inputs/trigger.configmap.json": "14c69816b34bc6274cdc2e08c8c59046d8efafa37b4dd48b140fd6dcc32686f4",
+    "tools/public_runners/haproxy0d540394_v1/public-inputs/whole-broken-identity.json": "1cf2d58f474fb2670c0dbdfd5b17afe2325c721e52524bd8e68818dfefd9a8ae",
+    "tools/public_runners/haproxy0d540394_v1/public_utils.py": "28fc695cb84b5ae2a9ac8f5a7bf688a42a2c30bd97b138201838ea4299712e76",
+    "tools/public_runners/haproxy0d540394_v1/run_haproxy_public.py": "53964fbff821d426b6cb025f664a780485faf92f644b4043ff636cd903a52267",
+    "tools/public_runners/haproxy0d540394_v1/vendor/scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+    "tools/public_runners/haproxy0d540394_v1/vendor/scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+    "tools/public_runners/haproxy0d540394_v1/vendor/scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+    "tools/public_runners/haproxy_hash_numeric_v2/manifest.json": "2050451f16c71461ea21217d7c2389f16f29d4c7a5a09cf100f863d1a7c3e9d9",
+    "tools/public_runners/haproxy_hash_numeric_v2/public-inputs/control.configmap.json": "672a1d66f24d767a5db5b5d00c2c736b4e4c49ed8ad29e4fadc3f2ca1a47a330",
+    "tools/public_runners/haproxy_hash_numeric_v2/public-inputs/raw-observer.py": "bff5f903e6c1fae16e078a7b05a16a952bb9678c6a5c97eee9bd686aaaf4b0c6",
+    "tools/public_runners/haproxy_hash_numeric_v2/public-inputs/trigger.configmap.json": "8feaee7308b11c41178ac884cecf8bbdde52a8bf05280e72c16e34ae111757d3",
+    "tools/public_runners/haproxy_hash_numeric_v2/public-inputs/whole-broken-identity.json": "ec83b7f1eb2535c1872c438db0c32b2c8ed4a7e3a49e9ab973a9a2fc69831331",
+    "tools/public_runners/haproxy_hash_numeric_v2/public_utils.py": "f5f3dafd6bed812903dece27dfa276f52b3f219dd54518aebd41759087b05c4c",
+    "tools/public_runners/haproxy_hash_numeric_v2/run_haproxy_public.py": "86d1935e1d65109db634d42e45750a38386402706833edb725d934aa98a87db1",
+    "tools/public_runners/haproxy_hash_numeric_v2/vendor/scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+    "tools/public_runners/haproxy_hash_numeric_v2/vendor/scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+    "tools/public_runners/haproxy_hash_numeric_v2/vendor/scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+    "tools/public_runners/haproxy_redirect_qs_v1/manifest.json": "8fe2ecfe03cc6fde57ede16416026d50ec12724cc52f77f200f3ea7732c42075",
+    "tools/public_runners/haproxy_redirect_qs_v1/public-inputs/control.configmap.json": "2c7c4b599032088861cc3753156dbc2c754dc5eaa81d7a05262142881c2f4afe",
+    "tools/public_runners/haproxy_redirect_qs_v1/public-inputs/raw-observer.py": "bff5f903e6c1fae16e078a7b05a16a952bb9678c6a5c97eee9bd686aaaf4b0c6",
+    "tools/public_runners/haproxy_redirect_qs_v1/public-inputs/trigger.configmap.json": "0eb9b906b88be99bb28157aa7c839ec215c9e3ebe4db21933bacaaa11eeffb97",
+    "tools/public_runners/haproxy_redirect_qs_v1/public-inputs/whole-broken-identity.json": "e72b4a30a29c6581f122b363ff2e007a5b0dce0541bad388e8710fe3fce62465",
+    "tools/public_runners/haproxy_redirect_qs_v1/public_utils.py": "3f280f627c7500e84d4bc55dd0034688a9761609776ca1dbbe8f1ffc3ed8c658",
+    "tools/public_runners/haproxy_redirect_qs_v1/run_haproxy_public.py": "443625ebd936a3e9454bcf7f51b9119ed9fd9bee2f9a64cf76947d18c054d5fc",
+    "tools/public_runners/haproxy_redirect_qs_v1/vendor/scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+    "tools/public_runners/haproxy_redirect_qs_v1/vendor/scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+    "tools/public_runners/haproxy_redirect_qs_v1/vendor/scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+    "tools/public_runners/istio2944_v1/README.md": "ffcc1787a24bfb69f328516ee0ff76bbd54a70aeded07b22c8b456cc8e132e7f",
+    "tools/public_runners/istio2944_v1/manifest.json": "d813ec5033d1942bd4efe0207374656a156b00cae2639efb742212f506c30395",
+    "tools/public_runners/istio2944_v1/run_contract_public.py": "f43fcc8557a57db9b0472403d9a6b9cc0fbf7b8bbf6735385385d484bd252d0f",
+    "tools/public_runners/openclaw111511_v1/README.md": "5ada2f9952b8320470e580e4b412f4eb47c3286f9302b123ab354955e3f77aab",
+    "tools/public_runners/openclaw111511_v1/cleanup_owned.py": "026f4857977a7dafe6b4addc8ba2765e363e8697b9a9c996681faab97411fa6c",
+    "tools/public_runners/openclaw111511_v1/manifest.json": "6340712543530d1fc0f075f21560623b8a312c35477bd2edbbc803cdd1851fd5",
+    "tools/public_runners/openclaw111511_v1/run_openclaw_public.py": "037c2f5bd885128c9e96d64c06dbac652bc75bb20cd0e9157faca377d49eafe0",
+    "tools/public_runners/openclaw111511_v1/vendor/scorer/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tools/public_runners/openclaw111511_v1/vendor/scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+    "tools/public_runners/openclaw111511_v1/vendor/scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+    "tools/public_runners/otel2171_v1/README.md": "bc8d410ab1af186d1c773eb2986cc5e3ee7d4131dfd4444e15970a7684fff247",
+    "tools/public_runners/otel2171_v1/manifest.json": "ebdc99f2654e84d8c87380ebb59ded18089d5a7beb635728057844eff4da11b2",
+    "tools/public_runners/otel2171_v1/run_otel2171_public.py": "1645ce5eaf1a603314e51774880e37cf5f5e153f00697ce2c8bfc5679f219ca0",
+    "tools/published_build_compat.py": "b71562d4296f6d35a95b3ac3b5d224dc0413688792bca728faac11bcf6f50ca1",
+    "tools/published_helm.py": "ebbe2ae236888dd4229a12dea0a8c32034ca488e0954efcd4261ef02cc4232c4",
+    "tools/rebuilt_public.py": "f4dca044c98702c3371109597037f194e47ec6632890d6c87df6ac725d00656e",
+    "tools/run_public_case.py": "ba8d300620ca16d50b7e128c929b8efcec76a43ed29a69596e2b5e69b2b66955",
+    "tools/scorer/__init__.py": "e3c007e4563fd239eaf1fdc6f29c8a744dc0dac97068ccb97ec60a6bf789e956",
+    "tools/scorer/executor.py": "30ba462be5740dc6a23faf6f63d015e697d98263ae24ee1a3514cebd4c52032a",
+    "tools/scorer/isolation.py": "bc4444648a7a1a24568456d511efe949a2bf9be10936816ff5057e11b978dd5a",
+    "tools/scorer/model.py": "b71e7aa4382e2b4616187cc8e3f472ae6d3d1df3fd8463cc41923c0988d25675",
+    "tools/scorer/patches.py": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48"
+  },
+  "provenance": {
+    "tools/prepare_case.py": {
+      "copied_verbatim": false,
+      "origin": "system/release/public-tools/prepare_case.py",
+      "sha256": "78fcc27ab4a7d9adfc7fe42134db5809626b844035fad165e0393288b23ae497",
+      "upstream_sha256": "7db744662a2fd4e61f90a251bb150b0891557bae124f0e00797ecaa8273c96bc"
+    },
+    "tools/public_runners/alloy6818_v1/README.md": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/alloy6818_v1/README.md",
+      "sha256": "9bcd92681db23ceaf8573a30c4db2e2eac8c6c1789c0b1133415932ef3f429c6",
+      "upstream_sha256": "9bcd92681db23ceaf8573a30c4db2e2eac8c6c1789c0b1133415932ef3f429c6"
+    },
+    "tools/public_runners/alloy6818_v1/manifest.json": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/alloy6818_v1/manifest.json",
+      "sha256": "8dc401aa8240d14a84bb5e41f6d9a48f0726fa344f90e5a573dac2d97c1a7b98",
+      "upstream_sha256": "8dc401aa8240d14a84bb5e41f6d9a48f0726fa344f90e5a573dac2d97c1a7b98"
+    },
+    "tools/public_runners/alloy6818_v1/run_contract_public.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/alloy6818_v1/run_contract_public.py",
+      "sha256": "f5d5df0464ac90739fcfdba4ab997ec51f4741695b9229186ffc05f0b29e5b8a",
+      "upstream_sha256": "f5d5df0464ac90739fcfdba4ab997ec51f4741695b9229186ffc05f0b29e5b8a"
+    },
+    "tools/public_runners/flink1168_v1/README.md": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/flink1168_v1/README.md",
+      "sha256": "50f6f45f3230077b50e65b1959cdcb666ff9f03f0b0455404b4ccd89847dc0c7",
+      "upstream_sha256": "50f6f45f3230077b50e65b1959cdcb666ff9f03f0b0455404b4ccd89847dc0c7"
+    },
+    "tools/public_runners/flink1168_v1/manifest.json": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/flink1168_v1/manifest.json",
+      "sha256": "1c18d9d2db6974ae013da6d0459dd57880e19e5254d53c21f909c59711faa06b",
+      "upstream_sha256": "1c18d9d2db6974ae013da6d0459dd57880e19e5254d53c21f909c59711faa06b"
+    },
+    "tools/public_runners/flink1168_v1/run_contract_public.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/flink1168_v1/run_contract_public.py",
+      "sha256": "de3ab577856bde5db42817631a48b40ae828ae1cdb71843eb845303d969fe33c",
+      "upstream_sha256": "de3ab577856bde5db42817631a48b40ae828ae1cdb71843eb845303d969fe33c"
+    },
+    "tools/public_runners/haproxy0d540394_v1/README.md": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy0d540394_v1/README.md",
+      "sha256": "ae1087a46c9950895a9fb109826bf07fb2088f51cdaba873dd54b248f9304a94",
+      "upstream_sha256": "ae1087a46c9950895a9fb109826bf07fb2088f51cdaba873dd54b248f9304a94"
+    },
+    "tools/public_runners/haproxy0d540394_v1/manifest.json": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy0d540394_v1/manifest.json",
+      "sha256": "0c150bb69cde0d0a5dea94512022a4840d05145db54c4aa3bfae882ee2c19375",
+      "upstream_sha256": "0c150bb69cde0d0a5dea94512022a4840d05145db54c4aa3bfae882ee2c19375"
+    },
+    "tools/public_runners/haproxy0d540394_v1/public-inputs/control.configmap.json": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy0d540394_v1/public-inputs/control.configmap.json",
+      "sha256": "21694fa422720456272d772af9bdcfd4a608640aed539f40dce71777698f08ec",
+      "upstream_sha256": "21694fa422720456272d772af9bdcfd4a608640aed539f40dce71777698f08ec"
+    },
+    "tools/public_runners/haproxy0d540394_v1/public-inputs/raw-observer.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy0d540394_v1/public-inputs/raw-observer.py",
+      "sha256": "d25f78bf1b496334ec3c45d8c05468e54f277568300c119b3226b43e3fce774a",
+      "upstream_sha256": "d25f78bf1b496334ec3c45d8c05468e54f277568300c119b3226b43e3fce774a"
+    },
+    "tools/public_runners/haproxy0d540394_v1/public-inputs/trigger.configmap.json": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy0d540394_v1/public-inputs/trigger.configmap.json",
+      "sha256": "14c69816b34bc6274cdc2e08c8c59046d8efafa37b4dd48b140fd6dcc32686f4",
+      "upstream_sha256": "14c69816b34bc6274cdc2e08c8c59046d8efafa37b4dd48b140fd6dcc32686f4"
+    },
+    "tools/public_runners/haproxy0d540394_v1/public-inputs/whole-broken-identity.json": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy0d540394_v1/public-inputs/whole-broken-identity.json",
+      "sha256": "1cf2d58f474fb2670c0dbdfd5b17afe2325c721e52524bd8e68818dfefd9a8ae",
+      "upstream_sha256": "1cf2d58f474fb2670c0dbdfd5b17afe2325c721e52524bd8e68818dfefd9a8ae"
+    },
+    "tools/public_runners/haproxy0d540394_v1/public_utils.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy0d540394_v1/public_utils.py",
+      "sha256": "28fc695cb84b5ae2a9ac8f5a7bf688a42a2c30bd97b138201838ea4299712e76",
+      "upstream_sha256": "28fc695cb84b5ae2a9ac8f5a7bf688a42a2c30bd97b138201838ea4299712e76"
+    },
+    "tools/public_runners/haproxy0d540394_v1/run_haproxy_public.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy0d540394_v1/run_haproxy_public.py",
+      "sha256": "53964fbff821d426b6cb025f664a780485faf92f644b4043ff636cd903a52267",
+      "upstream_sha256": "53964fbff821d426b6cb025f664a780485faf92f644b4043ff636cd903a52267"
+    },
+    "tools/public_runners/haproxy0d540394_v1/vendor/scorer/__init__.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy0d540394_v1/vendor/scorer/__init__.py",
+      "sha256": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+      "upstream_sha256": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc"
+    },
+    "tools/public_runners/haproxy0d540394_v1/vendor/scorer/executor.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy0d540394_v1/vendor/scorer/executor.py",
+      "sha256": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+      "upstream_sha256": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3"
+    },
+    "tools/public_runners/haproxy0d540394_v1/vendor/scorer/model.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy0d540394_v1/vendor/scorer/model.py",
+      "sha256": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+      "upstream_sha256": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c"
+    },
+    "tools/public_runners/haproxy_hash_numeric_v2/manifest.json": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy_hash_numeric_v2/manifest.json",
+      "sha256": "2050451f16c71461ea21217d7c2389f16f29d4c7a5a09cf100f863d1a7c3e9d9",
+      "upstream_sha256": "2050451f16c71461ea21217d7c2389f16f29d4c7a5a09cf100f863d1a7c3e9d9"
+    },
+    "tools/public_runners/haproxy_hash_numeric_v2/public-inputs/control.configmap.json": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy_hash_numeric_v2/public-inputs/control.configmap.json",
+      "sha256": "672a1d66f24d767a5db5b5d00c2c736b4e4c49ed8ad29e4fadc3f2ca1a47a330",
+      "upstream_sha256": "672a1d66f24d767a5db5b5d00c2c736b4e4c49ed8ad29e4fadc3f2ca1a47a330"
+    },
+    "tools/public_runners/haproxy_hash_numeric_v2/public-inputs/raw-observer.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy_hash_numeric_v2/public-inputs/raw-observer.py",
+      "sha256": "bff5f903e6c1fae16e078a7b05a16a952bb9678c6a5c97eee9bd686aaaf4b0c6",
+      "upstream_sha256": "bff5f903e6c1fae16e078a7b05a16a952bb9678c6a5c97eee9bd686aaaf4b0c6"
+    },
+    "tools/public_runners/haproxy_hash_numeric_v2/public-inputs/trigger.configmap.json": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy_hash_numeric_v2/public-inputs/trigger.configmap.json",
+      "sha256": "8feaee7308b11c41178ac884cecf8bbdde52a8bf05280e72c16e34ae111757d3",
+      "upstream_sha256": "8feaee7308b11c41178ac884cecf8bbdde52a8bf05280e72c16e34ae111757d3"
+    },
+    "tools/public_runners/haproxy_hash_numeric_v2/public-inputs/whole-broken-identity.json": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy_hash_numeric_v2/public-inputs/whole-broken-identity.json",
+      "sha256": "ec83b7f1eb2535c1872c438db0c32b2c8ed4a7e3a49e9ab973a9a2fc69831331",
+      "upstream_sha256": "ec83b7f1eb2535c1872c438db0c32b2c8ed4a7e3a49e9ab973a9a2fc69831331"
+    },
+    "tools/public_runners/haproxy_hash_numeric_v2/public_utils.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy_hash_numeric_v2/public_utils.py",
+      "sha256": "f5f3dafd6bed812903dece27dfa276f52b3f219dd54518aebd41759087b05c4c",
+      "upstream_sha256": "f5f3dafd6bed812903dece27dfa276f52b3f219dd54518aebd41759087b05c4c"
+    },
+    "tools/public_runners/haproxy_hash_numeric_v2/run_haproxy_public.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy_hash_numeric_v2/run_haproxy_public.py",
+      "sha256": "86d1935e1d65109db634d42e45750a38386402706833edb725d934aa98a87db1",
+      "upstream_sha256": "86d1935e1d65109db634d42e45750a38386402706833edb725d934aa98a87db1"
+    },
+    "tools/public_runners/haproxy_hash_numeric_v2/vendor/scorer/__init__.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy_hash_numeric_v2/vendor/scorer/__init__.py",
+      "sha256": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+      "upstream_sha256": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc"
+    },
+    "tools/public_runners/haproxy_hash_numeric_v2/vendor/scorer/executor.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy_hash_numeric_v2/vendor/scorer/executor.py",
+      "sha256": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+      "upstream_sha256": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3"
+    },
+    "tools/public_runners/haproxy_hash_numeric_v2/vendor/scorer/model.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy_hash_numeric_v2/vendor/scorer/model.py",
+      "sha256": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+      "upstream_sha256": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c"
+    },
+    "tools/public_runners/haproxy_redirect_qs_v1/manifest.json": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy_redirect_qs_v1/manifest.json",
+      "sha256": "8fe2ecfe03cc6fde57ede16416026d50ec12724cc52f77f200f3ea7732c42075",
+      "upstream_sha256": "8fe2ecfe03cc6fde57ede16416026d50ec12724cc52f77f200f3ea7732c42075"
+    },
+    "tools/public_runners/haproxy_redirect_qs_v1/public-inputs/control.configmap.json": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy_redirect_qs_v1/public-inputs/control.configmap.json",
+      "sha256": "2c7c4b599032088861cc3753156dbc2c754dc5eaa81d7a05262142881c2f4afe",
+      "upstream_sha256": "2c7c4b599032088861cc3753156dbc2c754dc5eaa81d7a05262142881c2f4afe"
+    },
+    "tools/public_runners/haproxy_redirect_qs_v1/public-inputs/raw-observer.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy_redirect_qs_v1/public-inputs/raw-observer.py",
+      "sha256": "bff5f903e6c1fae16e078a7b05a16a952bb9678c6a5c97eee9bd686aaaf4b0c6",
+      "upstream_sha256": "bff5f903e6c1fae16e078a7b05a16a952bb9678c6a5c97eee9bd686aaaf4b0c6"
+    },
+    "tools/public_runners/haproxy_redirect_qs_v1/public-inputs/trigger.configmap.json": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy_redirect_qs_v1/public-inputs/trigger.configmap.json",
+      "sha256": "0eb9b906b88be99bb28157aa7c839ec215c9e3ebe4db21933bacaaa11eeffb97",
+      "upstream_sha256": "0eb9b906b88be99bb28157aa7c839ec215c9e3ebe4db21933bacaaa11eeffb97"
+    },
+    "tools/public_runners/haproxy_redirect_qs_v1/public-inputs/whole-broken-identity.json": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy_redirect_qs_v1/public-inputs/whole-broken-identity.json",
+      "sha256": "e72b4a30a29c6581f122b363ff2e007a5b0dce0541bad388e8710fe3fce62465",
+      "upstream_sha256": "e72b4a30a29c6581f122b363ff2e007a5b0dce0541bad388e8710fe3fce62465"
+    },
+    "tools/public_runners/haproxy_redirect_qs_v1/public_utils.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy_redirect_qs_v1/public_utils.py",
+      "sha256": "3f280f627c7500e84d4bc55dd0034688a9761609776ca1dbbe8f1ffc3ed8c658",
+      "upstream_sha256": "3f280f627c7500e84d4bc55dd0034688a9761609776ca1dbbe8f1ffc3ed8c658"
+    },
+    "tools/public_runners/haproxy_redirect_qs_v1/run_haproxy_public.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy_redirect_qs_v1/run_haproxy_public.py",
+      "sha256": "443625ebd936a3e9454bcf7f51b9119ed9fd9bee2f9a64cf76947d18c054d5fc",
+      "upstream_sha256": "443625ebd936a3e9454bcf7f51b9119ed9fd9bee2f9a64cf76947d18c054d5fc"
+    },
+    "tools/public_runners/haproxy_redirect_qs_v1/vendor/scorer/__init__.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy_redirect_qs_v1/vendor/scorer/__init__.py",
+      "sha256": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+      "upstream_sha256": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc"
+    },
+    "tools/public_runners/haproxy_redirect_qs_v1/vendor/scorer/executor.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy_redirect_qs_v1/vendor/scorer/executor.py",
+      "sha256": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+      "upstream_sha256": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3"
+    },
+    "tools/public_runners/haproxy_redirect_qs_v1/vendor/scorer/model.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/haproxy_redirect_qs_v1/vendor/scorer/model.py",
+      "sha256": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+      "upstream_sha256": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c"
+    },
+    "tools/public_runners/istio2944_v1/README.md": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/istio2944_v1/README.md",
+      "sha256": "ffcc1787a24bfb69f328516ee0ff76bbd54a70aeded07b22c8b456cc8e132e7f",
+      "upstream_sha256": "ffcc1787a24bfb69f328516ee0ff76bbd54a70aeded07b22c8b456cc8e132e7f"
+    },
+    "tools/public_runners/istio2944_v1/manifest.json": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/istio2944_v1/manifest.json",
+      "sha256": "d813ec5033d1942bd4efe0207374656a156b00cae2639efb742212f506c30395",
+      "upstream_sha256": "d813ec5033d1942bd4efe0207374656a156b00cae2639efb742212f506c30395"
+    },
+    "tools/public_runners/istio2944_v1/run_contract_public.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/istio2944_v1/run_contract_public.py",
+      "sha256": "f43fcc8557a57db9b0472403d9a6b9cc0fbf7b8bbf6735385385d484bd252d0f",
+      "upstream_sha256": "f43fcc8557a57db9b0472403d9a6b9cc0fbf7b8bbf6735385385d484bd252d0f"
+    },
+    "tools/public_runners/openclaw111511_v1/README.md": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/openclaw111511_v1/README.md",
+      "sha256": "5ada2f9952b8320470e580e4b412f4eb47c3286f9302b123ab354955e3f77aab",
+      "upstream_sha256": "5ada2f9952b8320470e580e4b412f4eb47c3286f9302b123ab354955e3f77aab"
+    },
+    "tools/public_runners/openclaw111511_v1/cleanup_owned.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/openclaw111511_v1/cleanup_owned.py",
+      "sha256": "026f4857977a7dafe6b4addc8ba2765e363e8697b9a9c996681faab97411fa6c",
+      "upstream_sha256": "026f4857977a7dafe6b4addc8ba2765e363e8697b9a9c996681faab97411fa6c"
+    },
+    "tools/public_runners/openclaw111511_v1/manifest.json": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/openclaw111511_v1/manifest.json",
+      "sha256": "6340712543530d1fc0f075f21560623b8a312c35477bd2edbbc803cdd1851fd5",
+      "upstream_sha256": "6340712543530d1fc0f075f21560623b8a312c35477bd2edbbc803cdd1851fd5"
+    },
+    "tools/public_runners/openclaw111511_v1/run_openclaw_public.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/openclaw111511_v1/run_openclaw_public.py",
+      "sha256": "037c2f5bd885128c9e96d64c06dbac652bc75bb20cd0e9157faca377d49eafe0",
+      "upstream_sha256": "037c2f5bd885128c9e96d64c06dbac652bc75bb20cd0e9157faca377d49eafe0"
+    },
+    "tools/public_runners/openclaw111511_v1/vendor/scorer/__init__.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/openclaw111511_v1/vendor/scorer/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "upstream_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tools/public_runners/openclaw111511_v1/vendor/scorer/executor.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/openclaw111511_v1/vendor/scorer/executor.py",
+      "sha256": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+      "upstream_sha256": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3"
+    },
+    "tools/public_runners/openclaw111511_v1/vendor/scorer/model.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/openclaw111511_v1/vendor/scorer/model.py",
+      "sha256": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c",
+      "upstream_sha256": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c"
+    },
+    "tools/public_runners/otel2171_v1/README.md": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/otel2171_v1/README.md",
+      "sha256": "bc8d410ab1af186d1c773eb2986cc5e3ee7d4131dfd4444e15970a7684fff247",
+      "upstream_sha256": "bc8d410ab1af186d1c773eb2986cc5e3ee7d4131dfd4444e15970a7684fff247"
+    },
+    "tools/public_runners/otel2171_v1/manifest.json": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/otel2171_v1/manifest.json",
+      "sha256": "ebdc99f2654e84d8c87380ebb59ded18089d5a7beb635728057844eff4da11b2",
+      "upstream_sha256": "ebdc99f2654e84d8c87380ebb59ded18089d5a7beb635728057844eff4da11b2"
+    },
+    "tools/public_runners/otel2171_v1/run_otel2171_public.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/public_runners/otel2171_v1/run_otel2171_public.py",
+      "sha256": "1645ce5eaf1a603314e51774880e37cf5f5e153f00697ce2c8bfc5679f219ca0",
+      "upstream_sha256": "1645ce5eaf1a603314e51774880e37cf5f5e153f00697ce2c8bfc5679f219ca0"
+    },
+    "tools/published_build_compat.py": {
+      "copied_verbatim": true,
+      "origin": "system/src/contractedge/execution/published_build_compat.py",
+      "sha256": "b71562d4296f6d35a95b3ac3b5d224dc0413688792bca728faac11bcf6f50ca1",
+      "upstream_sha256": "b71562d4296f6d35a95b3ac3b5d224dc0413688792bca728faac11bcf6f50ca1"
+    },
+    "tools/published_helm.py": {
+      "copied_verbatim": true,
+      "origin": "system/src/contractedge/execution/published_helm.py",
+      "sha256": "ebbe2ae236888dd4229a12dea0a8c32034ca488e0954efcd4261ef02cc4232c4",
+      "upstream_sha256": "ebbe2ae236888dd4229a12dea0a8c32034ca488e0954efcd4261ef02cc4232c4"
+    },
+    "tools/rebuilt_public.py": {
+      "copied_verbatim": false,
+      "origin": "system/src/contractedge/execution/rebuilt_public.py",
+      "sha256": "f4dca044c98702c3371109597037f194e47ec6632890d6c87df6ac725d00656e",
+      "upstream_sha256": "0537bfe9c1f50c16eb78d99d9a5c52cd5d42e1666be5ed592b81ed0cc5de6e24"
+    },
+    "tools/run_public_case.py": {
+      "copied_verbatim": false,
+      "origin": "system/release/public-tools/run_public_case.py",
+      "sha256": "ba8d300620ca16d50b7e128c929b8efcec76a43ed29a69596e2b5e69b2b66955",
+      "upstream_sha256": "ee73e0fb99b03342ec0b48b2f62fcd3313025e58f2cdf924428c54e22294d258"
+    },
+    "tools/scorer/executor.py": {
+      "copied_verbatim": false,
+      "origin": "system/release/public-tools/scorer/executor.py",
+      "sha256": "30ba462be5740dc6a23faf6f63d015e697d98263ae24ee1a3514cebd4c52032a",
+      "upstream_sha256": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3"
+    },
+    "tools/scorer/isolation.py": {
+      "copied_verbatim": false,
+      "origin": "system/release/public-tools/scorer/isolation.py",
+      "sha256": "bc4444648a7a1a24568456d511efe949a2bf9be10936816ff5057e11b978dd5a",
+      "upstream_sha256": "e4959a1ca8e1c349a9a5ad9b83d952249777fef2adae215dfa5da6ad79ea5a2c"
+    },
+    "tools/scorer/model.py": {
+      "copied_verbatim": false,
+      "origin": "system/release/public-tools/scorer/model.py",
+      "sha256": "b71e7aa4382e2b4616187cc8e3f472ae6d3d1df3fd8463cc41923c0988d25675",
+      "upstream_sha256": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c"
+    },
+    "tools/scorer/patches.py": {
+      "copied_verbatim": true,
+      "origin": "system/release/public-tools/scorer/patches.py",
+      "sha256": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48",
+      "upstream_sha256": "07585a680380e2570e49e83e4ef60feb2fefd0439873207f0a3b35d608105a48"
+    }
+  },
+  "upstream": "9a14c37c32a387464d6845809fd346803478ff5b"
+}

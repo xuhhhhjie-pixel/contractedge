@@ -1,0 +1,19 @@
+{
+  "case_id": "RW-HAPROXY-REDIRECT-QS-001",
+  "version": 1,
+  "files_sha256": {
+    "public-inputs/control.configmap.json": "2c7c4b599032088861cc3753156dbc2c754dc5eaa81d7a05262142881c2f4afe",
+    "public-inputs/raw-observer.py": "bff5f903e6c1fae16e078a7b05a16a952bb9678c6a5c97eee9bd686aaaf4b0c6",
+    "public-inputs/trigger.configmap.json": "0eb9b906b88be99bb28157aa7c839ec215c9e3ebe4db21933bacaaa11eeffb97",
+    "public-inputs/whole-broken-identity.json": "e72b4a30a29c6581f122b363ff2e007a5b0dce0541bad388e8710fe3fce62465",
+    "public_utils.py": "3f280f627c7500e84d4bc55dd0034688a9761609776ca1dbbe8f1ffc3ed8c658",
+    "run_haproxy_public.py": "443625ebd936a3e9454bcf7f51b9119ed9fd9bee2f9a64cf76947d18c054d5fc",
+    "vendor/scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+    "vendor/scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+    "vendor/scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c"
+  },
+  "private_materials_included": false,
+  "semantic_judgment": "NOT_RUN",
+  "entry": "run_haproxy_public.py",
+  "execution_scope": "Complete candidate native HAProxy and actual loopback HTTP; raw public observations only; no hidden semantic score"
+}
