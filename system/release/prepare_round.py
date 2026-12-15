@@ -8,7 +8,7 @@ import sys
 
 from contractedge.dataset.benchmark import file_sha
 from contractedge.execution import frozen_scratch
-from contractedge.graph_repair.harness import ordinary_batch, post_edit_public_pair
+from contractedge.graph_repair.harness import ordinary_batch, post_edit_public_pair, rerun_standard
 from live import HERE, SYSTEM, private, verified_plan, write
 from round_guard import INDEX, baseline_series, ordered_round, unit_batch
 
@@ -37,6 +37,7 @@ def assemble(selection, root, assets, admin):
     if mode not in ('pairs', ordinary_batch.BASELINE_MODE, post_edit_public_pair.MODE):
         raise ValueError('Unknown ordered comparison mode')
     series = baseline_series(data, mode)
+    standard = rerun_standard.selection_enabled(data)
     locator = data.get(post_edit_public_pair.LOCATOR_FIELD)
     product = data.get('public_product_check')
     post_edit_public_pair.selection_call_limit(data)
@@ -74,6 +75,8 @@ def assemble(selection, root, assets, admin):
                    '--scratch-root', str(work), '--round-root', str(root),'--round-unit',str(number)]
         if mode == ordinary_batch.BASELINE_MODE:
             command.extend(['--mode', mode])
+            if standard:
+                command.extend(['--standard', rerun_standard.VERSION])
         if mode == post_edit_public_pair.MODE:
             command.extend(['--mode', mode, '--preregistration', str(root/'SELECTION.json')])
         if product is not None:

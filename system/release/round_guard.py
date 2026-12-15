@@ -1,4 +1,5 @@
 """Bind serial pair freezes into one ordered deployment without granting funds."""
+from decimal import Decimal
 import os
 import re
 import subprocess
@@ -10,7 +11,7 @@ from contractedge.dataset.benchmark import file_sha
 from contractedge.execution import frozen_scratch
 from contractedge.execution.live_supervision import require_successful_exit
 from contractedge.execution.process_receipt import process_identity
-from contractedge.graph_repair.harness import delivery_isolation, ordinary_batch, post_edit_public_pair
+from contractedge.graph_repair.harness import delivery_isolation, ordinary_batch, post_edit_public_pair, rerun_standard
 
 SCHEMA = 'contractedge.release_ordered_round.v1'
 INDEX = 'ROUND.json'
@@ -45,6 +46,10 @@ def ordered_round(root, batches, selection_sha256, commit, *, delivery_policy=No
     if wait_policy not in (None,WAIT_POLICY):
         raise ValueError('Unsupported resource admission policy')
     calls = post_edit_public_pair.selection_call_limit(selection)
+    standard = rerun_standard.selection_enabled(selection)
+    limits = rerun_standard.arm_limits(standard)
+    if standard:
+        calls = limits['calls_per_arm']
 
     for number, (batch, digest, order) in enumerate(batches, 1):
         if batch != unit_batch(root, number):
@@ -63,8 +68,14 @@ def ordered_round(root, batches, selection_sha256, commit, *, delivery_policy=No
         for name in order:
             row = plan['slots'][name]['slot']
             profile = ordinary_batch.read(Path(row['profile']))
-            if (profile['budget']['calls'] != calls or profile['pricing']['limit_cny'] != '7.20'
-                    or profile['request_capacity']['fee_limit_micro_cny'] != 300_000):
+            if rerun_standard.enabled(profile) != standard or plan.get(rerun_standard.FIELD) != (
+                    rerun_standard.VERSION if standard else None):
+                raise ValueError('Every round unit must follow the selection rerun standard')
+            if standard:
+                rerun_standard.validate(profile)
+            if (profile['budget']['calls'] != calls
+                    or int(Decimal(profile['pricing']['limit_cny']) * 1_000_000) != limits['arm_micro_cny']
+                    or profile['request_capacity']['fee_limit_micro_cny'] != limits['reservation_micro_cny']):
                 raise ValueError('Unit budget differs from the round limits')
             phases.append(row['phases'])
         units.append({'number': number, 'freeze_sha256': digest, 'slots': slot_identities(plan)})
@@ -87,9 +98,10 @@ def ordered_round(root, batches, selection_sha256, commit, *, delivery_policy=No
                 'recovery_policy':'same-candidate-copy-no-provider-no-score.v1',
                 'max_isolated_cache_failures':1,
                 'retained_resource_policy':'statvfs-live-all-retention-and-frozen-suffix.v1'} if delivery_policy else {}),
+            **({rerun_standard.FIELD: rerun_standard.VERSION} if standard else {}),
             'limits': {
-                'calls_per_arm': calls, 'reservation_micro_cny': 300_000, 'arm_micro_cny': 7_200_000,
-                'total_calls': len(phases)*calls, 'total_micro_cny': len(phases)*7_200_000,
+                **limits, 'calls_per_arm': calls,
+                'total_calls': len(phases)*calls, 'total_micro_cny': len(phases)*limits['arm_micro_cny'],
                 'scores': len(phases)}}
 
 

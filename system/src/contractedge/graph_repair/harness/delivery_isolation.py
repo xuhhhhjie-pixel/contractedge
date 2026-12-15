@@ -10,6 +10,7 @@ import time
 from contractedge.dataset.benchmark import file_sha
 from contractedge.execution import live_supervision
 from contractedge.execution.process_receipt import write_receipt
+from contractedge.graph_repair.harness import rerun_standard
 
 POLICY = 'verified-local-delivery-isolation.v1'
 CACHE_ONLY = 'CPYTHON_IMPORT_CACHE_ONLY'
@@ -203,12 +204,13 @@ def _record(batch, slot, case, *, round_digest, unit_digest, qualification):
             or read(live/'identity.json')['profile_sha256']!=file_sha(Path(case['profile']))):
         raise ValueError('Local exception Live identity differs from its frozen arm')
     ledger=read(live/'money.json')['calls']
+    arm_profile=read(Path(case['profile']))
+    limits=rerun_standard.arm_limits(rerun_standard.enabled(arm_profile))
     close=read(live/'generation_closed.json')
     if (close['closed'] is not True or close['run_status']!=result['run_status']
             or close['model_calls']!=len(ledger) or close['transport_entries']!=len(ledger)
-            or any(c['status']!='SETTLED' or type(c['charged_micro_cny']) is not int
-                   or not 0<=c['charged_micro_cny']<=300_000 for c in ledger)
-            or len(ledger)>24 or sum(c['charged_micro_cny'] for c in ledger)>7_200_000):
+            or any(c['status']!='SETTLED' for c in ledger)
+            or not rerun_standard.check_arm_ledger(arm_profile, ledger)):
         raise ValueError('Local failure has unknown or inconsistent model settlement')
     authorization_digest=None
     _transport(live,ledger,qualification)
@@ -229,9 +231,11 @@ def _record(batch, slot, case, *, round_digest, unit_digest, qualification):
                 or authorized['status']!='AUTHORIZED' or authorized['run_id']!=live.name
                 or authorized['out']!=str(live) or authorized['arm']!=case['arm']
                 or authorized['comparison_freeze_sha256']!=unit_digest
-                or authorized['cap_micro_cny']!=7_200_000 or authorized['max_calls']!=24
+                or authorized['cap_micro_cny']!=limits['arm_micro_cny']
+                or authorized['max_calls']!=limits['calls_per_arm']
                 or any(type(c.get('reserved_micro_cny')) is not int
-                       or not c['charged_micro_cny']<=c['reserved_micro_cny']<=300_000 for c in ledger)):
+                       or not c['charged_micro_cny']<=c['reserved_micro_cny']<=limits['reservation_micro_cny']
+                       for c in ledger)):
             raise ValueError('Local exception claim, original approval or reservation changed')
         actions=[json.loads(line) for line in (live/'tools.jsonl').read_text().splitlines()]
         if not actions or not isinstance(read(live/'trajectory.json'),list):

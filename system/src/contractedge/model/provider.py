@@ -375,6 +375,8 @@ class OpenAICompatibleProvider(_IdentityProvider):
             raise ProviderResponseError('Chat response is not an object', ModelResponse('', metadata))
         metadata.update(self._identity(request.model, raw.get('model')))
         metadata.update(usage=raw.get('usage'), request_id=raw.get('id'))
+        if 'system_fingerprint' in raw:
+            metadata['system_fingerprint'] = raw.get('system_fingerprint')
         choices = raw.get('choices')
         choice = choices[0] if isinstance(choices, list) and choices and isinstance(choices[0], Mapping) else {}
         message = choice.get('message') or {}

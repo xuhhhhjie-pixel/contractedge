@@ -28,6 +28,7 @@ from contractedge.graph_repair.prompts.build import END, agent_config
 from contractedge.graph_repair.state import write_json
 from contractedge.retrieval import live_source
 from contractedge.graph_repair.harness import common_checks, common_model, common_paid, common_runtime
+from contractedge.graph_repair.harness import rerun_standard
 from contractedge.graph_repair.harness.common_runtime import remaining
 
 
@@ -843,7 +844,8 @@ def run(args):
         if file_sha(copied_environment) != file_sha(environment_file):
             raise ValueError('Prepared public environment differs from the verified execution contract')
         config = agent_config(args.live_yaml.read_text(), active, formal_live=True,
-                              prefer_m2=profile.get('m2_prefer', False), published_build_only=public_build)
+                              prefer_m2=profile.get('m2_prefer', False), published_build_only=public_build,
+                              keep_live_tools=public_build and rerun_standard.enabled(profile))
         fields = {f.name for f in dataclasses.fields(AgentConfig)}
         settings = {k: v for k, v in config['agent'].items() if k in fields}
         settings.update(step_limit=0, cost_limit=0)
