@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-reviewed-baseline-score-transitions-20261214-r2.snapshot.json",
-    "snapshot_id": "develop-system-reviewed-baseline-score-transitions-20261214-r2",
-    "scope": "Harden the reviewed transition bootstrap and protect the active verifier and round guard on later edges.",
+    "snapshot": "docs/development/develop-system-export-context-denials-20261215.snapshot.json",
+    "snapshot_id": "develop-system-export-context-denials-20261215",
+    "scope": "Recognize exact single and compound live context rejections in the read-only ordinary results exporter.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
