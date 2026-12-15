@@ -1,0 +1,366 @@
+{
+  "archives": [
+    {
+      "batch": 3,
+      "bytes": 53770240,
+      "case_ids": [
+        "R4-EXTERNAL-SECRETS-6933"
+      ],
+      "files": 8,
+      "name": "batch-3-public-01.tar",
+      "sha256": "39ac92fe0a5b5873fde6844def966a06f95f829b0f1e42c3e04a129598d84f7c"
+    },
+    {
+      "batch": 3,
+      "bytes": 535736320,
+      "case_ids": [
+        "R4-FLINK-OPERATOR-1168"
+      ],
+      "files": 15,
+      "name": "batch-3-public-02.tar",
+      "sha256": "27d1e85e7f4483f16493736031bec39628850928c06a04f518cbcd8dee56f580"
+    },
+    {
+      "batch": 3,
+      "bytes": 359649280,
+      "case_ids": [
+        "R4-PROVIDER-AWS-2214",
+        "R4-PROVIDER-AWS-2339",
+        "R4-PROVIDER-HELM-138",
+        "R4-PROVIDER-HTTP-153",
+        "R4-PROVIDER-SQL-240-421"
+      ],
+      "files": 40,
+      "name": "batch-3-public-03.tar",
+      "sha256": "56d9835125c9e261b211753b6032ef9aad842945019ec55e7ceb8fdf57596a7c"
+    },
+    {
+      "batch": 3,
+      "bytes": 299612160,
+      "case_ids": [
+        "R4-PROVIDER-SQL-459",
+        "R4-PROVIDER-UPJET-AWS-2117",
+        "R4-PROVIDER-UPJET-AWS-2182",
+        "R4-PROVIDER-UPJET-AZURE-1247",
+        "R4-PROVIDER-UPJET-AZURE-1260"
+      ],
+      "files": 41,
+      "name": "batch-3-public-04.tar",
+      "sha256": "ce4654b53677647dac7e773704090cc83ed5a4d99246a839e2c9237a8db56300"
+    },
+    {
+      "batch": 3,
+      "bytes": 323225600,
+      "case_ids": [
+        "R4-PROVIDER-UPJET-GCP-1015",
+        "R4-PROVIDER-UPJET-GCP-875",
+        "R4-UPJET-564"
+      ],
+      "files": 32,
+      "name": "batch-3-public-05.tar",
+      "sha256": "60e3c02e7a695acc4b509860687213fefeb084e7ab38780e062c4d126af4eae5"
+    },
+    {
+      "batch": 3,
+      "bytes": 346603520,
+      "case_ids": [
+        "R4-UPJET-640",
+        "RW-CROSSPLANE-PROVIDER-AWS-2256",
+        "RW-PROVIDER-AWS-2343",
+        "R4-UPJET-AWS-2137",
+        "R4-UPJET-GCP-1027",
+        "RW-ALERTMANAGER-4705"
+      ],
+      "files": 47,
+      "name": "batch-3-public-06.tar",
+      "sha256": "04884ce34a82060e00d7a934d5cb0664c3f32c9524636dcce20f447e9697abbd"
+    },
+    {
+      "batch": 3,
+      "bytes": 40396800,
+      "case_ids": [
+        "RW-ALERTMANAGER-5040"
+      ],
+      "files": 10,
+      "name": "batch-3-public-07.tar",
+      "sha256": "56ad484505d488ad19f5657074ae3c32d9a73da96c5fedbe483978ff3ab6e217"
+    },
+    {
+      "batch": 3,
+      "bytes": 871833600,
+      "case_ids": [
+        "RW-ALLOY-6818"
+      ],
+      "files": 11,
+      "name": "batch-3-public-08.tar",
+      "sha256": "08e82b4cb87696e76b914d06f5e78f9da7d4d68d85627d0f1ec24a8fed6cf554"
+    },
+    {
+      "batch": 3,
+      "bytes": 354385920,
+      "case_ids": [
+        "CRI-O-7954",
+        "RW-COREDNS-7562",
+        "RW-DAPR-10220",
+        "RW-DAPR-9173",
+        "RW-DAPR-9612",
+        "RW-FLUENT-BIT-10720",
+        "RW-FLUENT-BIT-12495"
+      ],
+      "files": 65,
+      "name": "batch-3-public-09.tar",
+      "sha256": "fcf77d2724d1f0105ef89b631f4a3fc224f097f71395382e5b2bbd6c9e261680"
+    },
+    {
+      "batch": 3,
+      "bytes": 130467840,
+      "case_ids": [
+        "RW-ISTIO-2944",
+        "RW-KUBE-STATE-METRICS-2918",
+        "RW-KUBE-STATE-METRICS-2955"
+      ],
+      "files": 31,
+      "name": "batch-3-public-10.tar",
+      "sha256": "6c6ffb779d9e84b60caafae4ded48222f78784fdbf4274b9637b31273f2995a6"
+    },
+    {
+      "batch": 3,
+      "bytes": 364912640,
+      "case_ids": [
+        "RW-KYVERNO-17310"
+      ],
+      "files": 10,
+      "name": "batch-3-public-11.tar",
+      "sha256": "2b29000d9bb64a1fe79784a3e08ee2211441c0c92e6cccf8ebac9b45eddbcb7b"
+    },
+    {
+      "batch": 3,
+      "bytes": 9328640,
+      "case_ids": [
+        "RW-NATS-SERVER-6609"
+      ],
+      "files": 12,
+      "name": "batch-3-public-12.tar",
+      "sha256": "c90034b4e5276cc86d80866e8e03bd16c77a546668bc5df2862af76292b0a481"
+    },
+    {
+      "batch": 3,
+      "bytes": 1268428800,
+      "case_ids": [
+        "RW-OPENCLAW-111511"
+      ],
+      "files": 9,
+      "name": "batch-3-public-13.tar",
+      "sha256": "6758df93e9287ff1e899e9d53b1f7b6e166fad7d95b29353526d5253244176e1"
+    },
+    {
+      "batch": 3,
+      "bytes": 33075200,
+      "case_ids": [
+        "RW-OTEL-COLLECTOR-10795",
+        "RW-OTEL-COLLECTOR-15572",
+        "RW-OTEL-COLLECTOR-15868"
+      ],
+      "files": 25,
+      "name": "batch-3-public-14.tar",
+      "sha256": "b9d2835d03fa9c4601685270e2ec14926de0688c229d9467dfc5274428a17d5c"
+    },
+    {
+      "batch": 3,
+      "bytes": 391618560,
+      "case_ids": [
+        "RW-OTEL-OPERATOR-2171"
+      ],
+      "files": 12,
+      "name": "batch-3-public-15.tar",
+      "sha256": "b1932063ef252a8fc6b9998a66addd060e20c85060a3f84040bc0a7fc6308a9c"
+    },
+    {
+      "batch": 3,
+      "bytes": 350668800,
+      "case_ids": [
+        "RW-PROMETHEUS-16340",
+        "RW-PROMETHEUS-17807"
+      ],
+      "files": 20,
+      "name": "batch-3-public-16.tar",
+      "sha256": "0b3e3b20cf8a3e54bff577c96c86d1b95dbb5ba162ab80bc4fb14011e34ece09"
+    },
+    {
+      "batch": 3,
+      "bytes": 366315520,
+      "case_ids": [
+        "RW-PROMETHEUS-19838",
+        "RW-TEMPO-6435",
+        "RW-TEMPO-6481",
+        "RW-TEMPO-6509"
+      ],
+      "files": 38,
+      "name": "batch-3-public-17.tar",
+      "sha256": "6fa69012c73a1fad6c886544a6695a6e84cb8e77c55cc815048841b025c0e113"
+    },
+    {
+      "batch": 3,
+      "bytes": 157542400,
+      "case_ids": [
+        "RW-THANOS-6503",
+        "RW-HAPROXY-0D540394",
+        "RW-HAPROXY-REDIRECT-QS-001",
+        "RW-HAPROXY-HASH-NUMERIC-001"
+      ],
+      "files": 45,
+      "name": "batch-3-public-18.tar",
+      "sha256": "ba417d9e3f779da75596940a983030761ff1cd19903efd948dd1b6ec60dc6f8b"
+    }
+  ],
+  "batches": [
+    {
+      "batch": 3,
+      "count": 50,
+      "origin_round_sha256": "fdd44968285949f6f07996f65bccd356580e86ff95daed328698b53ea76d1a08",
+      "path": "batch-3.jsonl",
+      "sha256": "985bcdb791f065e36e3396cf0b312874f1efacc1b323bfdc60982d364e14949a"
+    }
+  ],
+  "dataset_commit": "c23f3baab3e1e59371912b6f783ddbbc37e969e4",
+  "differences_sha256": "f55af51af3d88a5483f4c2638160bda043b4609b167c50044bd2162dc8b3aa85",
+  "images": [
+    {
+      "batches": [
+        3
+      ],
+      "bytes": 307358720,
+      "image_id": "sha256:116d58cbd88c1297624acc6e967a060012422bacf9930927e23fb719189c6f36",
+      "name": "image-116d58cbd88c1297.tar",
+      "platform": "linux/amd64",
+      "references": [
+        "golang:1.26.6-bookworm@sha256:116d58cbd88c1297624acc6e967a060012422bacf9930927e23fb719189c6f36",
+        "golang@sha256:116d58cbd88c1297624acc6e967a060012422bacf9930927e23fb719189c6f36"
+      ],
+      "sha256": "1d9c32ce4b0237cb257f8d40a758ec155d7224237cb0933497c34af1018f5bfc"
+    },
+    {
+      "batches": [
+        3
+      ],
+      "bytes": 50462720,
+      "image_id": "sha256:2e32f7d302adc1c37428355c1e646897c0c53f4fd60b6a551245fb90ee129f91",
+      "name": "image-2e32f7d302adc1c3.tar",
+      "platform": "linux/amd64",
+      "references": [
+        "python@sha256:2e32f7d302adc1c37428355c1e646897c0c53f4fd60b6a551245fb90ee129f91"
+      ],
+      "sha256": "7c6fffc23ed6dfb9c75421c8577ea52dfd45b352d91df49da961a100dae13f8b"
+    },
+    {
+      "batches": [
+        3
+      ],
+      "bytes": 308958208,
+      "image_id": "sha256:3d699e4d15d0f8f13c9195c0632a16702b8cbdece2955af1c23b37ae5d55a253",
+      "name": "image-3d699e4d15d0f8f1.tar",
+      "platform": "linux/amd64",
+      "references": [
+        "golang@sha256:3d699e4d15d0f8f13c9195c0632a16702b8cbdece2955af1c23b37ae5d55a253"
+      ],
+      "sha256": "331e91a200e5f67efb99d03ed6defce3e5321628737e47810c6d4b1a13c3a3af"
+    },
+    {
+      "batches": [
+        3
+      ],
+      "bytes": 179123712,
+      "image_id": "sha256:72500537a4c18b14ae0cc61f39e7c800c8bd7aa68039e8d843ff427e40a7aefe",
+      "name": "image-72500537a4c18b14.tar",
+      "platform": "linux/amd64",
+      "references": [
+        "contractedge/flb10720-builder@sha256:72500537a4c18b14ae0cc61f39e7c800c8bd7aa68039e8d843ff427e40a7aefe"
+      ],
+      "sha256": "cd89314af274bdddbb672bc89bf64f2f4770faff369ac525141bc982d185da5f"
+    },
+    {
+      "batches": [
+        3
+      ],
+      "bytes": 414565888,
+      "image_id": "sha256:8f693eaa7e0a8e71560c9a82b55fd54c2ae920a2ba5d2cde28bac7d1c01c9ba5",
+      "name": "image-8f693eaa7e0a8e71.tar",
+      "platform": "linux/amd64",
+      "references": [
+        "node:20@sha256:8f693eaa7e0a8e71560c9a82b55fd54c2ae920a2ba5d2cde28bac7d1c01c9ba5"
+      ],
+      "sha256": "1c34767f76f6d8a3793edb8ea6e802cff9f74f0937424d3806518865980c3b3f"
+    },
+    {
+      "batches": [
+        3
+      ],
+      "bytes": 330612224,
+      "image_id": "sha256:9fa9101141c01e9440216d32eb2b380b3c3079bea07aeab3546020cc91b3662c",
+      "name": "image-9fa9101141c01e94.tar",
+      "platform": "linux/amd64",
+      "references": [
+        "golang@sha256:9fa9101141c01e9440216d32eb2b380b3c3079bea07aeab3546020cc91b3662c"
+      ],
+      "sha256": "5b97addacfa4007322aa6e6d7f0c6dee0b0283300e9b20f7dff1c55b73edea5f"
+    },
+    {
+      "batches": [
+        3
+      ],
+      "bytes": 307425792,
+      "image_id": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+      "name": "image-a688600ca24f8a4d.tar",
+      "platform": "linux/amd64",
+      "references": [
+        "golang:1.26.8-bookworm@sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+        "golang@sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d"
+      ],
+      "sha256": "6d3be0a5c96e37cc95060cadf943fba589829c03c21a7bcaf3359c7c68d9d684"
+    },
+    {
+      "batches": [
+        3
+      ],
+      "bytes": 234434048,
+      "image_id": "sha256:e4a7ace3dc0d645ed97f8d9ad0b0d3f0b14fa8d150138f27f116d7105a639b82",
+      "name": "image-e4a7ace3dc0d645e.tar",
+      "platform": "linux/amd64",
+      "references": [
+        "maven@sha256:e4a7ace3dc0d645ed97f8d9ad0b0d3f0b14fa8d150138f27f116d7105a639b82"
+      ],
+      "sha256": "bb67c253ce6b1c0c8a43c54c88be6cbb3e283189a8c27178befbfebc4c88b67e"
+    }
+  ],
+  "original_reference_profile": {
+    "budget": {
+      "calls": 24,
+      "finalization_seconds": 180,
+      "tokens": 1600000,
+      "wall_seconds": 3600
+    },
+    "method_image": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+    "model": {
+      "id": "deepseek-flash",
+      "max_output_tokens": 8192,
+      "request_seconds": 120,
+      "temperature": 0,
+      "thinking": "disabled"
+    },
+    "request_capacity": {
+      "context_limit": 102400,
+      "fee_limit_micro_cny": 300000,
+      "wire_limit_bytes": 262144
+    },
+    "resources": {
+      "cpus": 1,
+      "memory_bytes": 1073741824,
+      "pids": 128
+    }
+  },
+  "platform": "linux/amd64",
+  "public_inputs_only": true,
+  "roster_sha256": "0344ada9d8a51009057f5fdc7b661c2d828e3b21b4f54489d7e847fbe9f36746",
+  "schema": "contractedge.benchmark.batch3.public.v1",
+  "tag": "baseline-batch3-public-20261215"
+}
