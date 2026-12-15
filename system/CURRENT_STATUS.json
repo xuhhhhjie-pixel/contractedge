@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-research-candidate-20261214.snapshot.json",
-    "snapshot_id": "develop-system-research-candidate-20261214",
-    "scope": "Opt-in research-only serial rounds, bounded evidence and diagnostic feedback with read-only cross-version parity review.",
+    "snapshot": "docs/development/develop-system-matching-delivery-20261215.snapshot.json",
+    "snapshot_id": "develop-system-matching-delivery-20261215",
+    "scope": "Apply shared closure and build residue verification while preserving the early scoring entry.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

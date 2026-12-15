@@ -1,0 +1,7 @@
+# Delivery after a bounded tool timeout
+
+An expired container mount inspection can leave a closed job with no reliable inventory. Allow one extra read-only inventory and mount check per cleanup. Missing containers require a complete fresh list. An uncertain owner never authorizes removal. A second inspection timeout or incomplete final inventory prevents closure. Deletion itself is never repeated.
+
+Only ignored, untracked files outside the declared edit and protected paths can enter the retained quarantine. A non-executable single-link ELF relocatable must have a bounded section table and a tracked sibling C source. A root build-options record requires a frozen Makefile rule, tightly bounded flag text and a recognized object. Both require ignore evidence from the original tree. The original candidate diff, physical equality with clean replay and quarantine digest remain mandatory.
+
+These research snapshots preserve the exact original score preparation entry for their matched baseline cohort. A shell timeout alone never grants permission to score a stopped run. If the entry refuses binding, the separate first-score review must prove zero prior invocations and all of the normal delivery, writer and ledger conditions. The shared predecessor check independently verifies terminal shell timeout evidence. No method options, research selection, tool budgets, evaluator assets or thresholds are modified.
