@@ -37,7 +37,7 @@ from ce90_run import (
     make_plan,
 )
 
-MANIFEST_SHA256 = 'a128bf6b8d99087a320bbb06e54ffc63dc261078917a46f5002340e706a9831c'
+MANIFEST_SHA256 = 'a6dff3d496418444f5dd80062a3ec6e81603d1dee079efdd0877982610019872'
 DEFAULT_HOME = Path(
     os.environ.get('CE90_HOME', str(Path.home() / '.local/share/contractedge/r3r5-score-20261215'))
 )
@@ -153,6 +153,36 @@ def verify_program(m):
         )
 
 
+def verify_adapter_inputs(row, adapter):
+    """Follow the adapter's own references, even when upstream file lists omit a dependency."""
+    require(adapter['case_id'] == row['case_id'], 'Adapter and case disagree')
+    root = Path('evaluation') / Path(row['adapter']).parent
+    references = [
+        (adapter['broken_archive'], adapter['broken_sha256']),
+        (adapter['evaluator_archive'], adapter['evaluator_sha256']),
+        *((a['archive'], a['sha256']) for a in adapter['public_mounts']),
+    ]
+    for rel, digest in references:
+        require(
+            isinstance(rel, str)
+            and rel
+            and not Path(rel).is_absolute()
+            and '..' not in rel.split('/')
+            and Path(rel).as_posix() == rel
+            and '\\' not in rel,
+            'Invalid artifact reference',
+        )
+        obj = row['files'].get((root / rel).as_posix())
+        require(
+            obj and obj[0] == digest,
+            f"Missing or mismatched runtime input for {row['case_id']}: {rel}",
+        )
+    require(
+        {adapter['image_digest'], adapter['evaluator_image_digest']} <= set(row['images'].values()),
+        'Adapter requires an unregistered image',
+    )
+
+
 def verify_package(m, rows):
     payload = local(HERE, 'payload')
     require(
@@ -169,6 +199,9 @@ def verify_package(m, rows):
             require(spec['tag'] == m['release'], 'Unexpected image release')
             checked(local(HERE / 'extra', spec['name']), spec['sha256'], spec['bytes'])
     for row in rows:
+        if row['entry'] == 'score_case.py':
+            adapter_file = local(payload, row['adapter_sha256'])
+            verify_adapter_inputs(row, parse(bounded(adapter_file, 2**20)))
         if 'module_cache' in row:
             read_index(HERE / 'extra', row['module_cache'])
     return objects, attached, refs

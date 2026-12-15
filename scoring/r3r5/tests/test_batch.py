@@ -121,6 +121,45 @@ class BatchTests(unittest.TestCase):
                 batches.comparison(left, mismatched, self.root / 'mismatched')
         self.assertFalse((self.root / 'mismatched').exists())
 
+    def test_adapter_dependencies(self):
+        row = self.catalog['cases'][137 - 61]
+        prefix = 'evaluation/' + str(Path(row['adapter']).parent) + '/'
+        spec = dict(
+            case_id=row['case_id'],
+            broken_archive='broken-source.tar.gz',
+            evaluator_archive='isolated-oracle-v2.tar.gz',
+            public_mounts=[{'archive': 'behavior-bridge-v2.tar.gz'}],
+        )
+        files = row['files']
+        spec['broken_sha256'] = files[prefix + spec['broken_archive']][0]
+        spec['evaluator_sha256'] = files[prefix + spec['evaluator_archive']][0]
+        spec['public_mounts'][0]['sha256'] = files[prefix + 'behavior-bridge-v2.tar.gz'][0]
+        spec['image_digest'] = spec['evaluator_image_digest'] = next(iter(row['images'].values()))
+        score.verify_adapter_inputs(row, spec)
+        for name in ('broken-source.tar.gz', 'isolated-oracle-v2.tar.gz', 'behavior-bridge-v2.tar.gz'):
+            with self.subTest(name=name):
+                altered = files.copy()
+                del altered[prefix + name]
+                with self.assertRaises(ValueError):
+                    score.verify_adapter_inputs(dict(row, files=altered), spec)
+                altered[prefix + name] = ['0' * 64, 80]
+                with self.assertRaises(ValueError):
+                    score.verify_adapter_inputs(dict(row, files=altered), spec)
+        for bad in (
+            dict(spec, case_id='not-this-case'),
+            dict(spec, evaluator_image_digest='0' * 64),
+            dict(spec, broken_archive='../broken-source.tar.gz'),
+        ):
+            with self.assertRaises(ValueError):
+                score.verify_adapter_inputs(row, bad)
+
+    def test_manifest_includes_late_bound_legacy_inputs(self):
+        for n in (133, 137, 144, 146):
+            r = self.catalog['cases'][n - 61]
+            prefix = 'evaluation/' + str(Path(r['adapter']).parent) + '/'
+            for suffix in ('behavior-bridge-v2.tar.gz', 'isolated-oracle-v2.tar.gz'):
+                self.assertIn(prefix + suffix, r['files'])
+
     def test_full_version_binding(self):
         m = self.catalog
         public, attached, refs = score.requirements(m, m['cases'])
