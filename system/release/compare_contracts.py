@@ -81,7 +81,7 @@ def export(plan, slot_name, score, membership, template_sha256, implementation):
     }
     choices = ('initial_retrieval', 'm2', 'm2_prefer', 'research', 'public_dependency_locator',
                'post_edit_public_validation', 'post_edit_public_pair', 'public_product_check',
-               'm2_read_presentation')
+               'm2_read_presentation', 'research_investigation', 'research_public_feedback')
     return {'role': role, 'case_id': slot['id'], 'common': common,
             'pair_key_sha256': pair_key(common),
             'method': {key: profile[key] for key in choices if key in profile}}
@@ -97,7 +97,7 @@ def main():
         raise ValueError('Freeze digest does not match')
     plan = read(path)
     members = read(INDEX)
-    if plan['dataset'] != members['dataset_commit'] or plan['mode'] not in ('baseline', 'pairs'):
+    if plan['dataset'] != members['dataset_commit'] or plan['mode'] not in ('baseline', 'pairs', 'research'):
         raise ValueError('A frozen ordinary round for the current roster is required')
     scores = {**read(SCORE_LOCK), **read(HERE / 'cases.json')}
     rows = []

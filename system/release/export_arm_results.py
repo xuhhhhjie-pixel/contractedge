@@ -491,7 +491,7 @@ def main():
     cli.add_argument('--output-dir', type=Path, help='New directory outside the run for JSON and CSV exports')
     args=cli.parse_args()
     round_ = checked(args.round/'ROUND.json',args.round_sha256)
-    if round_.get('mode','pairs') not in {'baseline','pairs'}:
+    if round_.get('mode','pairs') not in {'baseline','pairs','research'}:
         cli.error('Only ordinary BASELINE/RESEARCH slots are supported')
     gt = read(args.gt_index) if args.gt_index else {}
     members=read(INDEX)

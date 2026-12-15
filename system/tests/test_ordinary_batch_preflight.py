@@ -158,7 +158,18 @@ def test_prior_score_must_be_settled_and_not_infrastructure(tmp_path):
             with pytest.raises(ValueError,match='belongs to a different run'):
                 ordinary_batch.require_predecessor(bundle,'batch',bind_run=True)
     arm = {**bundle, 'arm':'RESEARCH','shared_public':{'kind':'published-bridge'}}
-    (live/'candidate-checks/actions.jsonl').unlink()
+    # Local registered scenarios can have no shared launcher. The explicit null in the
+    # serial freeze must still enforce the registered observation and all closing receipts.
+    local = {**arm, 'shared_public': None}
+    journal = live/'candidate-checks/actions.jsonl'
+    journal.write_text(json.dumps({'status':'EXECUTED','observation':{'status':'OBSERVED_ASSERTION_FAIL'}})+'\n')
+    ordinary_batch.require_predecessor(local,'batch',bind_run=True,fusion=True)
+    journal.write_text(json.dumps({'status':'EXECUTED','observation':{'status':'INFRA_ERROR'}})+'\n')
+    with pytest.raises(ValueError,match='public infrastructure failure'):
+        ordinary_batch.require_predecessor(local,'batch',bind_run=True,fusion=True)
+    with pytest.raises(ValueError,match='public route'):
+        ordinary_batch.require_predecessor({**arm, 'shared_public':[]},'batch',bind_run=True,fusion=True)
+    journal.unlink()
     write(live,'fusion_m5_abstention.json',{'status':'ABSTAINED','execution':'NOT_RUN'})
     observation = live/'public-checks/1'
     observation.mkdir(parents=True)

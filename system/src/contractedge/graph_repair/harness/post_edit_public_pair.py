@@ -106,6 +106,11 @@ def verify_profile(profile, arm, *, qualification=False, marker=None):
     policy = policy_for(profile)
     research_opt_in = policy == RESEARCH_OPT_IN
     order = CASE_ORDER if research_opt_in else registered_case_order(policy)
+    if research_opt_in:
+        from contractedge.graph_repair.harness import public_feedback
+        if public_feedback.FIELD in profile:
+            public_feedback.validate(profile)
+            order = set(order) | set(public_feedback.rules(profile[public_feedback.FIELD]))
     expected = {}
     if policy in PRODUCT_POLICIES:
         if policy == PRODUCT_READ_PAIR or arm == 'TREATMENT':
@@ -195,7 +200,15 @@ def verify_paid_freeze(profile, profile_path, out, freeze_path, authorization):
                     or selection_call_limit(json.loads(selection.read_bytes())) != profile['budget']['calls']
                     or authorization['max_calls'] != profile['budget']['calls']):
                 raise ValueError('Product follow-up authorization differs from the frozen request limit')
-    if (frozen['mode'] != ('pairs' if research_opt_in else MODE)
+    allowed_modes = ('pairs', 'research') if research_opt_in else (MODE,)
+    if frozen['mode'] == 'research':
+        # The serial release has one independently approved research slot per case.
+        selection = Path(frozen['round_unit']['root'])/'SELECTION.json'
+        if (frozen['files'].get(str(selection)) != file_sha(selection)
+                or json.loads(selection.read_bytes())['research_case_options'].get(
+                    profile['case']['id'], {}).get(OPTION) != POLICY):
+            raise ValueError('Unregistered research-only automatic validation')
+    if (frozen['mode'] not in allowed_modes
             or (not research_opt_in and frozen.get(MARKER) != policy)
             or frozen.get('qualification_only', False)
             or not frozen.get('round_unit') or frozen['round_unit'] != profile.get('round_unit')
