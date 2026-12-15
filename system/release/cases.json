@@ -726,6 +726,7 @@
         "pids": 512
       },
       "sample": "go.mod",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -973,6 +974,7 @@
         "pids": 512
       },
       "sample": "go.mod",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",
@@ -1217,6 +1219,7 @@
         "pids": 512
       },
       "sample": "go.mod",
+      "scorer_timeout_seconds": 3600,
       "source_mount_mode": "legacy_readwrite",
       "tools": {
         "case_runner.py": "85dcc8264979517e5d8f3fe29d71f46938ccce7d56d352fa086ace36203e8e14",

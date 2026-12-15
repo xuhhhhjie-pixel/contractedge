@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-verified-delivery-20261215.snapshot.json",
-    "snapshot_id": "develop-system-verified-delivery-20261215",
-    "scope": "Verify bounded shell timeouts and preserve ignored native build residues before first scoring.",
+    "snapshot": "docs/development/develop-system-paired-environment-20261215.snapshot.json",
+    "snapshot_id": "develop-system-paired-environment-20261215",
+    "scope": "Prospective ordinary-arm parity for the pinned Go login shell and timeout-aware score registration. Unchanged historical releases and generation limits.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

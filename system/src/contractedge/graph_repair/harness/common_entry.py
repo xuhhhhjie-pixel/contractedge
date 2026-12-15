@@ -81,6 +81,7 @@ def load_profile(path):
     profile = json.loads(path.read_text())
     if profile['schema'] != 'contractedge.common_live_local.v1':
         raise ValueError('Unsupported common entry profile')
+    common_runtime.shell_environment(profile.get('tools', {}), profile.get('method_image'))
     feedback_field = common_runtime.PUBLIC_EXECUTION_FEEDBACK_FIELD
     if feedback_field in profile and profile[feedback_field] != common_runtime.PUBLIC_EXECUTION_FEEDBACK_VERSION:
         raise ValueError('Unsupported public execution feedback format')

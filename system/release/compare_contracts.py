@@ -2,12 +2,16 @@
 import argparse
 from hashlib import sha256
 import json
+import sys
 from pathlib import Path
 
 from assets import HERE, read
 from benchmark_index import INDEX, SCORE_LOCK
 from contractedge.dataset.benchmark import file_sha
 from patch_line_prf import METRIC
+
+sys.path.insert(0, str(HERE.parent / 'scripts'))
+from supplemental_score_launch import DEFAULT_SCORE_TIMEOUT_SECONDS
 
 
 def pair_key(contract):
@@ -25,6 +29,7 @@ def export(plan, slot_name, score, membership, template_sha256, implementation):
     assets = slot['score_assets']
     lock = score['score_admin_lock']
     if (assets['adapter_sha256'] != score['score_identity']['adapter_sha256']
+            or assets.get('score_timeout_seconds') != lock.get('scorer_timeout_seconds')
             or assets['images'] != score['score_images']
             or sorted(assets['files'].values()) != sorted(
                 [*lock['evaluation'].values(), *lock['tools'].values()])
@@ -59,6 +64,7 @@ def export(plan, slot_name, score, membership, template_sha256, implementation):
             'entry': lock['entry'],
             'source_mount_mode': lock['source_mount_mode'],
             'runtime_resources': lock['runtime_resources'],
+            'outer_timeout_seconds': assets.get('score_timeout_seconds', DEFAULT_SCORE_TIMEOUT_SECONDS),
             'max_invocations': 1,
         },
         'accounting': {

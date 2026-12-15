@@ -12,6 +12,22 @@ from benchmark_index import SCORE_LOCK
 from live import private, write
 from score_time_envelope import CASE as EXTENDED_SCORE_CASE, validate_registration
 
+sys.path.insert(0, str(HERE.parent / 'scripts'))
+from supplemental_score_launch import DEFAULT_SCORE_TIMEOUT_SECONDS
+
+
+def validate_artifact_score_limit(adapter, timeout):
+    # This is a per-stage lower bound, not the sum of all candidate, oracle
+    # and cleanup deadlines. Native and category routes keep their own rules.
+    if adapter.get('schema_version') not in {
+        'contractedge.candidate_artifact_adapter.v2', 'contractedge.candidate_artifact_adapter.v3',
+    }:
+        return
+    inner = adapter.get('timeout_seconds')
+    outer = DEFAULT_SCORE_TIMEOUT_SECONDS if timeout is None else timeout
+    if type(inner) is not int or inner <= 0 or type(outer) is not int or outer <= inner:
+        raise ValueError('The outer score timeout must exceed one complete artifact stage')
+
 
 def indexed_asset(paths_by_digest, expected):
     matches = [path for path, digest in paths_by_digest.items() if digest == expected]
@@ -52,6 +68,7 @@ def main():
     if timeout is not None and (type(timeout) is not int or timeout < 900
                                 or (timeout > 3600 and args.case != EXTENDED_SCORE_CASE)):
         raise ValueError('Invalid registered scorer timeout')
+    validate_artifact_score_limit(read(Path(adapter)), timeout)
     if timeout is not None and timeout > 3600:
         validate_registration(args.case, timeout, adapter, cfg['score_identity']['adapter_sha256'],
                               files, cfg['score_images'])
