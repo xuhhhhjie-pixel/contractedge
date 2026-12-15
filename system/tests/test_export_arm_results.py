@@ -232,3 +232,95 @@ def test_export_context_receipt_matches_only_explicit_capacity_codes(evidence, r
 def test_unstarted_case_with_no_receipts_does_not_claim_evidence(evidence):
     _, _, _, export = evidence
     assert export()['process']['context_limit'] is None
+
+
+def test_explicit_result_uses_declared_replay_project_and_requires_its_digest(tmp_path):
+    from export_arm_results import process_view
+    from contractedge.graph_repair.harness.common_checks import source_tree_sha
+    from contractedge.source.snapshot import compute_snapshot
+    import export_research_feedback as feedback
+
+    base = tmp_path / 'clean-broken'
+    source = base / 'source' / 'project'
+    source.mkdir(parents=True)
+    fixture = source / 'example.go'
+    fixture.write_bytes(b'package example\n')
+    final = source_tree_sha(source)
+    digest = compute_snapshot(source).snapshot_id
+    write(base / 'workspace.json', {'source_root': str(source)})
+    (tmp_path / 'candidate.patch').write_bytes(b'')
+    write(tmp_path / 'writer_closure.json', {'dispatch_closed': True, 'remaining': []})
+    delivery = {'status': 'EMPTY_PATCH', 'candidate_tree': 'b' * 40, 'replay_tree': 'b' * 40,
+                'patch_sha256': sha256(b'').hexdigest(), 'paths': [], 'final_source_sha256': final}
+    write(tmp_path / 'delivery.json', delivery)
+    write(tmp_path / 'tools.jsonl', {'sequence': 1, 'public_execution_receipt': {
+        'execution_status': 'EXECUTION_PASS', 'snapshot_id': digest}})
+    event = {'source_sha256': final, 'snapshot': digest, 'status': 'OBSERVED_MATCH'}
+
+    def check():
+        row = process_view(tmp_path, True, {'closed': True, 'transport_entries': 0}, {}, {}, delivery)
+        return row['final_candidate_publicly_checked'], feedback.final_check(tmp_path, [event])
+
+    assert check() == (True, 'OBSERVED_MATCH')
+    assert feedback.final_check(tmp_path, [{**event, 'snapshot': 'c' * 64}]) == 'NOT_CHECKED'
+    write(tmp_path / 'tools.jsonl', {'sequence': 1, 'public_execution_receipt': {
+        'execution_status': 'EXECUTION_FAILED', 'snapshot_id': 'f' * 64}})
+    assert check() == (False, 'OBSERVED_MATCH')  # Explicit receipt and feedback are independent.
+    fixture.write_bytes(b'package changed\n')
+    assert check() == (None, None)
+    fixture.write_bytes(b'package example\n')
+    write(base / 'workspace.json', {'source_root': str(base / 'source')})
+    assert check() == (None, None)  # Do not try other children when the binding fails.
+
+
+def test_replay_root_cannot_escape_or_fall_back_on_invalid_metadata(tmp_path):
+    from export_arm_results import sealed_replay_snapshot
+    from contractedge.graph_repair.harness.common_checks import source_tree_sha
+    from contractedge.source.snapshot import compute_snapshot
+
+    base = tmp_path / 'clean-broken'
+    plain = base / 'source'
+    other = tmp_path / 'elsewhere'
+    for root in (plain, other):
+        root.mkdir(parents=True)
+        (root / 'x').write_bytes(b'one')
+    source_hash = source_tree_sha(plain)
+    assert source_hash == source_tree_sha(other)
+    snapshot = compute_snapshot(plain).snapshot_id
+    assert sealed_replay_snapshot(tmp_path, source_hash) == snapshot
+    metadata = base / 'workspace.json'
+    write(metadata, {'source_root': str(plain)})
+    assert sealed_replay_snapshot(tmp_path, source_hash) == snapshot
+    for path in [str(other), str(plain / '..' / 'source'), str(plain / 'missing'),
+                 str(plain / 'x'), '', 'source', None, 123]:
+        write(metadata, {'source_root': path})
+        assert sealed_replay_snapshot(tmp_path, source_hash) is None
+    for malformed in (b'{', b'{}', b'[]'):
+        metadata.write_bytes(malformed)
+        assert sealed_replay_snapshot(tmp_path, source_hash) is None
+    metadata.unlink()
+    write(other / 'meta.json', {'source_root': str(plain)})
+    metadata.symlink_to(other / 'meta.json')
+    assert sealed_replay_snapshot(tmp_path, source_hash) is None
+    metadata.unlink()
+    (other / 'meta.json').unlink()
+    alias = plain / 'alias'
+    alias.symlink_to(other, target_is_directory=True)
+    write(metadata, {'source_root': str(alias)})
+    assert sealed_replay_snapshot(tmp_path, source_hash) is None
+    alias.unlink()
+    (plain / 'sub').mkdir()
+    child = plain / 'sub' / 'child'
+    child.mkdir()
+    (child / 'x').write_bytes(b'one')
+    assert source_tree_sha(child) == source_hash
+    alias.symlink_to(plain / 'sub', target_is_directory=True)
+    write(metadata, {'source_root': str(alias / 'child')})
+    assert sealed_replay_snapshot(tmp_path, source_hash) is None
+    alias.unlink()
+    plain.rename(base / 'backup')
+    plain.symlink_to(other, target_is_directory=True)
+    write(metadata, {'source_root': str(plain)})
+    assert sealed_replay_snapshot(tmp_path, source_hash) is None
+    metadata.unlink()
+    assert sealed_replay_snapshot(tmp_path, source_hash) is None

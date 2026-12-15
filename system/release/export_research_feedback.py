@@ -4,10 +4,8 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
-from export_arm_results import delivery_view, digest, lines, maybe, read
-from contractedge.graph_repair.harness.common_checks import source_tree_sha
+from export_arm_results import delivery_view, digest, lines, maybe, read, sealed_replay_snapshot
 from contractedge.graph_repair.harness.public_feedback import VERSIONS
-from contractedge.source.snapshot import compute_snapshot
 
 
 def delivery_state(live, row, projection):
@@ -44,11 +42,10 @@ def delivery_state(live, row, projection):
 def final_check(live, events):
     delivery = maybe(live / 'delivery.json')
     valid, _ = delivery_view(live, maybe(live / 'writer_closure.json'), delivery)
-    replay = live / 'clean-broken/source'
     source = delivery.get('final_source_sha256')
-    if not valid or not replay.is_dir() or replay.is_symlink() or source_tree_sha(replay) != source:
+    snapshot = sealed_replay_snapshot(live, source) if valid else None
+    if snapshot is None:
         return None
-    snapshot = compute_snapshot(replay).snapshot_id
     return next((event['status'] for event in reversed(events)
                  if event['source_sha256'] == source and event['snapshot'] == snapshot
                  and event['status'] != 'NOT_CHECKED'), 'NOT_CHECKED')

@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-research-common-export-20261215.snapshot.json",
-    "snapshot_id": "develop-system-research-common-export-20261215",
-    "scope": "Use the reviewed research profile with the common shell and scoring environment. Recognize full context admission codes during export.",
+    "snapshot": "docs/development/develop-system-replay-export-20261215.snapshot.json",
+    "snapshot_id": "develop-system-replay-export-20261215",
+    "scope": "Read-only export of final public checks for sealed nested project roots. No model, grading, or deployment changes.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
