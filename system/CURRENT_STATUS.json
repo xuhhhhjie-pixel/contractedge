@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-matching-delivery-20261215.snapshot.json",
-    "snapshot_id": "develop-system-matching-delivery-20261215",
-    "scope": "Apply shared closure and build residue verification while preserving the early scoring entry.",
+    "snapshot": "docs/development/develop-system-matching-bound-assets-20261215.snapshot.json",
+    "snapshot_id": "develop-system-matching-bound-assets-20261215",
+    "scope": "Match the later baseline release by checking the complete asset inventory before writing any independent scoring binding.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
