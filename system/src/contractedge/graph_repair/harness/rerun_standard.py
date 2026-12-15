@@ -34,6 +34,13 @@ GO_ENV = {'GOMAXPROCS': '2', 'GOTOOLCHAIN': 'local', 'GOPROXY': 'off'}
 CACHE_MOUNT = '/ce-cache'
 CACHE_ENV = {'GOCACHE': CACHE_MOUNT + '/go-build', 'GOTMPDIR': CACHE_MOUNT + '/go-tmp',
              'TMPDIR': CACHE_MOUNT + '/tmp'}
+# Git-ignored interpreter caches in /testbed are extra physical entries that the
+# seal refuses (round 01 unit 01, R3-KOPF-726: `python -m py_compile` wrote
+# __pycache__/*.pyc although PYTHONDONTWRITEBYTECODE=1 was set). Redirect the
+# caches to the per-run cache directory; commands and their output are unchanged.
+CACHE_DIRS = ('go-build', 'go-tmp', 'tmp', 'pycache', 'pytest')
+PYTHON_ENV = {'PYTHONPYCACHEPREFIX': CACHE_MOUNT + '/pycache',
+              'PYTEST_ADDOPTS': '-o cache_dir=' + CACHE_MOUNT + '/pytest'}
 
 
 ARM_MICRO_CNY = int(Decimal(LIMIT_CNY) * 1_000_000)

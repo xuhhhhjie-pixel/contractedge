@@ -12,6 +12,23 @@ from contractedge.model.money import MoneyBudget
 TEMPLATE = Path(__file__).with_name('livesweagent.fixture.yaml')
 
 
+def test_interpreter_caches_are_redirected_out_of_the_workspace(tmp_path):
+    for value in rerun_standard.PYTHON_ENV.values():
+        target = value.split('=')[-1]
+        assert target.startswith(rerun_standard.CACHE_MOUNT + '/')
+        assert target.split('/')[2] in rerun_standard.CACHE_DIRS
+    # The R3-KOPF-726 command: py_compile ignores PYTHONDONTWRITEBYTECODE but
+    # honours the cache prefix.
+    work, cache = tmp_path / 'testbed', tmp_path / 'pycache'
+    (work / 'pkg').mkdir(parents=True)
+    (work / 'pkg' / 'mod.py').write_text('x = 1\n')
+    import os
+    import sys
+    env = {**os.environ, 'PYTHONDONTWRITEBYTECODE': '1', 'PYTHONPYCACHEPREFIX': str(cache)}
+    subprocess.run([sys.executable, '-m', 'py_compile', 'pkg/mod.py'], cwd=work, env=env, check=True)
+    assert not list(work.rglob('*.pyc')) and list(cache.rglob('mod.*.pyc'))
+
+
 def standard_profile():
     profile = {'model': {}, 'tools': {'public_seconds': 600, 'shell_seconds': 120},
                'resources': {'cpus': 1, 'memory_bytes': 1, 'pids': 1}}

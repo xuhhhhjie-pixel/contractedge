@@ -89,13 +89,13 @@ class CommonEnvironment(DockerEnvironment):
             self.cache_root = out.parent / (out.name + '.method-cache')
             self.cache_root.mkdir(mode=0o700)
             self.cache_root = self.cache_root.resolve(strict=True)
-            for name in ('go-build', 'go-tmp', 'tmp'):
+            for name in rerun_standard.CACHE_DIRS:
                 (self.cache_root / name).mkdir()
                 # The image user may differ from the rootless daemon owner.
                 (self.cache_root / name).chmod(0o777)
             self.cache_root.chmod(0o755)
             self.mounts[rerun_standard.CACHE_MOUNT] = (self.cache_root, True)
-            extra_env = {**rerun_standard.GO_ENV, **rerun_standard.CACHE_ENV}
+            extra_env = {**rerun_standard.GO_ENV, **rerun_standard.CACHE_ENV, **rerun_standard.PYTHON_ENV}
             tmpfs = f"size={resources['tmp_bytes']}"
         args = ['--pull=never', '--network=none', '--read-only', '--cap-drop=ALL', '--no-healthcheck',
                 '--security-opt=no-new-privileges:true', '--ipc=private',
