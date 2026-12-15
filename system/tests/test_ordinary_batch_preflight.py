@@ -327,3 +327,60 @@ def test_baseline_serial_requires_real_predecessor_and_ordinary_roles(tmp_path, 
     update_manifest()
     with pytest.raises(ValueError, match='slot arm'):
         ordinary_batch.check(profile, profile_path, Path(rows[0]['live_out']))
+
+
+@pytest.mark.parametrize('problem', [
+    None, 'early', 'earlier_timeout', 'bad_sequence', 'non_shell', 'empty_command',
+    'unsettled_transport', 'not_closed', 'misbound', 'writer_order', 'unsealed',
+    'infra', 'not_full_timeout', 'unresolved_public', 'live_writer', 'error',
+])
+def test_sealed_shell_timeout_has_narrow_first_score_gate(tmp_path, problem):
+    from contractedge.dataset.benchmark import file_sha
+    profile = tmp_path/'profile.json'
+    profile.write_text(json.dumps({'tools': {'shell_seconds': 120}}))
+    slot = {'profile': str(profile)}
+    closed = dict(closed=True, run_status='ToolStop', model_calls=2, transport_entries=2, closed_at_monotonic=154)
+    writer = dict(dispatch_closed=True, remaining=[], confirmed_at_monotonic=155)
+    identity = {'profile_sha256': file_sha(profile)}
+    first = dict(sequence=1, command='pwd', start_monotonic=1, end_monotonic=4)
+    last = dict(sequence=2, command='make', start_monotonic=30, end_monotonic=151,
+                deadline_monotonic=150, status='TOOL_TIMEOUT')
+    result = dict(run_status='ToolStop', detail='Tool timed out and further dispatch was closed')
+    delivery = dict(selection='CURRENT_AFTER_WRITER_CLOSURE', sealed_at_monotonic=156,
+                    status='SEALED', candidate_tree='a'*40, replay_tree='a'*40)
+    if problem == 'early':
+        last['end_monotonic'] = 149
+    elif problem == 'earlier_timeout':
+        first['status'] = 'TOOL_TIMEOUT'
+    elif problem == 'bad_sequence':
+        last['sequence'] = 3
+    elif problem == 'non_shell':
+        last['command'] = 'ce-public'
+    elif problem == 'empty_command':
+        last['command'] = ' '
+    elif problem == 'unsettled_transport':
+        closed['transport_entries'] = 3
+    elif problem == 'not_closed':
+        closed['closed'] = False
+    elif problem == 'misbound':
+        identity['profile_sha256'] = '0'*64
+    elif problem == 'writer_order':
+        writer['confirmed_at_monotonic'] = 153
+    elif problem == 'unsealed':
+        delivery['status'] = 'UNCONFIRMED'
+    elif problem == 'infra':
+        result['detail'] = 'Tool infrastructure or deadline failure'
+    elif problem == 'not_full_timeout':
+        last['deadline_monotonic'] = 149
+    elif problem == 'live_writer':
+        writer['remaining'] = ['unknown']
+    elif problem == 'unresolved_public':
+        p = tmp_path/'public-checks/1'
+        p.mkdir(parents=True)
+        (p/'observation.json').write_text('{"status":"INFRA_ERROR"}')
+    elif problem == 'error':
+        last['error'] = 'infrastructure error'
+    (tmp_path/'tools.jsonl').write_text(json.dumps(first)+'\n'+json.dumps(last)+'\n')
+    for name, data in [('identity', identity), ('result', result), ('delivery', delivery)]:
+        (tmp_path/(name+'.json')).write_text(json.dumps(data))
+    assert ordinary_batch.scoreable_stop(tmp_path, slot, closed, writer) is (problem is None)

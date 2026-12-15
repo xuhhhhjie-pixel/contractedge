@@ -130,6 +130,47 @@ def verify_scoring_assets(cases):
         raise ValueError('A fixed scoring image is unavailable or changed')
 
 
+def scoreable_stop(live, case, closed, writers):
+    """Recognize a proved final shell timeout without authorizing any new call.
+
+    The binding and predecessor gates separately enforce the full patch,
+    ledger, supervision, replay and score checks, as for normal submission.
+    """
+    status = closed.get('run_status')
+    if status != 'ToolStop':
+        return status in ('Submitted', 'BudgetStop')
+    if writers.get('dispatch_closed') is not True or writers.get('remaining') != []:
+        return False
+    result, delivery = read(live/'result.json'), read(live/'delivery.json')
+    events = [json.loads(line) for line in (live/'tools.jsonl').read_bytes().splitlines()]
+    if not events:
+        return False
+    last = events[-1]
+    profile = Path(case['profile'])
+    seconds = read(profile)['tools']['shell_seconds']
+    command = last.get('command')
+    calls, transports = closed.get('model_calls'), closed.get('transport_entries')
+    return bool(
+        closed.get('closed') is True and result.get('run_status') == status
+        and result.get('detail') == 'Tool timed out and further dispatch was closed'
+        and delivery.get('status') in ('SEALED', 'EMPTY_PATCH')
+        and delivery.get('selection') == 'CURRENT_AFTER_WRITER_CLOSURE'
+        and delivery.get('candidate_tree') and delivery['candidate_tree'] == delivery.get('replay_tree')
+        and read(live/'identity.json')['profile_sha256'] == file_sha(profile)
+        and all(type(n) is int for n in (calls, transports, seconds))
+        and 0 < len(events) <= calls == transports <= 24 and seconds > 0
+        and all(type(e.get('sequence')) is int and e['sequence'] == i and 'error' not in e
+                for i, e in enumerate(events, 1))
+        and not any(e.get('status') == 'TOOL_TIMEOUT' for e in events[:-1])
+        and isinstance(command, str) and command.strip() and not command.strip().startswith('ce-')
+        and last.get('status') == 'TOOL_TIMEOUT'
+        and 0 < last['start_monotonic'] < last['deadline_monotonic'] <= last['end_monotonic']
+        <= closed['closed_at_monotonic'] <= writers['confirmed_at_monotonic'] <= delivery['sealed_at_monotonic']
+        and last['deadline_monotonic'] - last['start_monotonic'] == seconds
+        and all(read(p)['status'] in ('EXECUTION_PASS', 'EXECUTION_FAILED')
+                for p in (live/'public-checks').glob('*/observation.json')))
+
+
 def require_predecessor(case, batch_digest, *, bind_run=False, fusion=False):
     live,score = (Path(case[k]) for k in ('live_out','score_out'))
     try:
@@ -162,7 +203,7 @@ def require_predecessor(case, batch_digest, *, bind_run=False, fusion=False):
                                     '--output',str(score/'independent-score')]):
                 raise ValueError('predecessor score or claim belongs to a different run')
         if (registered['batch_manifest_sha256']!=batch_digest or registered['case_id']!=case['id']
-                or not closed['closed'] or closed['run_status'] not in {'Submitted','BudgetStop'}
+                or not closed['closed'] or not scoreable_stop(live, case, closed, writers)
                 or not writers['dispatch_closed'] or writers['remaining']
                 or any(row['status']!='SETTLED' for row in ledger)
                 or closed['model_calls']!=len(ledger)
