@@ -9,6 +9,7 @@
 - [150 案逐案接入状态](system/release/CASE_QUALIFICATION.json) · [R1/R2 评分登记](docs/R1R2_SCORE_LOCKS_ZH.md)
 - [版本化资产与权限](docs/DEVELOP_ASSET_INDEX_ZH.md)
 - [研究模块与证据](docs/SYSTEM_STATUS_ZH.md) · [正式运行与授权](docs/DEPLOY_ZH.md) · [评分交接](docs/SCORE_HANDOFF_ZH.md)
+- [R3–R5 参考补丁与行相似度](scoring/r3r5-gt/README.md) · [下载 90 份 GT 与离线工具](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r3r5-gt-20261216) · [独立行为评分](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r3r5-score-20261215)。完成生成并保存候选后，在隔离目录中按相同版本评价。
 
 ## Benchmark 原始入口
 
