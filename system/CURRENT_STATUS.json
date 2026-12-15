@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-common-research-20261215.snapshot.json",
-    "snapshot_id": "develop-system-common-research-20261215",
-    "scope": "Integrate optional research v3 with pinned common Go tools, independent scoring limits and checked delivery.",
+    "snapshot": "docs/development/develop-system-research-common-export-20261215.snapshot.json",
+    "snapshot_id": "develop-system-research-common-export-20261215",
+    "scope": "Use the reviewed research profile with the common shell and scoring environment. Recognize full context admission codes during export.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

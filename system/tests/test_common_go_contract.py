@@ -92,3 +92,39 @@ GOPROXY=off go test -vet=off ./...
     finally:
         assert env.stop()["status"] == "CONFIRMED"
     assert source_tree_sha(env.source) == before
+
+
+def test_ordered_investigation_keeps_raw_go_output_and_never_executes_page_requests(monkeypatch, tmp_path):
+    """A page token must stay in the controller even when the Go PATH policy is active."""
+    from types import SimpleNamespace
+    from contractedge.graph_repair.harness import investigation as inv
+
+    env = environment(tmp_path, settings={"shell_environment": POLICY}, writable=False)
+    env.candidate_checks = SimpleNamespace(previous_source="a" * 64)
+    env.window = inv.Window(env.out / "tools.jsonl", adaptive=True)
+    env.investigation_budget = lambda: (11, 32_000)
+    env.accepting = True
+    env.container_id = "fixture"
+    commands = []
+    raw = "package sample\n" * 600
+
+    def capture(self, command, cwd, *, timeout):
+        commands.append(command)
+        return {"returncode": 0, "output": raw}
+
+    monkeypatch.setattr(rt.DockerEnvironment, "execute", capture)
+    monkeypatch.setattr(env, "docker", lambda *a, **kw: None)
+    monkeypatch.setattr(env, "observe_candidate", lambda *a, **kw: None)
+    command = "gofmt sample.go"
+    visible = env.execute(command)["output"]
+    journal = env.out / "tools.jsonl"
+    first = json.loads(journal.read_text())
+    assert first["output"] == raw and first["model_output"] == visible
+    assert first["command"] == command and first["shell_environment"] == POLICY
+    assert len(visible.encode()) <= 3000
+    page = "ce-page " + first["shell_page"]["key"] + " 2800"
+    assert env.execute(page)["returncode"] == 0
+    env.candidate_checks.previous_source = "b" * 64
+    assert env.execute(page)["output"] == "STALE_PAGE_REPEAT_ON_CURRENT_CANDIDATE"
+    assert commands == ['export PATH="/usr/local/go/bin:$PATH"\n' + command]
+    assert all("shell_environment" not in json.loads(line) for line in journal.read_text().splitlines()[1:])
