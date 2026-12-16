@@ -1,0 +1,150 @@
+{
+ "mode": "baseline",
+ "rerun_standard": "baseline-rerun-v3-20261216",
+ "units": [
+  {
+   "planning_unit": 1,
+   "planning_seed_only": 1,
+   "case_order": [
+    "RW-CAND-067",
+    "R3-KOPF-726"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CAND-067",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R3-KOPF-726",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 2,
+   "planning_seed_only": 2,
+   "case_order": [
+    "R4-ACK-CLOUDWATCH-2985",
+    "R3-CONTROLLER-TOOLS-1270"
+   ],
+   "arm_order": [
+    {
+     "case": "R4-ACK-CLOUDWATCH-2985",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R3-CONTROLLER-TOOLS-1270",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 3,
+   "planning_seed_only": 3,
+   "case_order": [
+    "RW-ALERTMANAGER-4705",
+    "RW-CAND-068"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-ALERTMANAGER-4705",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CAND-068",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 4,
+   "planning_seed_only": 4,
+   "case_order": [
+    "R4-KEDA-8033",
+    "R4-ACK-S3-2965"
+   ],
+   "arm_order": [
+    {
+     "case": "R4-KEDA-8033",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R4-ACK-S3-2965",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 5,
+   "planning_seed_only": 5,
+   "case_order": [
+    "R3-FLUX-KUSTOMIZE-1693",
+    "RW-CAND-070"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-FLUX-KUSTOMIZE-1693",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CAND-070",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 6,
+   "planning_seed_only": 6,
+   "case_order": [
+    "R4-KEDA-8227",
+    "RW-ALERTMANAGER-5040"
+   ],
+   "arm_order": [
+    {
+     "case": "R4-KEDA-8227",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-ALERTMANAGER-5040",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 7,
+   "planning_seed_only": 7,
+   "case_order": [
+    "RW-CAND-071",
+    "R4-OTEL-5594"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CAND-071",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R4-OTEL-5594",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 8,
+   "planning_seed_only": 8,
+   "case_order": [
+    "R4-AWS-LBC-4876",
+    "R3-GARDEN-6713"
+   ],
+   "arm_order": [
+    {
+     "case": "R4-AWS-LBC-4876",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R3-GARDEN-6713",
+     "arm": "BASELINE"
+    }
+   ]
+  }
+ ]
+}

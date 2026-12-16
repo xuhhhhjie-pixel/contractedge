@@ -1,0 +1,114 @@
+{
+ "mode": "baseline",
+ "rerun_standard": "baseline-rerun-v3-20261216",
+ "units": [
+  {
+   "planning_unit": 1,
+   "planning_seed_only": 35,
+   "case_order": [
+    "RW-CAND-109",
+    "RW-CROSSPLANE-RUNTIME-1088"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CAND-109",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CROSSPLANE-RUNTIME-1088",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 2,
+   "planning_seed_only": 36,
+   "case_order": [
+    "R4-PROVIDER-UPJET-AZURE-1247",
+    "RW-CAND-114"
+   ],
+   "arm_order": [
+    {
+     "case": "R4-PROVIDER-UPJET-AZURE-1247",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CAND-114",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 3,
+   "planning_seed_only": 37,
+   "case_order": [
+    "RW-DAPR-10132",
+    "RW-KUBE-STATE-METRICS-2955"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-DAPR-10132",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-KUBE-STATE-METRICS-2955",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 4,
+   "planning_seed_only": 38,
+   "case_order": [
+    "R3-KUSTOMIZE-6237",
+    "R4-PROVIDER-UPJET-AZURE-1260"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-KUSTOMIZE-6237",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R4-PROVIDER-UPJET-AZURE-1260",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 5,
+   "planning_seed_only": 39,
+   "case_order": [
+    "RW-CAND-118",
+    "RW-HELM-CONTROLLER-1411"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CAND-118",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-HELM-CONTROLLER-1411",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 6,
+   "planning_seed_only": 40,
+   "case_order": [
+    "R3-PREFECT-7244",
+    "RW-NATS-SERVER-6609"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-PREFECT-7244",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-NATS-SERVER-6609",
+     "arm": "BASELINE"
+    }
+   ]
+  }
+ ]
+}

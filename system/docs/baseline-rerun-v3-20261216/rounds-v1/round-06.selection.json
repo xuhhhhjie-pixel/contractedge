@@ -1,0 +1,150 @@
+{
+ "mode": "baseline",
+ "rerun_standard": "baseline-rerun-v3-20261216",
+ "units": [
+  {
+   "planning_unit": 1,
+   "planning_seed_only": 41,
+   "case_order": [
+    "RW-CAND-120",
+    "RW-HELM-CONTROLLER-1412"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CAND-120",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-HELM-CONTROLLER-1412",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 2,
+   "planning_seed_only": 42,
+   "case_order": [
+    "R4-PROVIDER-UPJET-GCP-875",
+    "RW-CAND-127"
+   ],
+   "arm_order": [
+    {
+     "case": "R4-PROVIDER-UPJET-GCP-875",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CAND-127",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 3,
+   "planning_seed_only": 43,
+   "case_order": [
+    "RW-HELM-CONTROLLER-1589",
+    "R3-SKAFFOLD-9732"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-HELM-CONTROLLER-1589",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R3-SKAFFOLD-9732",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 4,
+   "planning_seed_only": 44,
+   "case_order": [
+    "RW-PROMETHEUS-16340",
+    "R4-UPJET-564"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-PROMETHEUS-16340",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R4-UPJET-564",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 5,
+   "planning_seed_only": 45,
+   "case_order": [
+    "RW-CAND-128",
+    "RW-IMAGE-REFLECTOR-824"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CAND-128",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-IMAGE-REFLECTOR-824",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 6,
+   "planning_seed_only": 46,
+   "case_order": [
+    "R3-SKAFFOLD-9892",
+    "RW-CAND-130"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-SKAFFOLD-9892",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CAND-130",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 7,
+   "planning_seed_only": 47,
+   "case_order": [
+    "RW-KEDA-7777",
+    "R4-UPJET-640"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-KEDA-7777",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R4-UPJET-640",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 8,
+   "planning_seed_only": 48,
+   "case_order": [
+    "RW-TEMPO-6435",
+    "RW-CAND-137"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-TEMPO-6435",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CAND-137",
+     "arm": "BASELINE"
+    }
+   ]
+  }
+ ]
+}

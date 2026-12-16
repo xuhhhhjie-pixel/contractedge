@@ -1,0 +1,150 @@
+{
+ "mode": "baseline",
+ "rerun_standard": "baseline-rerun-v3-20261216",
+ "units": [
+  {
+   "planning_unit": 1,
+   "planning_seed_only": 9,
+   "case_order": [
+    "RW-ALLOY-6818",
+    "RW-CAND-072"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-ALLOY-6818",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CAND-072",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 2,
+   "planning_seed_only": 10,
+   "case_order": [
+    "R4-PROVIDER-HELM-408",
+    "R4-CLUSTER-API-OPENSTACK-3319"
+   ],
+   "arm_order": [
+    {
+     "case": "R4-PROVIDER-HELM-408",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R4-CLUSTER-API-OPENSTACK-3319",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 3,
+   "planning_seed_only": 11,
+   "case_order": [
+    "R3-HELM-31979",
+    "RW-CAND-073"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-HELM-31979",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CAND-073",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 4,
+   "planning_seed_only": 12,
+   "case_order": [
+    "RW-ARGO-CD-23823",
+    "RW-DAPR-9173"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-ARGO-CD-23823",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-DAPR-9173",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 5,
+   "planning_seed_only": 13,
+   "case_order": [
+    "R4-EXTERNAL-SECRETS-6933",
+    "RW-CAND-076-AGGREGATE-VERIFIER-001"
+   ],
+   "arm_order": [
+    {
+     "case": "R4-EXTERNAL-SECRETS-6933",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CAND-076-AGGREGATE-VERIFIER-001",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 6,
+   "planning_seed_only": 14,
+   "case_order": [
+    "RW-ARGO-CD-27136",
+    "R3-HELM-9175"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-ARGO-CD-27136",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R3-HELM-9175",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 7,
+   "planning_seed_only": 15,
+   "case_order": [
+    "RW-CAND-077",
+    "RW-ARGO-CD-29827"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CAND-077",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-ARGO-CD-29827",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 8,
+   "planning_seed_only": 16,
+   "case_order": [
+    "R4-FLINK-OPERATOR-1168",
+    "RW-DAPR-9612"
+   ],
+   "arm_order": [
+    {
+     "case": "R4-FLINK-OPERATOR-1168",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-DAPR-9612",
+     "arm": "BASELINE"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,150 @@
+{
+ "mode": "baseline",
+ "rerun_standard": "baseline-rerun-v3-20261216",
+ "units": [
+  {
+   "planning_unit": 1,
+   "planning_seed_only": 49,
+   "case_order": [
+    "RW-KEDA-8125",
+    "R3-UPJET-593"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-KEDA-8125",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R3-UPJET-593",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 2,
+   "planning_seed_only": 50,
+   "case_order": [
+    "R4-UPJET-AWS-2137",
+    "RW-CAND-166"
+   ],
+   "arm_order": [
+    {
+     "case": "R4-UPJET-AWS-2137",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CAND-166",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 3,
+   "planning_seed_only": 51,
+   "case_order": [
+    "RW-KUSTOMIZE-CONTROLLER-1614",
+    "RW-TEMPO-6481"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-KUSTOMIZE-CONTROLLER-1614",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-TEMPO-6481",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 4,
+   "planning_seed_only": 52,
+   "case_order": [
+    "R3-YTT-1000",
+    "R4-UPJET-GCP-1027"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-YTT-1000",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R4-UPJET-GCP-1027",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 5,
+   "planning_seed_only": 53,
+   "case_order": [
+    "RW-CAND-171",
+    "RW-KYVERNO-17395"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CAND-171",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-KYVERNO-17395",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 6,
+   "planning_seed_only": 54,
+   "case_order": [
+    "RW-TEMPO-6509",
+    "RW-HELM-KEDA-HTTP-LOGGING-001"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-TEMPO-6509",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-HELM-KEDA-HTTP-LOGGING-001",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 7,
+   "planning_seed_only": 55,
+   "case_order": [
+    "RW-PROMETHEUS-OPERATOR-8727",
+    "R3-YTT-550"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-PROMETHEUS-OPERATOR-8727",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R3-YTT-550",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 8,
+   "planning_seed_only": 56,
+   "case_order": [
+    "RW-CROSSPLANE-PROVIDER-AWS-2256",
+    "RW-HELM-KEDA-RBAC-DISABLED-001"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CROSSPLANE-PROVIDER-AWS-2256",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-HELM-KEDA-RBAC-DISABLED-001",
+     "arm": "BASELINE"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,60 @@
+{
+ "mode": "baseline",
+ "rerun_standard": "baseline-rerun-v3-20261216",
+ "units": [
+  {
+   "planning_unit": 1,
+   "planning_seed_only": 57,
+   "case_order": [
+    "RW-PROMETHEUS-OPERATOR-8739",
+    "RW-THANOS-6503"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-PROMETHEUS-OPERATOR-8739",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-THANOS-6503",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 2,
+   "planning_seed_only": 58,
+   "case_order": [
+    "RW-CROSSPLANE-7523",
+    "RW-PROVIDER-AWS-2343"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CROSSPLANE-7523",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-PROVIDER-AWS-2343",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 3,
+   "planning_seed_only": 59,
+   "case_order": [
+    "RW-HELM-PROM-KSM-EMPTY-HEADERS-001",
+    "RW-SOURCE-CONTROLLER-1904"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-HELM-PROM-KSM-EMPTY-HEADERS-001",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-SOURCE-CONTROLLER-1904",
+     "arm": "BASELINE"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,150 @@
+{
+ "mode": "baseline",
+ "rerun_standard": "baseline-rerun-v3-20261216",
+ "units": [
+  {
+   "planning_unit": 1,
+   "planning_seed_only": 25,
+   "case_order": [
+    "RW-CAND-095-AGGREGATE-VERIFIER-001",
+    "RW-CLUSTER-API-12341"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CAND-095-AGGREGATE-VERIFIER-001",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CLUSTER-API-12341",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 2,
+   "planning_seed_only": 26,
+   "case_order": [
+    "R3-KPT-4746",
+    "RW-HAPROXY-0D540394"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-KPT-4746",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-HAPROXY-0D540394",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 3,
+   "planning_seed_only": 27,
+   "case_order": [
+    "RW-CAND-102",
+    "RW-CLUSTER-API-13937"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CAND-102",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CLUSTER-API-13937",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 4,
+   "planning_seed_only": 28,
+   "case_order": [
+    "R4-PROVIDER-HTTP-153",
+    "R3-KUBESPAWNER-451"
+   ],
+   "arm_order": [
+    {
+     "case": "R4-PROVIDER-HTTP-153",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R3-KUBESPAWNER-451",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 5,
+   "planning_seed_only": 29,
+   "case_order": [
+    "RW-CAND-103",
+    "RW-CROSSPLANE-7733"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CAND-103",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CROSSPLANE-7733",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 6,
+   "planning_seed_only": 30,
+   "case_order": [
+    "R4-PROVIDER-UPJET-AWS-2117",
+    "RW-ISTIO-2944"
+   ],
+   "arm_order": [
+    {
+     "case": "R4-PROVIDER-UPJET-AWS-2117",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-ISTIO-2944",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 7,
+   "planning_seed_only": 31,
+   "case_order": [
+    "RW-CAND-104",
+    "RW-CROSSPLANE-7789"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CAND-104",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CROSSPLANE-7789",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 8,
+   "planning_seed_only": 32,
+   "case_order": [
+    "R3-KUBESPAWNER-654",
+    "R4-PROVIDER-UPJET-AWS-2182"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-KUBESPAWNER-654",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R4-PROVIDER-UPJET-AWS-2182",
+     "arm": "BASELINE"
+    }
+   ]
+  }
+ ]
+}

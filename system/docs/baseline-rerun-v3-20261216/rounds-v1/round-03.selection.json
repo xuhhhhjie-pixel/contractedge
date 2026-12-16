@@ -1,0 +1,150 @@
+{
+ "mode": "baseline",
+ "rerun_standard": "baseline-rerun-v3-20261216",
+ "units": [
+  {
+   "planning_unit": 1,
+   "planning_seed_only": 17,
+   "case_order": [
+    "R3-KOMPOSE-1887",
+    "RW-CAND-081"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-KOMPOSE-1887",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CAND-081",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 2,
+   "planning_seed_only": 18,
+   "case_order": [
+    "RW-ARGO-ROLLOUTS-4604",
+    "R4-PROVIDER-AWS-2214"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-ARGO-ROLLOUTS-4604",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R4-PROVIDER-AWS-2214",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 3,
+   "planning_seed_only": 19,
+   "case_order": [
+    "RW-CAND-086",
+    "RW-CERTMANAGER-9116"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CAND-086",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CERTMANAGER-9116",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 4,
+   "planning_seed_only": 20,
+   "case_order": [
+    "RW-FLUENT-BIT-10720",
+    "R3-KOMPOSE-2124"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-FLUENT-BIT-10720",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R3-KOMPOSE-2124",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 5,
+   "planning_seed_only": 21,
+   "case_order": [
+    "RW-CAND-091",
+    "RW-CERTMANAGER-9118"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CAND-091",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CERTMANAGER-9118",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 6,
+   "planning_seed_only": 22,
+   "case_order": [
+    "R4-PROVIDER-AWS-2339",
+    "R3-KPT-4673"
+   ],
+   "arm_order": [
+    {
+     "case": "R4-PROVIDER-AWS-2339",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R3-KPT-4673",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 7,
+   "planning_seed_only": 23,
+   "case_order": [
+    "RW-FLUENT-BIT-12495",
+    "RW-CAND-094"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-FLUENT-BIT-12495",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CAND-094",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 8,
+   "planning_seed_only": 24,
+   "case_order": [
+    "RW-CERTMANAGER-9128",
+    "R4-PROVIDER-HELM-138"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CERTMANAGER-9128",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R4-PROVIDER-HELM-138",
+     "arm": "BASELINE"
+    }
+   ]
+  }
+ ]
+}
