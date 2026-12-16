@@ -29,6 +29,33 @@ def test_interpreter_caches_are_redirected_out_of_the_workspace(tmp_path):
     assert not list(work.rglob('*.pyc')) and list(cache.rglob('mod.*.pyc'))
 
 
+def elf(kind, *, entry=0):
+    import struct
+    header = b'\x7fELF' + bytes([2, 1, 1]) + bytes(9)
+    header += struct.pack('<HHIQQQIHHHHHH', kind, 62, 1, entry, 64, 0, 0, 64, 56, 1, 0, 0, 0)
+    return header + struct.pack('<IIQQQQQQ', 1, 5, 0, 0, 0, 120, 120, 4096)
+
+
+def test_shared_object_rule_accepts_only_elf_shared_objects(tmp_path):
+    from contractedge.graph_repair.harness.common_entry import native_shared_object
+    cases = {'plugin.so': (elf(3), 0o644, True), 'exec': (elf(2, entry=0x400000), 0o755, False),
+             'text.so': (b'not an elf ' * 20, 0o644, False), 'suid.so': (elf(3), 0o4755, False)}
+    for name, (body, mode, expected) in cases.items():
+        path = tmp_path / name
+        path.write_bytes(body)
+        path.chmod(mode)
+        assert native_shared_object(path, path.stat()) is expected, name
+
+
+def test_shared_object_rule_is_opt_in_for_the_standard():
+    import inspect
+    from contractedge.graph_repair.harness import common_entry
+    assert inspect.signature(common_entry.seal).parameters['shared_objects'].default is False
+    assert inspect.signature(common_entry.quarantine_patch_extras).parameters['shared_objects'].default is False
+    source = inspect.getsource(common_entry.run)
+    assert "if rerun_standard.enabled(profile):\n                            seal_options['shared_objects'] = True" in source
+
+
 def standard_profile():
     profile = {'model': {}, 'tools': {'public_seconds': 600, 'shell_seconds': 120},
                'resources': {'cpus': 1, 'memory_bytes': 1, 'pids': 1}}
