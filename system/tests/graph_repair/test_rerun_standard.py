@@ -201,7 +201,8 @@ def timed_out_environment(monkeypatch, *, standard):
     env.__dict__.update(accepting=True, tool_count=0, public_seconds=600, action_deadline=float('inf'),
                         source_reader=None, literal_policy=None, candidate_paused=False, candidate_checks=None,
                         rerun_standard=standard, container_id='c' * 64, out=Path('.'), post_edit_public=None,
-                        config=SimpleNamespace(timeout=300), main_pid=7 if standard else None)
+                        config=SimpleNamespace(timeout=300), main_pid=7 if standard else None,
+                        shell_policy=None)
     monkeypatch.setattr(common_runtime, 'append_jsonl', lambda path, record: calls.append(('log', record)))
     monkeypatch.setattr(env, 'docker', lambda *args, **kw: calls.append(('docker', args)) or '', raising=False)
 
