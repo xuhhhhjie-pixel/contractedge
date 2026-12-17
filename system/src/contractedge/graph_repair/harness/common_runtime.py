@@ -11,10 +11,22 @@ from minisweagent.agents.default import TerminatingException
 from minisweagent.environments.docker import DockerEnvironment
 
 from contractedge.execution.public import has_candidate_build_failure
-from contractedge.graph_repair.harness import rerun_standard
+from contractedge.graph_repair.harness import investigation, rerun_standard
 from contractedge.graph_repair.state import append_jsonl, write_json
 from contractedge.retrieval import live_source
 from contractedge.source.snapshot import compute_snapshot
+
+
+GO_METHOD_IMAGE = 'sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d'
+GO_SHELL_ENVIRONMENT = 'pinned-go-tools-v1'
+
+
+def shell_environment(tools, image):
+    if 'shell_environment' not in tools:
+        return None  # Historical profiles keep upstream login-shell behaviour.
+    if tools['shell_environment'] != GO_SHELL_ENVIRONMENT or image != GO_METHOD_IMAGE:
+        raise ValueError('Unsupported shell environment or method image')
+    return GO_SHELL_ENVIRONMENT
 
 
 PUBLIC_EXECUTION_FEEDBACK_FIELD = 'public_execution_feedback'
@@ -56,6 +68,10 @@ class CommonEnvironment(DockerEnvironment):
         self.runner, self.workspace, self.out = runner, workspace, out
         self.action_deadline, self.final_deadline = action_deadline, final_deadline
         self.public_seconds = profile['tools']['public_seconds']
+        self.shell_policy = shell_environment(profile['tools'], image)
+        if self.shell_policy == GO_SHELL_ENVIRONMENT:
+            # The root filesystem is read-only. Use only the existing per-container tmpfs.
+            shell_env = {**shell_env, 'GOMODCACHE': '/tmp/go-mod', 'GOCACHE': '/tmp/go-build-cache'}
         self.case_id = profile.get('case', {}).get('id')
         self.show_public_execution_receipt = (
             profile.get(PUBLIC_EXECUTION_FEEDBACK_FIELD) == PUBLIC_EXECUTION_FEEDBACK_VERSION
@@ -66,6 +82,12 @@ class CommonEnvironment(DockerEnvironment):
         self.candidate_checks = candidate_checks
         self.source_reader = source_reader
         self.present_m2_reads = (profile.get(live_source.READ_PRESENTATION_FIELD) == live_source.READ_PRESENTATION_VERSION)
+        investigation.validate(profile)
+        self.window = None
+        if investigation.FIELD in profile:
+            version = profile[investigation.FIELD]
+            self.window = investigation.Window(out / 'tools.jsonl', efficient=version == investigation.EFFICIENT,
+                                               adaptive=version == investigation.ADAPTIVE)
         self.literal_policy = literal_policy
         if literal_policy is not None and (source_writable or candidate_checks is None):
             raise ValueError('Literal actions require a read-only Shell and checked candidate boundary')
@@ -326,6 +348,16 @@ class CommonEnvironment(DockerEnvironment):
             result['system_observation'] = note
             record['system_observation'] = note
 
+    def investigation_result(self, record, result, *, shell=False):
+        budget = self.investigation_budget()
+        visible = (self.window.shell(record, self.candidate_checks.previous_source, budget[1])
+                   if shell else result['output'])
+        if record['output'] != visible:
+            record['model_output'] = visible
+        note = self.window.note(record, *budget)
+        record['investigation_budget'] = note
+        return {**result, 'output': visible, 'investigation_budget': note}
+
     def execute(self, command, cwd='', *, timeout=None, finish_reason=None):
         if not self.accepting:
             raise ToolStop('Tool dispatch is closed')
@@ -340,6 +372,13 @@ class CommonEnvironment(DockerEnvironment):
             deadline = min(self.action_deadline, started + limit)
             record['deadline_monotonic'] = deadline
             clean_command = command.strip()
+            feedback = getattr(self, 'public_feedback', None)
+            window = getattr(self, 'window', None)
+            if window and clean_command.split(maxsplit=1)[:1] == [investigation.COMMAND]:
+                record['page_request'] = True
+                result = window.read(clean_command, self.candidate_checks.previous_source)
+                record.update(result)
+                return self.investigation_result(record, result)
             if self.source_reader is not None and (
                     clean_command == live_source.PREFIX or clean_command.startswith(live_source.PREFIX + ' ')):
                 # Previous non-M2 actions already leave the live writer paused
@@ -353,13 +392,24 @@ class CommonEnvironment(DockerEnvironment):
                                   'response_bytes': len(output.encode())})
                 result = {'output': output, 'returncode': 0}
                 record.update(result)
-                if (self.present_m2_reads and response.get('op') == 'read'
+                if ((window or self.present_m2_reads) and response.get('op') == 'read'
                         and response.get('status') == 'TEXT_RANGE'):
                     query = json.loads(clean_command.partition(' ')[2])
-                    rendered = live_source.encode(live_source.present_read(response, query.get('byte_offset', 0)))
+                    size = (window.limit(self.investigation_budget()[1]) if window and window.adaptive
+                            else live_source.READ_PRESENTATION_BYTES)
+                    rendered = live_source.encode(live_source.present_read(
+                        response, query.get('byte_offset', 0), max_bytes=size))
                     if rendered != output:
                         record['model_output'] = rendered
                     result['output'] = rendered
+                if window:
+                    if window.adaptive:
+                        window.remember(response)
+                    if response.get('op') == 'find':
+                        result['output'] = live_source.encode(investigation.search_view(response))
+                    elif window.adaptive and response.get('op') == 'uses':
+                        result['output'] = live_source.encode(investigation.index_view(response))
+                    return self.investigation_result(record, result)
                 return result
             literal = self.literal_policy is not None and (clean_command == 'ce-edit' or clean_command.startswith('ce-edit '))
             if literal:
@@ -376,14 +426,29 @@ class CommonEnvironment(DockerEnvironment):
                 record['literal'] = verdict
                 record.update(result)
                 if verdict['edits_applied']:
+                    if window and verdict['candidate_snapshot'] != verdict['before_snapshot']:
+                        window.edited()
                     self.observe_candidate(record, result, deadline=min(
                         self.action_deadline, time.monotonic() + self.public_seconds))
-                    if self.post_edit_public is not None:
+                    if self.post_edit_public is not None and feedback and feedback.block_auto:
+                        self.post_edit_public.event('NOT_RUN', reason='MISSING_PUBLIC_TASK_CITATION',
+                                                    snapshot_id=verdict['candidate_snapshot'])
+                    elif self.post_edit_public is not None:
                         automatic = self.post_edit_public.after_edit(verdict, result)
                         if automatic is not None:
+                            if window and window.adaptive:
+                                automatic = window.public(record, self.candidate_checks.previous_source,
+                                                          automatic, automatic=True)
                             result['automatic_public_feedback'] = automatic
                             record['automatic_public_observation'] = str(
                                 self.out / 'public-checks' / str(self.tool_count) / 'observation.json')
+                    if feedback:
+                        feedback.observe(record, result, self.candidate_checks.previous_source)
+                elif window and window.adaptive:
+                    hint = window.rejection(record, self.candidate_checks.previous_source)
+                    if hint:
+                        record['decision_hint'] = 'anchor'
+                        record['investigation_budget'] = result['investigation_budget'] = hint
                 return result
             if self.candidate_paused:
                 self.docker('unpause', self.container_id, deadline=deadline)
@@ -395,6 +460,11 @@ class CommonEnvironment(DockerEnvironment):
                 if self.post_edit_public is not None:
                     self.post_edit_public.record_explicit(output, result, started=started)
             else:
+                if self.shell_policy == GO_SHELL_ENVIRONMENT:
+                    # Upstream uses bash -lc, whose /etc/profile replaces Docker's PATH.
+                    # A static, separate line preserves the original command and its quoting.
+                    record['shell_environment'] = self.shell_policy
+                    command = 'export PATH="/usr/local/go/bin:$PATH"\n' + command
                 result = super().execute(command, cwd, timeout=remaining(deadline))
             record.update(result)
             if self.candidate_checks is not None:
@@ -404,6 +474,14 @@ class CommonEnvironment(DockerEnvironment):
                 self.docker('pause', self.container_id, deadline=check_deadline)
                 self.candidate_paused = True
                 self.observe_candidate(record, result, deadline=check_deadline)
+            if public and feedback:
+                feedback.observe(record, result, self.candidate_checks.previous_source)
+            if public and window and window.adaptive:
+                return window.public(record, self.candidate_checks.previous_source, result, automatic=False)
+            if window and not public:
+                from contractedge.graph_repair.agent import ContractGraphAgent
+                if not ContractGraphAgent._marked(result):
+                    return self.investigation_result(record, result, shell=True)
             return result
         except subprocess.TimeoutExpired as exc:
             partial = exc.stdout or b''

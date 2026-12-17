@@ -94,11 +94,45 @@ def test_validate_allows_only_the_registered_long_limit():
         rerun_standard.budget(5400)
 
 
-def test_validate_rejects_research_routes():
+@pytest.mark.parametrize('arm', [None, 'BASELINE'])
+def test_validate_rejects_research_settings_outside_a_research_slot(arm):
     profile = standard_profile()
-    profile['m2'] = {}
+    if arm:
+        profile['fusion_pair'] = {'arm': arm}
+    for key in ('m2', 'research_investigation', 'post_edit_public_validation'):
+        changed = copy.deepcopy(profile)
+        changed[key] = {}
+        with pytest.raises(ValueError):
+            rerun_standard.validate(changed)
+
+
+def test_validate_accepts_research_settings_in_an_ordered_research_slot():
+    profile = standard_profile()
+    profile.update(fusion_pair={'arm': 'RESEARCH'}, research={}, research_fusion={}, m2={},
+                   research_investigation='investigation-window-v3')
+    rerun_standard.validate(profile)
+    profile['action_budget_diagnostic'] = 'x'
     with pytest.raises(ValueError):
         rerun_standard.validate(profile)
+
+
+@pytest.mark.parametrize('arm', ['BASELINE', 'RESEARCH'])
+def test_ordered_go_slots_require_the_pinned_go_shell(arm):
+    profile = standard_profile()
+    profile.update(fusion_pair={'arm': arm}, method_image=rerun_standard.GO_METHOD_IMAGE)
+    with pytest.raises(ValueError, match='Go shell'):
+        rerun_standard.validate(profile)
+    profile['tools']['shell_environment'] = rerun_standard.GO_SHELL_ENVIRONMENT
+    rerun_standard.validate(profile)
+    # A standalone single slot keeps the upstream login shell.
+    del profile['fusion_pair'], profile['tools']['shell_environment']
+    rerun_standard.validate(profile)
+
+
+def test_go_constants_match_the_shared_runtime():
+    common_runtime = pytest.importorskip('contractedge.graph_repair.harness.common_runtime')
+    assert rerun_standard.GO_METHOD_IMAGE == common_runtime.GO_METHOD_IMAGE
+    assert rerun_standard.GO_SHELL_ENVIRONMENT == common_runtime.GO_SHELL_ENVIRONMENT
 
 
 def money(tmp_path, cache=True):
@@ -203,9 +237,10 @@ def test_december_timeout_still_closes_dispatch(monkeypatch):
     assert not env.accepting
 
 
-def test_selection_opt_in_is_exact_and_baseline_only():
+def test_selection_opt_in_is_exact_and_serial_only():
     assert rerun_standard.selection_enabled({'mode': 'baseline', 'units': []}) is False
     assert rerun_standard.selection_enabled({'mode': 'baseline', rerun_standard.FIELD: rerun_standard.VERSION})
+    assert rerun_standard.selection_enabled({'mode': 'research', rerun_standard.FIELD: rerun_standard.VERSION})
     for bad in ({'mode': 'baseline', rerun_standard.FIELD: 'other'},
                 {'mode': 'pairs', rerun_standard.FIELD: rerun_standard.VERSION},
                 {'mode': 'baseline', rerun_standard.FIELD: rerun_standard.VERSION, 'calls_per_arm': 24}):
@@ -243,6 +278,32 @@ def ordered_baseline_profile():
 def test_paid_validation_accepts_the_ordinary_arm_of_an_ordered_round():
     common_paid = pytest.importorskip('contractedge.graph_repair.harness.common_paid')
     common_paid.validate_profile(ordered_baseline_profile())
+
+
+def ordered_research_profile():
+    profile = ordered_baseline_profile()
+    profile['fusion_pair']['arm'] = 'RESEARCH'
+    profile.update(research={'editing': 'literal-c'}, research_fusion={'kind': 'literal-c-c2-reducer-v1'})
+    return profile
+
+
+def test_paid_validation_accepts_the_research_arm_of_an_ordered_round():
+    common_paid = pytest.importorskip('contractedge.graph_repair.harness.common_paid')
+    common_paid.validate_profile(ordered_research_profile())
+
+
+@pytest.mark.parametrize('change', [
+    lambda p: p.pop('research_fusion'),
+    lambda p: p['fusion_pair'].update(arm='TREATMENT'),
+    lambda p: p.update(post_edit_public_pair='post-edit-public-locator-pair-v1'),
+    lambda p: p['budget'].update(calls=24),
+])
+def test_paid_validation_refuses_incomplete_research_arms(change):
+    common_paid = pytest.importorskip('contractedge.graph_repair.harness.common_paid')
+    profile = ordered_research_profile()
+    change(profile)
+    with pytest.raises(ValueError):
+        common_paid.validate_profile(profile)
 
 
 @pytest.mark.parametrize('change', [

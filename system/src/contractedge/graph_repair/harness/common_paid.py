@@ -105,13 +105,17 @@ def validate_profile(profile):
         if profile['pricing']['usage_kind'] != 'PROVIDER_REPORTED':
             raise ValueError('The rerun standard requires provider-reported usage')
         if 'fusion_pair' in profile:
-            # Ordered baseline rounds: the ordinary arm on any registered route.
+            # Ordered serial rounds: the ordinary arm of a baseline round or the
+            # research arm of a research round, on any registered route.
             marker = profile['fusion_pair']
+            research = marker.get('arm') == 'RESEARCH'
+            policy = post_edit_public_pair.policy_for(profile)
             if (set(marker) != {'arm', 'manifest', 'sha256', 'implementation_sha256'}
-                    or marker['arm'] != 'BASELINE' or 'ordinary_batch' in profile or 'research' in profile
+                    or marker['arm'] not in ('BASELINE', 'RESEARCH') or 'ordinary_batch' in profile
+                    or ('research' in profile) != research or bool(profile.get('research_fusion')) != research
                     or any(not re.fullmatch('[a-f0-9]{64}', marker[k]) for k in ('sha256', 'implementation_sha256'))
-                    or post_edit_public_pair.policy_for(profile) is not None):
-                raise ValueError('The rerun standard covers only the ordinary arm of an ordered baseline round')
+                    or policy not in ((None, post_edit_public_pair.RESEARCH_OPT_IN) if research else (None,))):
+                raise ValueError('The rerun standard covers only the arms of ordered baseline and research rounds')
         elif not profile.get('ordinary_batch') or not published_build(profile):
             raise ValueError('A standalone rerun slot requires the funded single published-build route')
         return

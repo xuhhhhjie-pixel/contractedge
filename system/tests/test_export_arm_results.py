@@ -202,3 +202,33 @@ def test_process_uses_dispatched_wire_and_final_seal_identity(evidence, tmp_path
     assert json.loads((out/'statistics.json').read_text())['planned'] == 150
     with pytest.raises(ValueError, match='outside'):
         export_files(batch/'output', report, batch)
+
+
+@pytest.mark.parametrize(('reason', 'expected'), [
+    ('CONTEXT_LIMIT', True),
+    ('Live request capacity refusal: CONTEXT_LIMIT', True),
+    ('Live request capacity refusal: WIRE_BYTE_LIMIT, CONTEXT_LIMIT, RUN_FEE_LIMIT', True),
+    ('Live request capacity refusal: CONTEXT_LIMIT, REMAINING_AUTHORIZATION', True),
+    ('Live request capacity refusal: WIRE_BYTE_LIMIT, RUN_FEE_LIMIT', False),
+    ('Live request capacity refusal: NOT_CONTEXT_LIMIT', False),
+    ('Live request capacity refusal: CONTEXT_LIMIT_UNRELATED', False),
+    ('Other failure: CONTEXT_LIMIT', False),
+    ('CONTEXT_LIMIT, RUN_FEE_LIMIT', False),
+    ('Global model calls budget exhausted: required=25, allowed=24, gap=1', False),
+])
+def test_export_context_receipt_matches_only_explicit_capacity_codes(evidence, reason, expected):
+    _, live, _, export = evidence
+    write(live/'admission_stop.json', {'reason': reason, 'state': 'not_sent'})
+    write(live/'result.json', {'run_status': 'BudgetStop', 'detail': reason})
+    row = export(qualification=False)
+    assert row['process']['context_limit'] is expected
+    assert row['accounting']['admission_reason'] == reason
+    assert row['accounting']['requests_refused_before_dispatch'] == 1
+    assert row['process']['request_budget_exhausted'] is reason.startswith('Global model calls budget exhausted:')
+    assert row['state']['behavior'] == 'UNKNOWN'
+    assert row['state']['pass'] is None
+
+
+def test_unstarted_case_with_no_receipts_does_not_claim_evidence(evidence):
+    _, _, _, export = evidence
+    assert export()['process']['context_limit'] is None

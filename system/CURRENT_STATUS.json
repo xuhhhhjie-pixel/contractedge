@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-third-r5-scores-20261214.snapshot.json",
-    "snapshot_id": "develop-system-third-r5-scores-20261214",
-    "scope": "Append six R5 BASELINE score locks, resource floors and verified engineering qualification records",
+    "snapshot": "docs/development/develop-system-paired-rerun-standard-20261218.snapshot.json",
+    "snapshot_id": "develop-system-paired-rerun-standard-20261218",
+    "scope": "Merge develop-system (shared Go shell, research-only rounds) into the rerun standard v3 and admit the RESEARCH arm of ordered research rounds under the same limits as the ordinary arm.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

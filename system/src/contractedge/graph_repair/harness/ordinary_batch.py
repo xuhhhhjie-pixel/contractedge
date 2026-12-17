@@ -17,6 +17,8 @@ SCHEMA = 'contractedge.ordinary_live_score_batch.v1'
 PAIR_SCHEMA = 'contractedge.ordinary_same_case_live_score_pair.v1'
 FUSION_PAIR_SCHEMA = 'contractedge.fusion_same_case_live_score_pair.v1'
 BASELINE_MODE = 'baseline'
+RESEARCH_MODE = 'research'
+RESEARCH_SERIAL_SCHEMA = 'contractedge.research_serial_live_score_batch.v1'
 BASELINE_SERIAL_SCHEMA = 'contractedge.baseline_serial_live_score_batch.v1'
 FUSION_SERIAL_SCHEMA = 'contractedge.fusion_serial_live_score_batch.v1'
 BRIDGE_PAIR_SCHEMA = 'contractedge.public_bridge_live_score_pair.v1'
@@ -130,6 +132,47 @@ def verify_scoring_assets(cases):
         raise ValueError('A fixed scoring image is unavailable or changed')
 
 
+def scoreable_stop(live, case, closed, writers):
+    """Recognize a proved final shell timeout without authorizing any new call.
+
+    The binding and predecessor gates separately enforce the full patch,
+    ledger, supervision, replay and score checks, as for normal submission.
+    """
+    status = closed.get('run_status')
+    if status != 'ToolStop':
+        return status in ('Submitted', 'BudgetStop')
+    if writers.get('dispatch_closed') is not True or writers.get('remaining') != []:
+        return False
+    result, delivery = read(live/'result.json'), read(live/'delivery.json')
+    events = [json.loads(line) for line in (live/'tools.jsonl').read_bytes().splitlines()]
+    if not events:
+        return False
+    last = events[-1]
+    profile = Path(case['profile'])
+    seconds = read(profile)['tools']['shell_seconds']
+    command = last.get('command')
+    calls, transports = closed.get('model_calls'), closed.get('transport_entries')
+    return bool(
+        closed.get('closed') is True and result.get('run_status') == status
+        and result.get('detail') == 'Tool timed out and further dispatch was closed'
+        and delivery.get('status') in ('SEALED', 'EMPTY_PATCH')
+        and delivery.get('selection') == 'CURRENT_AFTER_WRITER_CLOSURE'
+        and delivery.get('candidate_tree') and delivery['candidate_tree'] == delivery.get('replay_tree')
+        and read(live/'identity.json')['profile_sha256'] == file_sha(profile)
+        and all(type(n) is int for n in (calls, transports, seconds))
+        and 0 < len(events) <= calls == transports <= 24 and seconds > 0
+        and all(type(e.get('sequence')) is int and e['sequence'] == i and 'error' not in e
+                for i, e in enumerate(events, 1))
+        and not any(e.get('status') == 'TOOL_TIMEOUT' for e in events[:-1])
+        and isinstance(command, str) and command.strip() and not command.strip().startswith('ce-')
+        and last.get('status') == 'TOOL_TIMEOUT'
+        and 0 < last['start_monotonic'] < last['deadline_monotonic'] <= last['end_monotonic']
+        <= closed['closed_at_monotonic'] <= writers['confirmed_at_monotonic'] <= delivery['sealed_at_monotonic']
+        and last['deadline_monotonic'] - last['start_monotonic'] == seconds
+        and all(read(p)['status'] in ('EXECUTION_PASS', 'EXECUTION_FAILED')
+                for p in (live/'public-checks').glob('*/observation.json')))
+
+
 def require_predecessor(case, batch_digest, *, bind_run=False, fusion=False):
     live,score = (Path(case[k]) for k in ('live_out','score_out'))
     try:
@@ -162,7 +205,7 @@ def require_predecessor(case, batch_digest, *, bind_run=False, fusion=False):
                                     '--output',str(score/'independent-score')]):
                 raise ValueError('predecessor score or claim belongs to a different run')
         if (registered['batch_manifest_sha256']!=batch_digest or registered['case_id']!=case['id']
-                or not closed['closed'] or closed['run_status'] not in {'Submitted','BudgetStop'}
+                or not closed['closed'] or not scoreable_stop(live, case, closed, writers)
                 or not writers['dispatch_closed'] or writers['remaining']
                 or any(row['status']!='SETTLED' for row in ledger)
                 or closed['model_calls']!=len(ledger)
@@ -180,7 +223,12 @@ def require_predecessor(case, batch_digest, *, bind_run=False, fusion=False):
             raise ValueError('unconfirmed completion or shared infrastructure failure')
         actions = live / 'candidate-checks/actions.jsonl'
         status = FUSION_PUBLIC_OUTCOMES if fusion else {'EXECUTION_PASS','EXECUTION_FAILED'}
-        if fusion and case.get('shared_public', {}).get('kind') == 'published-build':
+        # A registered local observer has no shared launcher. Its frozen slot
+        # carries an explicit null even though the profile omits the key.
+        route = case.get('shared_public')
+        if fusion and route is not None and not isinstance(route, dict):
+            raise ValueError('Invalid frozen public route')
+        if fusion and route is not None and route.get('kind') == 'published-build':
             status = {'EXECUTION_PASS','EXECUTION_FAILED'}
         if 'bridge_pair' in case:
             require_bridge_public_closure(live, case)
@@ -348,17 +396,19 @@ def check(profile, profile_path, out, *, round_digest=None, unit_digest=None, qu
     if manifest.get('scratch_root') != profile.get('scratch_root'):
         raise ValueError('Batch scratch binding differs from its profile')
     schema=manifest['schema']
-    schemas = ({FUSION_PAIR_SCHEMA, FUSION_SERIAL_SCHEMA, BASELINE_SERIAL_SCHEMA, BRIDGE_PAIR_SCHEMA, post_edit_public_pair.SCHEMA}
+    schemas = ({FUSION_PAIR_SCHEMA, FUSION_SERIAL_SCHEMA, BASELINE_SERIAL_SCHEMA,
+                RESEARCH_SERIAL_SCHEMA, BRIDGE_PAIR_SCHEMA, post_edit_public_pair.SCHEMA}
                if fusion else {SCHEMA, PAIR_SCHEMA})
     if schema not in schemas or manifest['dataset_main']!=profile['case']['dataset_main']:
         raise ValueError('The batch data identity differs from the paid profile')
     serial_fusion = schema == FUSION_SERIAL_SCHEMA
     baseline_serial = schema == BASELINE_SERIAL_SCHEMA
+    research_serial = schema == RESEARCH_SERIAL_SCHEMA
     bridge_pair = schema == BRIDGE_PAIR_SCHEMA
     auto_pair = schema == post_edit_public_pair.SCHEMA
     auto_policy = post_edit_public_pair.policy_for(profile)
     research_auto = auto_policy == post_edit_public_pair.RESEARCH_OPT_IN
-    if (research_auto and not serial_fusion) or (not research_auto and auto_pair != (auto_policy is not None)):
+    if (research_auto and not (serial_fusion or research_serial)) or (not research_auto and auto_pair != (auto_policy is not None)):
         raise ValueError('The post-edit public validation profile and manifest must use the same comparison')
     pair = fusion or schema == PAIR_SCHEMA
     cases=manifest['cases']
@@ -368,6 +418,10 @@ def check(profile, profile_path, out, *, round_digest=None, unit_digest=None, qu
         basis_policy = validate_bridge_pair(cases, manifest.get('public_bridge'))
     elif auto_pair:
         pair_policy = post_edit_public_pair.verify_slots(cases)
+    elif research_serial:
+        if (not 1 <= len(cases) == len(case_ids) <= 2 or not profile.get('round_unit')
+                or not profile.get('research_fusion') or qualification):
+            raise ValueError('A research batch needs one or two distinct cases in a frozen round')
     elif baseline_serial:
         if not 1 <= len(cases) == len(case_ids) <= 2 or not profile.get('round_unit'):
             raise ValueError('A baseline batch needs one or two distinct cases in a frozen round')
@@ -392,7 +446,8 @@ def check(profile, profile_path, out, *, round_digest=None, unit_digest=None, qu
     if position is None:
         raise ValueError('The batch authorization applies to a different case or output')
     allowed_arms = (bridge_checks.ARMS if bridge_pair or auto_pair else
-                    {'BASELINE'} if baseline_serial else {'BASELINE', 'RESEARCH'})
+                    {'BASELINE'} if baseline_serial else
+                    {'RESEARCH'} if research_serial else {'BASELINE', 'RESEARCH'})
     if fusion and ({slot.get('arm') for slot in cases} != allowed_arms
                    or cases[position].get('arm') != cfg['arm']):
         raise ValueError('Fusion pair profile and slot arm do not match')
@@ -407,11 +462,14 @@ def check(profile, profile_path, out, *, round_digest=None, unit_digest=None, qu
     if (post_edit_public_pair.policy_for(slot) != auto_policy
             or slot.get(post_edit_public_pair.MARKER) != profile.get(post_edit_public_pair.MARKER)):
         raise ValueError('The slot and profile disagree on automatic public validation')
+    if research_serial and (Path(slot['profile']) != profile_path.resolve()
+                            or slot['case_binding'] != profile['case']):
+        raise ValueError('The research-only slot does not bind the supplied profile')
     if auto_pair or research_auto:
         post_edit_public_pair.verify_profile(profile, slot['arm'], marker=pair_policy if auto_pair else auto_policy)
         if Path(slot['profile']) != profile_path.resolve() or not profile.get('round_unit'):
             raise ValueError('The post-edit public validation profile does not belong to the frozen round slot')
-    if fusion and (bridge_pair or auto_pair or serial_fusion or 'shared_public' in profile):
+    if fusion and (bridge_pair or auto_pair or serial_fusion or research_serial or 'shared_public' in profile):
         slot = cases[position]
         if (slot.get('shared_public') != profile.get('shared_public') or not slot.get('case_binding')
                 or any(profile['case'].get(key) != value for key, value in slot['case_binding'].items())):

@@ -167,6 +167,16 @@ def public_checks(live, complete):
     return len(measurements) if complete else None, total(measurements) if complete else None
 
 
+def context_refused(reason):
+    """Keep the raw stop reason intact and match complete live capacity codes only."""
+    if reason == 'CONTEXT_LIMIT':
+        return True
+    prefix = 'Live request capacity refusal: '
+    if not isinstance(reason, str) or not reason.startswith(prefix):
+        return False
+    return 'CONTEXT_LIMIT' in reason[len(prefix):].split(', ')
+
+
 def process_view(live, started, generation, run, admission, delivery):
     """Read recorded action and wire evidence without inferring edits from shell text."""
     keys = ('first_edit_after_request', 'substantive_change_count', 'public_feedback_dispatched',
@@ -179,7 +189,7 @@ def process_view(live, started, generation, run, admission, delivery):
     stop = generation.get('run_status') or run.get('run_status')
     if stop is not None:
         value['tool_stop'] = stop == 'ToolStop'
-        value['context_limit'] = admission.get('reason') == 'CONTEXT_LIMIT'
+        value['context_limit'] = context_refused(admission.get('reason'))
         value['request_budget_exhausted'] = (
             stop == 'BudgetStop' and (run.get('detail') or '').startswith('Global model calls budget exhausted:'))
     by_action = {row['sequence']: row for row in lines(live/'tools.jsonl')}
@@ -491,7 +501,7 @@ def main():
     cli.add_argument('--output-dir', type=Path, help='New directory outside the run for JSON and CSV exports')
     args=cli.parse_args()
     round_ = checked(args.round/'ROUND.json',args.round_sha256)
-    if round_.get('mode','pairs') not in {'baseline','pairs'}:
+    if round_.get('mode','pairs') not in {'baseline','pairs','research'}:
         cli.error('Only ordinary BASELINE/RESEARCH slots are supported')
     gt = read(args.gt_index) if args.gt_index else {}
     members=read(INDEX)

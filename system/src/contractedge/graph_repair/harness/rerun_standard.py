@@ -1,8 +1,12 @@
-"""Baseline rerun standard v3 (docs/Baseline重跑标准_20261216.md in the research workspace).
+"""Rerun standard v3 (docs/Baseline重跑标准_20261216.md in the research workspace).
 
-One frozen set of limits for the ordinary Live baseline rerun. Every value
-here is the effective value; nothing falls back to the December 24-call
-profile. Profiles opt in with ``rerun_standard: VERSION``.
+One frozen set of limits, first registered for the ordinary Live baseline
+rerun and, since 2026-12-18, shared by the RESEARCH arm of ordered research
+rounds so that both arms of the comparison run under identical model, budget,
+timeout, container and cache settings. Every value here is the effective
+value; nothing falls back to the December 24-call profile. Profiles opt in
+with ``rerun_standard: VERSION``. Method differences (research tools, prompts
+and feedback) stay in their own versioned fields.
 """
 from decimal import Decimal
 
@@ -54,14 +58,29 @@ def enabled(profile):
     return isinstance(profile, dict) and profile.get(FIELD) == VERSION
 
 
+# Ordered serial modes (ordinary_batch.BASELINE_MODE / RESEARCH_MODE). The two
+# arms of the paired comparison run in separate serial rounds under the same
+# limits; mixed 'pairs' units and the post-edit comparison pairs stay December.
+MODES = ('baseline', 'research')
+ARMS = ('BASELINE', 'RESEARCH')
+# Research-method keys. Only an ordered RESEARCH slot may carry them.
+RESEARCH_KEYS = ('research', 'research_fusion', 'm2', 'm2_prefer', 'initial_retrieval', 'supplied_source',
+                 'm2_usage_task', 'research_investigation', 'research_public_feedback',
+                 'post_edit_public_validation', 'post_edit_public_pair', 'public_dependency_locator')
+# Go method image and its shell policy (common_runtime.GO_METHOD_IMAGE /
+# GO_SHELL_ENVIRONMENT). Both arms of an ordered round must use it.
+GO_METHOD_IMAGE = 'sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d'
+GO_SHELL_ENVIRONMENT = 'pinned-go-tools-v1'
+
+
 def selection_enabled(selection):
     """A round selection opts in explicitly; any other value is refused."""
     if FIELD not in selection:
         return False
     if selection[FIELD] != VERSION:
         raise ValueError('Unknown rerun standard in the round selection')
-    if selection.get('mode') != 'baseline' or 'calls_per_arm' in selection:
-        raise ValueError('The rerun standard is registered for ordered baseline rounds only')
+    if selection.get('mode') not in MODES or 'calls_per_arm' in selection:
+        raise ValueError('The rerun standard is registered for ordered baseline and research rounds only')
     return True
 
 
@@ -127,7 +146,14 @@ def validate(profile):
         raise ValueError('The rerun shell timeout differs from the standard')
     if profile.get('resources') != RESOURCES:
         raise ValueError('The rerun container resources differ from the standard')
-    research_keys = ('research_fusion', 'm2', 'm2_prefer', 'initial_retrieval', 'supplied_source',
-                     'm2_usage_task', 'action_budget_diagnostic')
-    if any(key in profile for key in research_keys):
-        raise ValueError('The rerun standard currently covers the ordinary baseline arm only')
+    if 'action_budget_diagnostic' in profile:
+        raise ValueError('The action budget diagnostic keeps its own December profile')
+    arm = profile.get('fusion_pair', {}).get('arm') if 'fusion_pair' in profile else None
+    if arm is not None and arm not in ARMS:
+        raise ValueError('The rerun standard covers the ordinary and research arms only')
+    if arm != 'RESEARCH' and any(key in profile for key in RESEARCH_KEYS):
+        raise ValueError('Research-method settings require an ordered RESEARCH slot')
+    if arm is not None and profile.get('method_image') == GO_METHOD_IMAGE and (
+            profile['tools'].get('shell_environment') != GO_SHELL_ENVIRONMENT):
+        # Both arms must see the same Go toolchain on PATH (login-shell reset).
+        raise ValueError('Ordered rerun slots on the Go image require the pinned Go shell environment')

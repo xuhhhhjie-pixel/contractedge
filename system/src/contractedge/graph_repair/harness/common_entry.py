@@ -21,7 +21,7 @@ import yaml
 from contractedge.dataset.benchmark import checked_public_file, confined, editable_policy, file_sha, public_task
 from contractedge.execution.public import BenchmarkPublicRunner
 from contractedge.execution import frozen_scratch, kubebuilder_product, published_helm, published_native
-from contractedge.graph_repair.harness import bridge_checks, post_edit_public_pair
+from contractedge.graph_repair.harness import bridge_checks, investigation, post_edit_public_pair, public_feedback
 from contractedge.graph_repair import agent, m2 as m2_prompt
 from contractedge.graph_repair.config import variant
 from contractedge.graph_repair.prompts.build import END, agent_config
@@ -82,6 +82,9 @@ def load_profile(path):
     profile = json.loads(path.read_text())
     if profile['schema'] != 'contractedge.common_live_local.v1':
         raise ValueError('Unsupported common entry profile')
+    common_runtime.shell_environment(profile.get('tools', {}), profile.get('method_image'))
+    investigation.validate(profile)
+    public_feedback.validate(profile)
     feedback_field = common_runtime.PUBLIC_EXECUTION_FEEDBACK_FIELD
     if feedback_field in profile and profile[feedback_field] != common_runtime.PUBLIC_EXECUTION_FEEDBACK_VERSION:
         raise ValueError('Unsupported public execution feedback format')
@@ -339,6 +342,50 @@ def native_shared_object(path, info):
         struct.unpack_from(endian + 'I', table, i * phsize)[0] == 1 for i in range(phnum))
 
 
+def relocatable_object(path, info):
+    """Recognize a bounded ELF ET_REL section table, without loading the file."""
+    if info.st_size < 64 or stat.S_IMODE(info.st_mode) != 0o644:
+        return False
+    with path.open('rb') as stream:
+        data = stream.read(64)
+        if (len(data) != 64 or data[:4] != b'\x7fELF' or data[4] not in (1, 2)
+                or data[5] not in (1, 2) or data[6] != 1):
+            return False
+        wide = data[4] == 2
+        order = '<' if data[5] == 1 else '>'
+        header = struct.unpack_from(order + ('HHIQQQIHHHHHH' if wide else 'HHIIIIIHHHHHH'), data, 16)
+        kind, machine, version, entry, phoff, offset, _, size, _, phnum, width, count, names = header
+        section = struct.Struct(order + ('IIQQQQIIQQ' if wide else '10I'))
+        if (kind != 1 or not machine or version != 1 or entry or phoff or phnum
+                or size != (64 if wide else 52) or width != section.size
+                or not 0 < names < count <= 4096 or not size <= offset <= info.st_size - width * count):
+            return False
+        stream.seek(offset)
+        table = stream.read(width * count)
+    if len(table) != width * count or any(table[:width]):
+        return False
+    sections = list(section.iter_unpack(table))
+    if sections[names][1] != 3 or sections[names][5] == 0:  # section name string table
+        return False
+    for name, typ, _, _, start, length, *_ in sections[1:]:
+        if name >= sections[names][5] or (typ != 8 and start + length > info.st_size):
+            return False
+    return {1, 2}.issubset({s[1] for s in sections})  # PROGBITS and SYMTAB
+
+
+def build_options_record(source, replay, original, deadline):
+    rule = Path('Makefile')
+    if rule not in original or not stat.S_ISREG(original[rule].st_mode):
+        return False
+    content = (replay / rule).read_bytes()
+    if (not re.search(rb'(?m)^\.build_opts:', content)
+            or (source / rule).is_symlink() or not (source / rule).is_file()
+            or (source / rule).read_bytes() != content
+            or git(replay, deadline, 'cat-file', 'blob', 'HEAD:Makefile') != content):
+        return False
+    return bool(re.fullmatch(rb"'[A-Za-z0-9 _.=+/-]+'\n", (source / '.build_opts').read_bytes()))
+
+
 def frozen_ignore_rules(replay, regular, deadline):
     try:
         wire = git(replay, deadline, 'check-ignore', '-v', '-z', '--stdin',
@@ -418,18 +465,31 @@ def quarantine_patch_extras(source, replay, out, index, policy, deadline, *, sha
             raise ValueError(f'Extra physical candidate entry conflicts with the declared edit scope or index: {name}')
         if stat.S_ISDIR(info.st_mode):
             entry = {'kind': 'directory', 'reason': 'DIRECTORY_WITH_ONLY_ELIGIBLE_RESIDUES'}
-        elif (stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and native_executable(source / rel, info)):
+        elif stat.S_ISREG(info.st_mode) and info.st_nlink == 1:
+            path = source / rel
+            sibling = rel.with_suffix('.c')
+            if native_executable(path, info):
+                reason = 'NATIVE_EXECUTABLE_OUTSIDE_PATCH_WITH_FROZEN_IGNORE'
+            elif (rel.suffix == '.o' and sibling in original and sibling in candidate
+                  and stat.S_ISREG(original[sibling].st_mode) and os.fsencode(sibling) in tracked
+                  and relocatable_object(path, info)):
+                reason = 'RELOCATABLE_OBJECT_WITH_TRACKED_SOURCE_AND_FROZEN_IGNORE'
+            elif (name == '.build_opts' and stat.S_IMODE(info.st_mode) == 0o644
+                  and 0 < info.st_size <= 4096 and build_options_record(source, replay, original, deadline)):
+                reason = 'BUILD_OPTIONS_WITH_FROZEN_RULE_AND_OBJECT'
+            elif shared_objects and native_shared_object(path, info):
+                reason = 'NATIVE_SHARED_OBJECT_OUTSIDE_PATCH_WITH_FROZEN_IGNORE'
+            else:
+                raise UnclassifiedResidue(f'Unexpected extra physical candidate entry: {name}')
             regular.add(wire_name)
-            entry = {'kind': 'file', 'bytes': info.st_size, 'sha256': file_sha(source / rel),
-                     'reason': 'NATIVE_EXECUTABLE_OUTSIDE_PATCH_WITH_FROZEN_IGNORE'}
-        elif (shared_objects and stat.S_ISREG(info.st_mode) and info.st_nlink == 1
-              and native_shared_object(source / rel, info)):
-            regular.add(wire_name)
-            entry = {'kind': 'file', 'bytes': info.st_size, 'sha256': file_sha(source / rel),
-                     'reason': 'NATIVE_SHARED_OBJECT_OUTSIDE_PATCH_WITH_FROZEN_IGNORE'}
+            entry = {'kind': 'file', 'bytes': info.st_size, 'sha256': file_sha(path), 'reason': reason}
         else:
             raise UnclassifiedResidue(f'Unexpected extra physical candidate entry: {name}')
         entries[name] = {**entry, 'mode': stat.S_IMODE(info.st_mode)}
+    if (entries.get('.build_opts', {}).get('reason') == 'BUILD_OPTIONS_WITH_FROZEN_RULE_AND_OBJECT'
+            and not any(v['reason'] == 'RELOCATABLE_OBJECT_WITH_TRACKED_SOURCE_AND_FROZEN_IGNORE'
+                        for v in entries.values())):
+        raise UnclassifiedResidue('Build options lack an independently recognized object file')
     if regular:
         rules = frozen_ignore_rules(replay, regular, deadline)
         for name, rule in rules.items():
@@ -901,6 +961,7 @@ def run(args):
             from contractedge.graph_repair.harness.common_checks import OBSERVATION_TEMPLATE
             settings = research_fusion.prompt_settings(settings, policy, active=active)
             settings['action_observation_template'] += OBSERVATION_TEMPLATE
+        feedback = None
         initial_retrieval = profile.get('initial_retrieval', False)
         if fusion:
             model = common_model.LiveModel(profile, args.endpoint, out, action_end, binding=binding)
@@ -927,6 +988,10 @@ def run(args):
                                                 product_selected=runner.kubebuilder_product)
             if not checks.calibrate(min(action_end, time.monotonic() + profile['tools']['public_seconds'])):
                 raise common_runtime.ToolStop('Public baseline calibration writer closure is unconfirmed')
+            if public_feedback.FIELD in profile:
+                feedback = public_feedback.Feedback(profile, handoff, requirement, out, model)
+                settings['action_observation_template'] += public_feedback.NOTE_TEMPLATE
+                requirement_note += feedback.guide()
             requirement = checks.task(requirement + requirement_note)
         elif public_build:
             from contractedge.graph_repair.harness.common_checks import OBSERVATION_TEMPLATE
@@ -960,6 +1025,17 @@ def run(args):
             settings['action_observation_template'] += OBSERVATION_TEMPLATE
         settings['action_observation_template'] = common_runtime.public_execution_template(
             settings['action_observation_template'], profile)
+        window = investigation.FIELD in profile
+        if window:
+            version = profile[investigation.FIELD]
+            if version == investigation.ADAPTIVE:
+                requirement += investigation.ADAPTIVE_GUIDE
+                # Avoid repeating the same generic advice after every tool action.
+                settings['action_observation_template'] = settings['action_observation_template'].replace(
+                    'Use this observation to check your repair hypothesis or refine the permitted implementation.', '')
+            else:
+                requirement += investigation.EFFICIENT_GUIDE if version == investigation.EFFICIENT else investigation.GUIDE
+            settings['action_observation_template'] += investigation.NOTE_TEMPLATE
         source_reader = None
         if active.m2_retrieval:
             initial_tree = git(source, action_end, 'ls-tree', '-r', '-z', prepared['baseline_commit'])
@@ -969,7 +1045,7 @@ def run(args):
                 requirement += supplied_source.render(args.profile.resolve().parent, profile['supplied_source'],
                     source, inventory, archive_sha256=case['source_sha256'], source_sha256=checks.previous_source)
             source_reader = live_source.LiveSource(source, inventory, m2['limits'],
-                                                   go_parser=parser_path, dedupe=active.m2_dedupe)
+                                                   go_parser=parser_path, dedupe=active.m2_dedupe, range_hint=window)
         if model is None:
             model = common_model.LiveModel(profile, args.endpoint, out, action_end, binding=binding)
         env = common_runtime.CommonEnvironment(
@@ -978,9 +1054,12 @@ def run(args):
             profile=profile, action_deadline=action_end, final_deadline=end, candidate_checks=checks, source_reader=source_reader,
             source_writable=usage_task is None and not fusion, literal_policy=policy if fusion else None,
         )
+        env.public_feedback = feedback
         platform_info = env.start()
         live = agent.ContractGraphAgent(model, env, ce_variant=active, ce_state=out / 'agent-state',
             ce_initial_retrieval=initial_retrieval, **settings)
+        if window:
+            env.investigation_budget = lambda: investigation.budget_before_observation(model, live.messages)
         post_edit_public = None
         if profile.get(post_edit_public_pair.OPTION) == post_edit_public_pair.POLICY:
             from contractedge.graph_repair.harness.post_edit_public import PostEditPublic
