@@ -147,3 +147,86 @@ def test_no_seal_without_confirmed_writer_closure(tmp_path):
         seal(tmp_path, None, {}, None, None, {}, time.monotonic()+5,
              {'status':'UNCONFIRMED','dispatch_closed':False,'remaining':['writer']})
     assert not (tmp_path/'delivery.json').exists()
+
+
+@pytest.fixture
+def object_workspace(workspace):
+    source, replay, out, _, policy, deadline, _, _ = workspace
+    for root in (source, replay):
+        (root/'Makefile').write_text('.build_opts: $(flags)\n')
+        (root/'sample.c').write_text('int code(void) {return 1;}\n')
+        with (root/'.gitignore').open('a') as f:
+            f.write('*.o\n/.build_opts\n')
+        subprocess.run(['git', '-C', str(root), 'add', 'Makefile', 'sample.c', '.gitignore'], check=True)
+        subprocess.run(['git', '-C', str(root), '-c', 'user.name=Fixture', '-c',
+                        'user.email=fixture@localhost', 'commit', '-qm', 'compile rules'], check=True)
+    base = subprocess.check_output(['git', '-C', str(source), 'rev-parse', 'HEAD^{tree}'], text=True).strip()
+    index = out/'objects.index'
+    tree = current_tree(source, index, base, deadline)
+    cc = shutil.which('cc')
+    if not cc or not sys.platform.startswith('linux'):
+        pytest.skip('needs a Linux object compiler')
+    obj = source/'sample.o'
+    subprocess.run([cc, '-c', 'sample.c', '-o', obj.name], cwd=source, check=True)
+    opts = source/'.build_opts'
+    opts.write_bytes(b"'linux -O2 FEATURE=yes'\n")
+    opts.chmod(0o644)
+    obj.chmod(0o644)
+    return source, replay, out, index, policy, deadline, tree, base
+
+
+def test_preserve_ignored_relocatable_and_frozen_build_options(object_workspace):
+    source, replay, out, index, _, deadline, tree, base = object_workspace
+    original = {n: file_sha(source/n) for n in ('sample.o', '.build_opts')}
+    receipt = quarantine_patch_extras(*object_workspace[:6])
+    manifest = json.loads(verify_quarantined_scratch(out, receipt).read_bytes())
+    assert {k: v['sha256'] for k, v in manifest['entries'].items()} == original
+    assert all(v['ignore']['file'] == '.gitignore' for v in manifest['entries'].values())
+    assert current_tree(source, index, base, deadline) == tree
+    assert source_tree_sha(source) == source_tree_sha(replay)
+    (out/'delivery-scratch-artifacts/sample.o').write_bytes(b'changed')
+    with pytest.raises(ValueError, match='differs'):
+        verify_quarantined_scratch(out, receipt)
+
+
+@pytest.mark.parametrize('hazard', [
+    'header_only', 'data', 'no_source', 'no_object', 'edited_rules', 'edited_ignore',
+    'symlink', 'hardlink', 'newline', 'executable', 'scope', 'protected', 'invalid_sections',
+])
+def test_fail_closed_for_unproven_object_extras(object_workspace, hazard):
+    source, replay, out, _, policy, *_ = object_workspace
+    obj, opts = source/'sample.o', source/'.build_opts'
+    if hazard == 'header_only':
+        obj.write_bytes(obj.read_bytes()[:64])
+    elif hazard == 'data':
+        obj.write_bytes(b'text' * 500)
+    elif hazard == 'no_source':
+        obj.rename(source/'unrelated.o')
+    elif hazard == 'no_object':
+        obj.unlink()
+    elif hazard == 'edited_rules':
+        (replay/'Makefile').write_text('.build_opts:\n')
+    elif hazard == 'edited_ignore':
+        (replay/'.gitignore').write_text('*.o\n/.build_opts\n')
+    elif hazard == 'symlink':
+        obj.unlink()
+        obj.symlink_to(source/'sample.c')
+    elif hazard == 'hardlink':
+        os.link(obj, out/'copy')
+    elif hazard == 'newline':
+        opts.write_bytes(b"'flag'\n'extra'\n")
+    elif hazard == 'executable':
+        obj.chmod(0o755)
+    elif hazard == 'scope':
+        policy['allowed_paths'].append('*.o')
+    elif hazard == 'protected':
+        policy['forbidden_paths'].append('.build_opts')
+    elif hazard == 'invalid_sections':
+        data = bytearray(obj.read_bytes())
+        offset = 40 if data[4] == 2 else 32
+        data[offset:offset+4] = b'\xff' * 4
+        obj.write_bytes(data)
+    with pytest.raises(ValueError):
+        quarantine_patch_extras(*object_workspace[:6])
+    assert opts.exists()
+    assert not (out/'delivery-scratch-artifacts').exists()
