@@ -1,0 +1,497 @@
+{
+  "mode": "baseline",
+  "rerun_standard": "baseline-rerun-v3-20261216",
+  "resource_wait_policy": "resource-admission-wait-v1",
+  "units": [
+    {
+      "planning_unit": 1,
+      "planning_seed_only": 2026121231,
+      "case_order": [
+        "R3-KUSTOMIZE-5940"
+      ],
+      "arm_order": [
+        {
+          "case": "R3-KUSTOMIZE-5940",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 2,
+      "planning_seed_only": 2026121232,
+      "case_order": [
+        "R3-KUSTOMIZE-6237",
+        "R3-KPT-4673"
+      ],
+      "arm_order": [
+        {
+          "case": "R3-KUSTOMIZE-6237",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "R3-KPT-4673",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 3,
+      "planning_seed_only": 2026121233,
+      "case_order": [
+        "R3-KOMPOSE-1887",
+        "R3-HELM-9175"
+      ],
+      "arm_order": [
+        {
+          "case": "R3-KOMPOSE-1887",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "R3-HELM-9175",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 4,
+      "planning_seed_only": 2026121234,
+      "case_order": [
+        "R3-KUBESPAWNER-654",
+        "R3-PREFECT-7244"
+      ],
+      "arm_order": [
+        {
+          "case": "R3-KUBESPAWNER-654",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "R3-PREFECT-7244",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 5,
+      "planning_seed_only": 2026121235,
+      "case_order": [
+        "R3-YTT-550",
+        "R3-CONTROLLER-TOOLS-1270"
+      ],
+      "arm_order": [
+        {
+          "case": "R3-YTT-550",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "R3-CONTROLLER-TOOLS-1270",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 6,
+      "planning_seed_only": 2026121236,
+      "case_order": [
+        "R3-KUBEBUILDER-5708",
+        "R3-SKAFFOLD-9732"
+      ],
+      "arm_order": [
+        {
+          "case": "R3-KUBEBUILDER-5708",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "R3-SKAFFOLD-9732",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 7,
+      "planning_seed_only": 2026121237,
+      "case_order": [
+        "R3-FLUX-KUSTOMIZE-1693",
+        "R3-HELM-31979"
+      ],
+      "arm_order": [
+        {
+          "case": "R3-FLUX-KUSTOMIZE-1693",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "R3-HELM-31979",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 8,
+      "planning_seed_only": 2026121238,
+      "case_order": [
+        "R3-SKAFFOLD-9892",
+        "R3-UPJET-593"
+      ],
+      "arm_order": [
+        {
+          "case": "R3-SKAFFOLD-9892",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "R3-UPJET-593",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 9,
+      "planning_seed_only": 2026121239,
+      "case_order": [
+        "R3-YTT-1000",
+        "R3-CDK8S-327"
+      ],
+      "arm_order": [
+        {
+          "case": "R3-YTT-1000",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "R3-CDK8S-327",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 10,
+      "planning_seed_only": 2026121240,
+      "case_order": [
+        "R3-KPT-4746"
+      ],
+      "arm_order": [
+        {
+          "case": "R3-KPT-4746",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 11,
+      "planning_seed_only": 2026121241,
+      "case_order": [
+        "R3-KUBEVELA-7041"
+      ],
+      "arm_order": [
+        {
+          "case": "R3-KUBEVELA-7041",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 12,
+      "planning_seed_only": 2026121242,
+      "case_order": [
+        "R3-KOMPOSE-2124",
+        "R3-PULUMI-KUBERNETES-4293"
+      ],
+      "arm_order": [
+        {
+          "case": "R3-KOMPOSE-2124",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "R3-PULUMI-KUBERNETES-4293",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 13,
+      "planning_seed_only": 2026121243,
+      "case_order": [
+        "R3-KUBESPAWNER-451",
+        "R3-FLINK-OPERATOR-1152"
+      ],
+      "arm_order": [
+        {
+          "case": "R3-KUBESPAWNER-451",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "R3-FLINK-OPERATOR-1152",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 14,
+      "planning_seed_only": 2026121244,
+      "case_order": [
+        "R3-KUBEBUILDER-5119",
+        "R3-HELMFILE-2531"
+      ],
+      "arm_order": [
+        {
+          "case": "R3-KUBEBUILDER-5119",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "R3-HELMFILE-2531",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 15,
+      "planning_seed_only": 2026121245,
+      "case_order": [
+        "R3-KUBEVELA-7383",
+        "R4-CLUSTER-API-OPENSTACK-3393"
+      ],
+      "arm_order": [
+        {
+          "case": "R3-KUBEVELA-7383",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "R4-CLUSTER-API-OPENSTACK-3393",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 16,
+      "planning_seed_only": 2026121246,
+      "case_order": [
+        "R4-ACK-CLOUDWATCH-2985",
+        "R4-ACK-S3-2965"
+      ],
+      "arm_order": [
+        {
+          "case": "R4-ACK-CLOUDWATCH-2985",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "R4-ACK-S3-2965",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 17,
+      "planning_seed_only": 2026121247,
+      "case_order": [
+        "R4-AWS-LBC-4847"
+      ],
+      "arm_order": [
+        {
+          "case": "R4-AWS-LBC-4847",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 18,
+      "planning_seed_only": 2026121248,
+      "case_order": [
+        "R4-CAPA-5111"
+      ],
+      "arm_order": [
+        {
+          "case": "R4-CAPA-5111",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 19,
+      "planning_seed_only": 2026121249,
+      "case_order": [
+        "R4-CLUSTER-API-OPENSTACK-3319",
+        "R4-EXTERNAL-DNS-6082"
+      ],
+      "arm_order": [
+        {
+          "case": "R4-CLUSTER-API-OPENSTACK-3319",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "R4-EXTERNAL-DNS-6082",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 20,
+      "planning_seed_only": 2026121251,
+      "case_order": [
+        "R4-EXTERNAL-SECRETS-6933"
+      ],
+      "arm_order": [
+        {
+          "case": "R4-EXTERNAL-SECRETS-6933",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 21,
+      "planning_seed_only": 2026121252,
+      "case_order": [
+        "R4-PROVIDER-AWS-2214",
+        "R4-PROVIDER-AWS-2339"
+      ],
+      "arm_order": [
+        {
+          "case": "R4-PROVIDER-AWS-2214",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "R4-PROVIDER-AWS-2339",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 22,
+      "planning_seed_only": 2026121253,
+      "case_order": [
+        "R4-PROVIDER-HELM-138",
+        "R4-PROVIDER-HTTP-153"
+      ],
+      "arm_order": [
+        {
+          "case": "R4-PROVIDER-HELM-138",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "R4-PROVIDER-HTTP-153",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 23,
+      "planning_seed_only": 2026121254,
+      "case_order": [
+        "R4-PROVIDER-SQL-240-421",
+        "R4-PROVIDER-SQL-459"
+      ],
+      "arm_order": [
+        {
+          "case": "R4-PROVIDER-SQL-240-421",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "R4-PROVIDER-SQL-459",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 24,
+      "planning_seed_only": 2026121255,
+      "case_order": [
+        "R4-PROVIDER-UPJET-AWS-2117",
+        "R4-PROVIDER-UPJET-AWS-2182"
+      ],
+      "arm_order": [
+        {
+          "case": "R4-PROVIDER-UPJET-AWS-2117",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "R4-PROVIDER-UPJET-AWS-2182",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 25,
+      "planning_seed_only": 2026121267,
+      "case_order": [
+        "RW-KUBE-STATE-METRICS-2955"
+      ],
+      "arm_order": [
+        {
+          "case": "RW-KUBE-STATE-METRICS-2955",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 26,
+      "planning_seed_only": 2026121269,
+      "case_order": [
+        "RW-OTEL-COLLECTOR-10795"
+      ],
+      "arm_order": [
+        {
+          "case": "RW-OTEL-COLLECTOR-10795",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 27,
+      "planning_seed_only": 2026121271,
+      "case_order": [
+        "RW-PROMETHEUS-16340",
+        "RW-PROMETHEUS-17807"
+      ],
+      "arm_order": [
+        {
+          "case": "RW-PROMETHEUS-16340",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "RW-PROMETHEUS-17807",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 28,
+      "planning_seed_only": 2026121272,
+      "case_order": [
+        "RW-TEMPO-6435"
+      ],
+      "arm_order": [
+        {
+          "case": "RW-TEMPO-6435",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 29,
+      "planning_seed_only": 2026121273,
+      "case_order": [
+        "RW-TEMPO-6481",
+        "RW-TEMPO-6509"
+      ],
+      "arm_order": [
+        {
+          "case": "RW-TEMPO-6481",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "RW-TEMPO-6509",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 30,
+      "planning_seed_only": 2026121274,
+      "case_order": [
+        "RW-THANOS-6503"
+      ],
+      "arm_order": [
+        {
+          "case": "RW-THANOS-6503",
+          "arm": "BASELINE"
+        }
+      ]
+    }
+  ]
+}

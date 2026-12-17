@@ -1,0 +1,598 @@
+{
+  "mode": "research",
+  "rerun_standard": "baseline-rerun-v3-20261216",
+  "research_investigation": "investigation-window-v3",
+  "research_public_feedback": "public-feedback-v3",
+  "resource_wait_policy": "resource-admission-wait-v1",
+  "research_case_options": {
+    "R3-CDK8S-327": {
+      "post_edit_public_validation": "post-edit-public-validation-v1",
+      "public_dependency_locator": "public-dependency-locator-v1"
+    },
+    "R3-CONTROLLER-TOOLS-1270": {},
+    "R3-FLINK-OPERATOR-1152": {
+      "public_dependency_locator": "public-dependency-locator-v1"
+    },
+    "R3-FLUX-KUSTOMIZE-1693": {},
+    "R3-HELM-31979": {},
+    "R3-HELM-9175": {},
+    "R3-HELMFILE-2531": {},
+    "R3-KOMPOSE-1887": {},
+    "R3-KOMPOSE-2124": {},
+    "R3-KPT-4673": {},
+    "R3-KPT-4746": {},
+    "R3-KUBEBUILDER-5119": {},
+    "R3-KUBEBUILDER-5708": {},
+    "R3-KUBESPAWNER-451": {
+      "post_edit_public_validation": "post-edit-public-validation-v1",
+      "public_dependency_locator": "public-dependency-locator-v1"
+    },
+    "R3-KUBESPAWNER-654": {
+      "post_edit_public_validation": "post-edit-public-validation-v1",
+      "public_dependency_locator": "public-dependency-locator-v1"
+    },
+    "R3-KUBEVELA-7041": {
+      "post_edit_public_validation": "post-edit-public-validation-v1",
+      "public_dependency_locator": "public-dependency-locator-v1"
+    },
+    "R3-KUBEVELA-7383": {
+      "public_dependency_locator": "public-dependency-locator-v1"
+    },
+    "R3-KUSTOMIZE-5940": {},
+    "R3-KUSTOMIZE-6237": {
+      "public_dependency_locator": "public-dependency-locator-v1"
+    },
+    "R3-PREFECT-7244": {
+      "post_edit_public_validation": "post-edit-public-validation-v1",
+      "public_dependency_locator": "public-dependency-locator-v1"
+    },
+    "R3-PULUMI-KUBERNETES-4293": {
+      "public_dependency_locator": "public-dependency-locator-v1"
+    },
+    "R3-SKAFFOLD-9732": {
+      "public_dependency_locator": "public-dependency-locator-v1"
+    },
+    "R3-SKAFFOLD-9892": {
+      "public_dependency_locator": "public-dependency-locator-v1"
+    },
+    "R3-UPJET-593": {},
+    "R3-YTT-1000": {
+      "post_edit_public_validation": "post-edit-public-validation-v1",
+      "public_dependency_locator": "public-dependency-locator-v1"
+    },
+    "R3-YTT-550": {
+      "post_edit_public_validation": "post-edit-public-validation-v1",
+      "public_dependency_locator": "public-dependency-locator-v1"
+    },
+    "R4-ACK-CLOUDWATCH-2985": {},
+    "R4-ACK-S3-2965": {},
+    "R4-AWS-LBC-4847": {},
+    "R4-CAPA-5111": {},
+    "R4-CLUSTER-API-OPENSTACK-3319": {
+      "public_dependency_locator": "public-dependency-locator-v1"
+    },
+    "R4-CLUSTER-API-OPENSTACK-3393": {},
+    "R4-EXTERNAL-DNS-6082": {},
+    "R4-EXTERNAL-SECRETS-6933": {
+      "post_edit_public_validation": "post-edit-public-validation-v1",
+      "public_dependency_locator": "public-dependency-locator-v1"
+    },
+    "R4-PROVIDER-AWS-2214": {},
+    "R4-PROVIDER-AWS-2339": {},
+    "R4-PROVIDER-HELM-138": {},
+    "R4-PROVIDER-HTTP-153": {},
+    "R4-PROVIDER-SQL-240-421": {},
+    "R4-PROVIDER-SQL-459": {},
+    "R4-PROVIDER-UPJET-AWS-2117": {},
+    "R4-PROVIDER-UPJET-AWS-2182": {},
+    "RW-KUBE-STATE-METRICS-2955": {},
+    "RW-OTEL-COLLECTOR-10795": {},
+    "RW-PROMETHEUS-16340": {
+      "public_dependency_locator": "public-dependency-locator-v1"
+    },
+    "RW-PROMETHEUS-17807": {
+      "post_edit_public_validation": "post-edit-public-validation-v1",
+      "public_dependency_locator": "public-dependency-locator-v1"
+    },
+    "RW-TEMPO-6435": {},
+    "RW-TEMPO-6481": {
+      "public_dependency_locator": "public-dependency-locator-v1"
+    },
+    "RW-TEMPO-6509": {},
+    "RW-THANOS-6503": {
+      "public_dependency_locator": "public-dependency-locator-v1"
+    }
+  },
+  "units": [
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "R3-KUSTOMIZE-5940"
+        }
+      ],
+      "case_order": [
+        "R3-KUSTOMIZE-5940"
+      ],
+      "planning_seed_only": 2026121231,
+      "planning_unit": 1
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "R3-KUSTOMIZE-6237"
+        },
+        {
+          "arm": "RESEARCH",
+          "case": "R3-KPT-4673"
+        }
+      ],
+      "case_order": [
+        "R3-KUSTOMIZE-6237",
+        "R3-KPT-4673"
+      ],
+      "planning_seed_only": 2026121232,
+      "planning_unit": 2
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "R3-KOMPOSE-1887"
+        },
+        {
+          "arm": "RESEARCH",
+          "case": "R3-HELM-9175"
+        }
+      ],
+      "case_order": [
+        "R3-KOMPOSE-1887",
+        "R3-HELM-9175"
+      ],
+      "planning_seed_only": 2026121233,
+      "planning_unit": 3
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "R3-KUBESPAWNER-654"
+        },
+        {
+          "arm": "RESEARCH",
+          "case": "R3-PREFECT-7244"
+        }
+      ],
+      "case_order": [
+        "R3-KUBESPAWNER-654",
+        "R3-PREFECT-7244"
+      ],
+      "planning_seed_only": 2026121234,
+      "planning_unit": 4
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "R3-YTT-550"
+        },
+        {
+          "arm": "RESEARCH",
+          "case": "R3-CONTROLLER-TOOLS-1270"
+        }
+      ],
+      "case_order": [
+        "R3-YTT-550",
+        "R3-CONTROLLER-TOOLS-1270"
+      ],
+      "planning_seed_only": 2026121235,
+      "planning_unit": 5
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "R3-KUBEBUILDER-5708"
+        },
+        {
+          "arm": "RESEARCH",
+          "case": "R3-SKAFFOLD-9732"
+        }
+      ],
+      "case_order": [
+        "R3-KUBEBUILDER-5708",
+        "R3-SKAFFOLD-9732"
+      ],
+      "planning_seed_only": 2026121236,
+      "planning_unit": 6
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "R3-FLUX-KUSTOMIZE-1693"
+        },
+        {
+          "arm": "RESEARCH",
+          "case": "R3-HELM-31979"
+        }
+      ],
+      "case_order": [
+        "R3-FLUX-KUSTOMIZE-1693",
+        "R3-HELM-31979"
+      ],
+      "planning_seed_only": 2026121237,
+      "planning_unit": 7
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "R3-SKAFFOLD-9892"
+        },
+        {
+          "arm": "RESEARCH",
+          "case": "R3-UPJET-593"
+        }
+      ],
+      "case_order": [
+        "R3-SKAFFOLD-9892",
+        "R3-UPJET-593"
+      ],
+      "planning_seed_only": 2026121238,
+      "planning_unit": 8
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "R3-YTT-1000"
+        },
+        {
+          "arm": "RESEARCH",
+          "case": "R3-CDK8S-327"
+        }
+      ],
+      "case_order": [
+        "R3-YTT-1000",
+        "R3-CDK8S-327"
+      ],
+      "planning_seed_only": 2026121239,
+      "planning_unit": 9
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "R3-KPT-4746"
+        }
+      ],
+      "case_order": [
+        "R3-KPT-4746"
+      ],
+      "planning_seed_only": 2026121240,
+      "planning_unit": 10
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "R3-KUBEVELA-7041"
+        }
+      ],
+      "case_order": [
+        "R3-KUBEVELA-7041"
+      ],
+      "planning_seed_only": 2026121241,
+      "planning_unit": 11
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "R3-KOMPOSE-2124"
+        },
+        {
+          "arm": "RESEARCH",
+          "case": "R3-PULUMI-KUBERNETES-4293"
+        }
+      ],
+      "case_order": [
+        "R3-KOMPOSE-2124",
+        "R3-PULUMI-KUBERNETES-4293"
+      ],
+      "planning_seed_only": 2026121242,
+      "planning_unit": 12
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "R3-KUBESPAWNER-451"
+        },
+        {
+          "arm": "RESEARCH",
+          "case": "R3-FLINK-OPERATOR-1152"
+        }
+      ],
+      "case_order": [
+        "R3-KUBESPAWNER-451",
+        "R3-FLINK-OPERATOR-1152"
+      ],
+      "planning_seed_only": 2026121243,
+      "planning_unit": 13
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "R3-KUBEBUILDER-5119"
+        },
+        {
+          "arm": "RESEARCH",
+          "case": "R3-HELMFILE-2531"
+        }
+      ],
+      "case_order": [
+        "R3-KUBEBUILDER-5119",
+        "R3-HELMFILE-2531"
+      ],
+      "planning_seed_only": 2026121244,
+      "planning_unit": 14
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "R3-KUBEVELA-7383"
+        },
+        {
+          "arm": "RESEARCH",
+          "case": "R4-CLUSTER-API-OPENSTACK-3393"
+        }
+      ],
+      "case_order": [
+        "R3-KUBEVELA-7383",
+        "R4-CLUSTER-API-OPENSTACK-3393"
+      ],
+      "planning_seed_only": 2026121245,
+      "planning_unit": 15
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "R4-ACK-CLOUDWATCH-2985"
+        },
+        {
+          "arm": "RESEARCH",
+          "case": "R4-ACK-S3-2965"
+        }
+      ],
+      "case_order": [
+        "R4-ACK-CLOUDWATCH-2985",
+        "R4-ACK-S3-2965"
+      ],
+      "planning_seed_only": 2026121246,
+      "planning_unit": 16
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "R4-AWS-LBC-4847"
+        }
+      ],
+      "case_order": [
+        "R4-AWS-LBC-4847"
+      ],
+      "planning_seed_only": 2026121247,
+      "planning_unit": 17
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "R4-CAPA-5111"
+        }
+      ],
+      "case_order": [
+        "R4-CAPA-5111"
+      ],
+      "planning_seed_only": 2026121248,
+      "planning_unit": 18
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "R4-CLUSTER-API-OPENSTACK-3319"
+        },
+        {
+          "arm": "RESEARCH",
+          "case": "R4-EXTERNAL-DNS-6082"
+        }
+      ],
+      "case_order": [
+        "R4-CLUSTER-API-OPENSTACK-3319",
+        "R4-EXTERNAL-DNS-6082"
+      ],
+      "planning_seed_only": 2026121249,
+      "planning_unit": 19
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "R4-EXTERNAL-SECRETS-6933"
+        }
+      ],
+      "case_order": [
+        "R4-EXTERNAL-SECRETS-6933"
+      ],
+      "planning_seed_only": 2026121251,
+      "planning_unit": 20
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "R4-PROVIDER-AWS-2214"
+        },
+        {
+          "arm": "RESEARCH",
+          "case": "R4-PROVIDER-AWS-2339"
+        }
+      ],
+      "case_order": [
+        "R4-PROVIDER-AWS-2214",
+        "R4-PROVIDER-AWS-2339"
+      ],
+      "planning_seed_only": 2026121252,
+      "planning_unit": 21
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "R4-PROVIDER-HELM-138"
+        },
+        {
+          "arm": "RESEARCH",
+          "case": "R4-PROVIDER-HTTP-153"
+        }
+      ],
+      "case_order": [
+        "R4-PROVIDER-HELM-138",
+        "R4-PROVIDER-HTTP-153"
+      ],
+      "planning_seed_only": 2026121253,
+      "planning_unit": 22
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "R4-PROVIDER-SQL-240-421"
+        },
+        {
+          "arm": "RESEARCH",
+          "case": "R4-PROVIDER-SQL-459"
+        }
+      ],
+      "case_order": [
+        "R4-PROVIDER-SQL-240-421",
+        "R4-PROVIDER-SQL-459"
+      ],
+      "planning_seed_only": 2026121254,
+      "planning_unit": 23
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "R4-PROVIDER-UPJET-AWS-2117"
+        },
+        {
+          "arm": "RESEARCH",
+          "case": "R4-PROVIDER-UPJET-AWS-2182"
+        }
+      ],
+      "case_order": [
+        "R4-PROVIDER-UPJET-AWS-2117",
+        "R4-PROVIDER-UPJET-AWS-2182"
+      ],
+      "planning_seed_only": 2026121255,
+      "planning_unit": 24
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "RW-KUBE-STATE-METRICS-2955"
+        }
+      ],
+      "case_order": [
+        "RW-KUBE-STATE-METRICS-2955"
+      ],
+      "planning_seed_only": 2026121267,
+      "planning_unit": 25
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "RW-OTEL-COLLECTOR-10795"
+        }
+      ],
+      "case_order": [
+        "RW-OTEL-COLLECTOR-10795"
+      ],
+      "planning_seed_only": 2026121269,
+      "planning_unit": 26
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "RW-PROMETHEUS-16340"
+        },
+        {
+          "arm": "RESEARCH",
+          "case": "RW-PROMETHEUS-17807"
+        }
+      ],
+      "case_order": [
+        "RW-PROMETHEUS-16340",
+        "RW-PROMETHEUS-17807"
+      ],
+      "planning_seed_only": 2026121271,
+      "planning_unit": 27
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "RW-TEMPO-6435"
+        }
+      ],
+      "case_order": [
+        "RW-TEMPO-6435"
+      ],
+      "planning_seed_only": 2026121272,
+      "planning_unit": 28
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "RW-TEMPO-6481"
+        },
+        {
+          "arm": "RESEARCH",
+          "case": "RW-TEMPO-6509"
+        }
+      ],
+      "case_order": [
+        "RW-TEMPO-6481",
+        "RW-TEMPO-6509"
+      ],
+      "planning_seed_only": 2026121273,
+      "planning_unit": 29
+    },
+    {
+      "arm_order": [
+        {
+          "arm": "RESEARCH",
+          "case": "RW-THANOS-6503"
+        }
+      ],
+      "case_order": [
+        "RW-THANOS-6503"
+      ],
+      "planning_seed_only": 2026121274,
+      "planning_unit": 30
+    }
+  ]
+}
