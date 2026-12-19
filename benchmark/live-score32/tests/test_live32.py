@@ -182,6 +182,42 @@ class Checks(unittest.TestCase):
         (self.root / 'link').symlink_to(self.root / 'outside')
         self.assertRaises(ValueError, api.check_modules, self.root, self.doc['dapr_modules'])
 
+    def test_dapr_copy_requires_expanded_tree_and_keeps_existing_assets(self):
+        bound = self.root / 'target'
+        bound.mkdir(mode=0o700)
+        cache = self.root / 'cache'
+        source = self.root / 'cases' / api.DAPR / 'evaluation'
+        source.mkdir(parents=True)
+        (source / 'asset').write_bytes(b'original')
+        module = self.root / 'gomod'
+        value = b'module'
+        checksum = hashlib.sha256(b'F\0file\0' + b'600\0' +
+                                  len(value).to_bytes(8, 'big') + value).hexdigest()
+        case = {'entry': 'native_release_score.py',
+                'files': {'evaluation/asset': spec(b'original')}}
+        doc = {'cases': {api.DAPR: case},
+               'dapr_modules': dict(members=1, expanded_bytes=len(value), tree=checksum)}
+        args = (doc, self.root / 'cases', 'install-dapr')
+        with patch.object(api, 'dapr_paths', return_value=(bound, cache)):
+            with self.assertRaisesRegex(ValueError, 'without --fetch-only'):
+                api.runtime_dapr(*args, module)
+            self.assertFalse(cache.exists())
+            self.assertFalse((bound / 'evaluation').exists())
+            module.mkdir()
+            (module / 'file').write_bytes(value)
+            (module / 'file').chmod(0o600)
+            dest = api.runtime_dapr(*args, module)
+            self.assertEqual((cache / 'file').read_bytes(), value)
+            artifact = dest / 'asset'
+            self.assertEqual(artifact.read_bytes(), b'original')
+            inode = artifact.stat().st_ino
+            api.runtime_dapr(*args)
+            self.assertEqual(artifact.stat().st_ino, inode)
+            artifact.write_bytes(b'mismatch')
+            with self.assertRaises(ValueError):
+                api.runtime_dapr(*args, module)
+            self.assertEqual(artifact.read_bytes(), b'mismatch')
+
     def test_rebind_only_reads_locations(self):
         cid = 'example'
         cfg = dict(score_admin_lock={'entry': 'case.py', 'evaluation': {'file': 'one'},

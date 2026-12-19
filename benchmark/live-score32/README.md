@@ -80,23 +80,41 @@ export PY="$STORE/venv/bin/python"
 
 ## 3. 核对 Dapr 的固定路径
 
-`RW-DAPR-10220` 的冻结入口核验六个绝对输入路径，还要求原绑定位置的只读 Go 模块树。随意把 `BINDING.json` 改成新路径会破坏评分锁。该案不在研究组 50 案内。
+`RW-DAPR-10220` 要核对 6 个冻结输入和一棵只读 Go 模块目录。保留原 `BINDING.json` 和路径。该案在 150 案内，不在配对 50 案内。
 
 ```bash
 "$PY" -B live32.py paths --root "$STORE/assembled"
-"$PY" -B live32.py check-dapr --root "$STORE/assembled"
+if "$PY" -B live32.py check-dapr --root "$STORE/assembled"
+then
+  echo 'Dapr 已就绪，直接进入第 4 节'
+else
+  echo '须先检查下列路径和缓存，暂缓第 4 节'
+fi
 ```
 
-已显示 `DAPR_PATHS_AND_CACHE_OK` 时跳过以下安装。新机器如果缺路径，请让管理员在隔离的评分主机上为运行账号准备上一步显示的两个目录的**父目录**，属主为当前用户、权限 0700、无符号链接。避免占用其他账号目录。可从原版 CE90 安装器恢复 Go 缓存，`install-dapr` 只复制到缺失的目标目录。缓存校验覆盖 91,929 个条目的类型、权限、相对路径和内容，展开约 2.82 GB。由管理员预先部署现有已验证缓存时可省去下载和复制。
+若出现 `DAPR_PATHS_AND_CACHE_OK`，跳过本节余下步骤。否则核对 `DAPR_EVALUATION` 和 `DAPR_GOMOD`。缺目录时，请让管理员在隔离的评分主机上为运行账号准备两个路径的**父目录**，属主为当前用户，权限为 0700，无符号链接。已有路径若身份不符，先检查原件及账号。安装器会拒绝覆盖已有目录。
+
+**新机器须完整安装模块。** 原独立评分包的 `--fetch-only` 只缓存下载件，后续复制需要展开的 `$CE90_HOME/gomod`。若此前执行过该选项，保留缓存，用下面的完整命令续装。安装需要 Linux x86-64、非 root 用户、Git、使用 containerd 镜像存储的 rootless Docker。安装器校验 2 个镜像和 166 个模块归档，缺镜像时按原包规则加载。命令中的 `--proxy cn` 优先选用国内 Go 镜像，直接访问官方源时可省略。模块目录展开约 2.82 GB，复制到固定路径时还需容纳一份副本。安装和核验都不发起行为评分。
 
 ```bash
+unset DOCKER_CONTEXT
+export DOCKER_HOST="unix:///run/user/$(id -u)/docker.sock"
 export CE90_HOME="$STORE/ce90"
-mkdir -p "$STORE/old-kit"
-tar -xzf "$STORE/cache/contractedge-r3r5-score-20261215.tar.gz" -C "$STORE/old-kit"
-"$PY" -B "$STORE/old-kit/contractedge-r3r5-score/score.py" install --case RW-DAPR-10220 --fetch-only
+export CE90="$STORE/old-kit/contractedge-r3r5-score/score.py"
+if ! test -f "$CE90"
+then
+  mkdir -p "$STORE/old-kit"
+  printf '%s  %s\n' '36db9ed9a72908a612f25d02acff393159999c73107d55da5b61d32a82225f38' "$STORE/cache/contractedge-r3r5-score-20261215.tar.gz" | sha256sum --strict --check -
+  tar -xzf "$STORE/cache/contractedge-r3r5-score-20261215.tar.gz" -C "$STORE/old-kit"
+fi
+"$PY" -B "$CE90" install --case RW-DAPR-10220 --proxy cn
+"$PY" -B "$CE90" verify --case RW-DAPR-10220
+test -d "$CE90_HOME/gomod"
 "$PY" -B live32.py install-dapr --root "$STORE/assembled" --gomod "$CE90_HOME/gomod"
 "$PY" -B live32.py check-dapr --root "$STORE/assembled"
 ```
+
+完整安装及验证应分别返回 `READY`。最后一步会按文件类型、权限、相对路径和内容核对 91,929 个条目。若已有经核验的展开目录，可在 `install-dapr` 中直接传入其绝对路径，随后执行 `check-dapr`。
 
 若主机不具备该布局，允许先用 `bind --skip-dapr` 验收其余 31 案。跳过时不可宣称 32 案或 150 案齐备。安装器不会自行创建系统账号、修改冻结绑定或提权。
 

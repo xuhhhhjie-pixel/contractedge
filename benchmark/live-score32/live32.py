@@ -417,7 +417,9 @@ def runtime_dapr(doc, cases, action, gomod=None):
                     and parent.stat().st_uid == os.getuid() and not parent.stat().st_mode & 0o022,
                     f'Administrator must provision a private real parent owned by this user: {parent}')
         if not os.path.lexists(cache):
-            require(gomod is not None, 'Pass the installed CE90 gomod path with --gomod')
+            require(gomod is not None and gomod.is_dir(),
+                    'Pass the expanded CE90 gomod directory with --gomod. '
+                    'Run score.py install --case RW-DAPR-10220 without --fetch-only first.')
             check_modules(gomod, doc['dapr_modules'])
             with new_tree(cache) as tmp:
                 target = Path(tmp) / 'gomod'
