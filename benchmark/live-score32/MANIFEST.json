@@ -1,8 +1,8 @@
 {
   "schema": "contractedge.live-score32.v1",
   "dataset_commit": "c23f3baab3e1e59371912b6f783ddbbc37e969e4",
-  "baseline_commit": "624b84e7ac6f8220bb5030b3115f0fbc11ce6ce5",
-  "paired_commit": "10981013a418f35d4f96060da0f95327e01d5d5c",
+  "baseline_commit": "adbfe2acfc6c125d6d4391f94a13d85ab95441c9",
+  "paired_commit": "584490e6260e0258ac11ddc1a88cac7453c224dc",
   "archives": {
     "supplement": {
       "tag": "live-score32-20261219",
