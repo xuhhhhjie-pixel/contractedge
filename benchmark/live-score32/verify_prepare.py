@@ -3,7 +3,7 @@ import argparse
 import hashlib
 from pathlib import Path
 
-from live32 import HERE, manifest, read, require
+from live32 import HERE, effective, manifest, read, require
 
 SELECTION = 'e1d2882625ac3eed5759760e1b077ef547836811025b58723469777ac5294f70'
 
@@ -14,7 +14,7 @@ def sha(path):
 
 def verify(root):
     root = root.resolve(strict=True)
-    doc = manifest()
+    doc = effective(manifest())
     selection = HERE / 'check-32.selection.json'
     require(sha(selection) == sha(root / 'SELECTION.json') == SELECTION, 'Selection changed')
     plan = read(selection)
