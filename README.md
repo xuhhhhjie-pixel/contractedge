@@ -1,93 +1,199 @@
+<div align="center">
+
 # ContractEdge
 
-真实云原生声明式部署与配置缺陷修复 Benchmark。历史完整发布包含 **R1–R5 各 30 条，共 150 条**。R1 另有 27 条备用案例，保留于原资源池。
+**真实云原生声明式部署与配置的跨工件缺陷修复基准**
 
-## 普通组重跑 · 32 案评分锁补充
+*A benchmark of real cross-artifact contract defects in cloud-native declarative deployment and configuration*
 
-**[协作者安装与 118 + 32 合并验收](benchmark/live-score32/README.md)** · [下载评分补充包](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/live-score32-20261219) · [核对 119 项摘要](benchmark/live-score32/MISSING_119.csv)
+![cases](https://img.shields.io/badge/cases-150-blue)
+![tracks](https://img.shields.io/badge/tracks-R1%E2%80%93R5%20%C3%97%2030-blue)
+![platform](https://img.shields.io/badge/platform-Linux%2Famd64%20%C2%B7%20rootless%20Docker-lightgrey)
+![python](https://img.shields.io/badge/python-3.10%2B-lightgrey)
 
-覆盖 R3 10 案、R4 9 案、R5 13 案。保留评分锁原始字节，按案隔离同名文件，另附 39 项间接依赖。评分材料限评价侧使用，勿放进生成环境。此处提供数据与校验工具，实验系统提交和适用范围见安装说明。
+[快速开始](#快速开始) · [数据集](#数据集) · [任务格式](#任务格式) · [评测](#评测) · [版本与发布](#版本与发布) · [实验系统](#实验系统) · [引用](#引用)
 
-## 第三批对照实验 · 50 案
+</div>
 
-[固定版使用说明](benchmark/baseline-batch3/README.md) · [第三批 50 案清单](benchmark/baseline-batch3/cases.csv) · [公开任务包与镜像](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/baseline-batch3-public-20261215)
+---
 
-第三批接续第 101–150 位，含 R4 的 20 案及 R5 的 30 案。可独立安装，前两批用户无需重新下载已有任务。进入本版本的仓库根目录执行。
+## 简介
 
-```bash
-python3 -B benchmark/baseline-batch3/ce3.py fetch --batch 3
-python3 -B benchmark/baseline-batch3/ce3.py verify --batch 3
-python3 -B benchmark/baseline-batch3/ce3.py smoke --batch 3
-```
+ContractEdge 收集真实开源项目中的**跨工件契约缺陷**：声明（Helm 模板、CRD、配置、外部资源规格等）经过生产执行路径后，与另一个工件的约定被破坏，最终产生可观察的错误结果。每个案例给出自然语言需求、带缺陷的源码和可编辑范围，修复方法只需提交一个补丁；评价方在隔离环境中独立运行隐藏的行为评分，并另行计算与参考修复（GT）的相似度。
 
-## 前两批对照实验 · 100 案
+- **150 个案例，R1–R5 五类各 30 个**，全部来自真实项目的生产故障边界。
+- **公开与评价严格分离**：模型只看得到公开任务；评分器、GT 和校准材料只发给评价方。
+- **完全可复现**：每个文件、归档和容器镜像都按 SHA-256 固定；所有下载、核验和工作区试装步骤都不调用模型。
 
-**[从这里取得数据、启动工作区和交回补丁](benchmark/baseline100/README.md)** · [公开数据与离线镜像](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/baseline100-public-20261214) · [第一批](benchmark/baseline100/batch-1.jsonl) · [第二批](benchmark/baseline100/batch-2.jsonl)
+## 最新动态
 
-这次对照实验固定使用 `baseline100-public-20261214`。按正式普通组的原顺序分两批，每批 50 案。两种方法各使用相同的 100 案，分别生成补丁。第三批使用上方独立入口。下方历史下载器、分轨索引和旧版成绩另作复现用途。请使用本入口，避免混入旧版任务或源码。
+- **2026-12-19**　第三批 50 案（第 101–150 位）并入 `main`，150 案公开任务入口齐备。`RW-DAPR-10220` 改为[通用评分包](benchmark/live-score32/README.md#3-安装-dapr-的-go-模块目录)，任何主机按相对布局安装即可评分，不再依赖发布者主机路径。
+- **2026-12-19**　发布 [32 案 Live 评分锁补充包](benchmark/live-score32/README.md)，补齐普通组重跑缺少的评分材料。
+- **2026-12-15**　发布[第三批公开数据](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/baseline-batch3-public-20261215)和 [R3–R5 独立评分包](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r3r5-score-20261215)。
+- **2026-12-14**　发布[前两批 100 案公开数据](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/baseline100-public-20261214)及离线镜像。
 
-```bash
-# 在仓库根目录执行，默认同时取得两批，单批可将 all 改为 1 或 2
-python3 -B benchmark/baseline100/ce100.py fetch --batch all
-python3 -B benchmark/baseline100/ce100.py verify --batch all
-python3 -B benchmark/baseline100/ce100.py smoke --batch all
-```
+## 数据集
 
-以上步骤都不调用模型。下载内容只涵盖方法可见材料。正式行为评分与 GT 相似度由评价方在提交后独立计算。
+### 五类故障边界
 
-## 当前验收版
+| 类别 | 生产故障边界 | 案例数 | 说明 |
+|---|---|---:|---|
+| [R1](benchmark/R1/) | Helm chart 生成 | 30 | v4.3 冻结名单 |
+| [R2](benchmark/R2/) | Kubernetes 控制器调和 | 30 | v2.2 冻结名单 |
+| [R3](benchmark/R3/) | 部署工件转换或生成 | 30 | v3.3 完整类别 |
+| [R4](benchmark/R4/) | 外部控制平面资源协调 | 30 | v3.4，含重建案例 |
+| [R5](benchmark/R5/) | 运行时配置消费 | 30 | v3.4，含重建案例 |
 
-| 类别 | 行为与 GT 双指标合格 | 当前发布范围 | 入口 |
-|---|---:|---|---|
-| R1 | 30/30 | 冻结名单（v4.3 冻结） | [成员与资产](benchmark/R1/README.md) · [发布说明](benchmark/R1/RELEASE-NOTES-v4.3.md) · [Release](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r1-v4.3-20261210) |
-| R2 | 30/30 | 冻结名单（v2.2 冻结） | [成员与资产](benchmark/R2/README.md) · [发布说明](benchmark/R2/RELEASE-NOTES-v2.2.md) · [Release](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r2-v2.2-20261210) |
-| R3 | 30/30 | 完整类别 | [成员与资产](benchmark/R3/README.md) · [Release](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r3-v3.3-20261125) |
-| R4 | 30/30 | 完整类别，含 v3.4 重建 | [成员与资产](benchmark/R4/README.md) · [Release](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r4-v3.4-rebuilt-20261126) |
-| R5 | 30/30 | 完整类别，含 v3.4 重建 | [成员与资产](benchmark/R5/README.md) · [Release](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r5-v3.4-rebuilt-20261126) |
+共同范围是“声明/事件 → 生产执行路径 → 被破坏的协调关系 → 可观察结果”。五类是本项目的操作性分类，不是 Kubernetes、Helm 或某篇论文规定的标准。完整定义见[分类说明](benchmark/RULES_AND_TAXONOMY.md)。
 
-按类别页的公开输入覆盖包、成员清单和说明取得验收版。当前子集仅纳入清单所列案例。管理员评价和 GT 材料由实验管理者按同一版本提供。技术验收采用 Codex 辅助审查、自动校准和单一维护者授权。
+### 三批发布
 
-历史完整实验包和历史成绩用于复现。下载脚本的默认发布标签为 `benchmark-v1-20261019`。 [历史完整 Release](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/benchmark-v1-20261019)
+150 案按正式普通组的原顺序分为三批，每批 50 案，可分别安装。
 
-## Benchmark分类
+| 批次 | 位置 | 类别构成 | 清单 | 公开数据 |
+|---|---|---|---|---|
+| 第一批 | 1–50 | R1 30、R2 20 | [batch-1.jsonl](benchmark/baseline100/batch-1.jsonl) | [`baseline100-public-20261214`](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/baseline100-public-20261214) |
+| 第二批 | 51–100 | R2 10、R3 30、R4 10 | [batch-2.jsonl](benchmark/baseline100/batch-2.jsonl) | 同上 |
+| 第三批 | 101–150 | R4 20、R5 30 | [batch-3.jsonl](benchmark/baseline-batch3/batch-3.jsonl) | [`baseline-batch3-public-20261215`](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/baseline-batch3-public-20261215) |
 
-| 类别 | 生产故障边界 | 历史登记成员 |
-|---|---|---:|
-| [R1](benchmark/R1/) | Helm chart 生成 | 30 |
-| [R2](benchmark/R2/) | Kubernetes控制器调和 | 30 |
-| [R3](benchmark/R3/) | 部署工件转换或生成 | 30 |
-| [R4](benchmark/R4/) | 外部控制平面资源协调 | 30 |
-| [R5](benchmark/R5/) | 运行时配置消费 | 30 |
+清单逐案登记公开文件的大小、权限和 SHA-256，以及案序、种子、运行镜像和可编辑范围。第三批中有 8 案的实际登记输入与旧索引不同，差异列在 [index-differences.json](benchmark/baseline-batch3/index-differences.json)。
 
-五类是本项目的操作性分类，不是Kubernetes、Helm或某篇论文规定的标准。共同范围为“声明/事件 → 生产执行路径 → 被破坏的协调关系 → 可观察结果”。完整规范见[分类说明](benchmark/RULES_AND_TAXONOMY.md)。
+## 快速开始
 
-## 下载历史完整实验包
+环境要求：Linux/amd64、rootless Docker、git、Python 3.10 及以上（推荐 3.12）。以下命令在仓库根目录执行，只下载并核验公开材料、试装工作区，**不调用任何模型，也不运行正式评分**。
 
 ```bash
 git clone https://github.com/xuhhhhjie-pixel/contractedge.git
 cd contractedge
-python3 tools/download_benchmark.py --tag benchmark-v1-20261019 --class R1 --dest ./datasets --extract
-# 其余类别将R1替换为R2、R3、R4或R5；也可以使用 --class all。
+
+# 第一、二批（100 案）；单批可把 all 换成 1 或 2
+python3 -B benchmark/baseline100/ce100.py fetch  --batch all
+python3 -B benchmark/baseline100/ce100.py verify --batch all
+python3 -B benchmark/baseline100/ce100.py smoke  --batch all
+
+# 第三批（50 案）
+python3 -B benchmark/baseline-batch3/ce3.py fetch  --batch 3
+python3 -B benchmark/baseline-batch3/ce3.py verify --batch 3
+python3 -B benchmark/baseline-batch3/ce3.py smoke  --batch 3
 ```
 
-GitHub Release单个附件必须小于2GiB，本项目较大的包会分卷。下载工具按发布索引获取各卷、校验SHA-256并合并，可选择安全解压。仓库首页的“Code→Download ZIP”只包含说明和工具，不包含多GB实验包。
+`verify` 逐文件核对摘要和镜像身份；`smoke` 为每案分别创建两个临时 Git 工作区（对应两种比较方法），核对原始目录、初始树与公开执行计划，结束后释放。工作区创建、补丁交回和自动批处理的详细步骤见[前两批说明](benchmark/baseline100/README.md)和[第三批说明](benchmark/baseline-batch3/README.md)。
 
-## 实验内容与运行范围
+## 任务格式
 
-每类完整包包含：公开Requirement与Broken源码、可编辑范围、独立私有GT/评分器、固定依赖和运行镜像、成员与分区、身份绑定校准证据。
+每个案例是一个独立的公开任务目录：
 
-支持 **Linux/amd64、rootless Docker、git、Python3.10+且支持tarfile data filter（推荐3.12+）**。Mac可下载保存；原生macOS/Apple Silicon执行未经本版本验收。具体CPU、内存、空间与超时以每案运行契约为准，部分Go构建需20GiB可用内存。
+| 文件 | 内容 |
+|---|---|
+| `task.yaml` / `manifest.json` | 案例身份、版本与公开文件清单 |
+| `requirement.md` | 自然语言需求，描述应满足的可观察行为 |
+| `source.tar.gz` | 带缺陷的源码（Broken） |
+| `environment.json` | 运行镜像、资源与超时契约 |
+| 其他公开输入 | 依赖归档、公开桥接或专用检查程序（按案例登记） |
 
-完整修复实验链为：公开任务 → 方法修改Broken → 导出patch → 独立隐藏评分 → 指标汇总。Agentless、SWE-agent、OpenHands等比较方法需要适配该任务/patch接口，可保留自身检索与编辑流程。完整包交给实验管理者；模型进程仅可访问public白名单和允许的源码工作区，不能读取evaluation/、GT、Fixed或历史修复。
+修复方法在 `allowed_paths` 允许、`forbidden_paths` 禁止的范围内修改源码，最终交回一个统一 diff 补丁。完整实验链为：公开任务 → 方法修改 Broken → 导出补丁 → 独立隐藏评分 → 指标汇总。Agentless、SWE-agent、OpenHands 等方法只需适配这一任务/补丁接口，可保留各自的检索和编辑流程。
 
-公开EXECUTION_PASS只是观察程序完成，不等于隐藏语义PASS。不同案例的终点可为渲染对象、控制决策、转换工件、外部API映射或运行消费行为，不一律声称真实集群/云最终收敛。当前没有模型baseline结果。沿用精确身份绑定历史证据，不重复全量3+3。
+公开检查（`EXECUTION_PASS`）只表示观察程序运行完成，**不等于**隐藏语义评分通过。不同案例的终点可以是渲染对象、控制决策、转换工件、外部 API 映射或运行时消费行为，并不一律代表真实集群或云资源最终收敛。
 
-## 版本、分区与来源
+## 评测
 
-历史完整包来源为 `ContractEdge-benchmark150-v1-20261019`。v3.3 验收版以对应 Release 清单确定成员与分母。各版继承仓库／修复家族分区及开发暴露记录，公开历史训练暴露为 UNKNOWN。
+正式评分由评价方在提交补丁后独立执行，包含两个指标：
 
-第三方源码和镜像的原始许可证随对应归档保留，见[来源与许可说明](THIRD_PARTY_NOTICES.md)。
+1. **行为评分**：在隔离容器中构建并运行隐藏判定，结果为 `PASS`、`SEMANTIC_FAIL`、`BUILD_FAIL`、`INVALID_PATCH` 等；`INFRA_ERROR` 表示评分环境问题，不构成结论。
+2. **GT 相似度**：与参考修复比较的离线行级相似度，见 [R3–R5 GT 发布](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r3r5-gt-20261216)。
 
-## ContractEdge 修复系统（开发交接版）
+评价侧材料按类别分别发布，只交给评价方：
 
-当前系统源码、测试、TopoMen运行源码、配置和设计文档见 [system/](system/README.md)。请先读 [正式实验准入与最终优化实施计划](system/docs/superpowers/plans/2026-10-22-formal-experiment-delivery.md)。系统0.6.27尚未通过正式实验准入；历史开发成绩不代表150条正式结果。Benchmark冻结资源与系统开发状态分别管理。
+| 范围 | 评价侧材料 |
+|---|---|
+| R1、R2 | [`r1r2-score-20261210`](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r1r2-score-20261210) |
+| R3–R5（90 案） | [`r3r5-score-20261215`](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r3r5-score-20261215) |
+| 普通组重跑缺少的 32 案 | [`live-score32-20261219`](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/live-score32-20261219)，安装与 118 + 32 合并见[说明](benchmark/live-score32/README.md) |
+
+> **隔离要求**：评分器、GT、校准补丁和管理员登记必须放在模型、检索工具和候选容器都看不到的位置。不要把仓库根目录或评分目录整体挂进生成环境。
+
+## 版本与发布
+
+数据集内容以 GitHub Release 附件和本仓库清单中的 SHA-256 为准，同一标签的内容不会变化。
+
+| 标签 | 用途 |
+|---|---|
+| [`baseline100-public-20261214`](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/baseline100-public-20261214) | 第一、二批公开任务与离线镜像 |
+| [`baseline-batch3-public-20261215`](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/baseline-batch3-public-20261215) | 第三批公开任务与离线镜像 |
+| [`live-score32-20261219`](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/live-score32-20261219) | 32 案评分锁原件与间接依赖 |
+| [`r3r5-score-20261215`](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r3r5-score-20261215) · [`r3r5-gt-20261216`](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r3r5-gt-20261216) | R3–R5 独立评分包与 GT |
+| [`r1r2-score-20261210`](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r1r2-score-20261210) | R1 v4.3 / R2 v2.2 评分材料 |
+| [`r1-v4.3-20261210`](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r1-v4.3-20261210) · [`r2-v2.2-20261210`](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r2-v2.2-20261210) · [`r3-v3.3-20261125`](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r3-v3.3-20261125) · [`r4-v3.4-rebuilt-20261126`](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r4-v3.4-rebuilt-20261126) · [`r5-v3.4-rebuilt-20261126`](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r5-v3.4-rebuilt-20261126) | 各类别验收版 |
+| [`benchmark-v1-20261019`](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/benchmark-v1-20261019) | 历史完整实验包（仅供复现） |
+
+各类别验收版的成员、发布说明和公开输入覆盖包见对应类别页（[R1](benchmark/R1/README.md) · [R2](benchmark/R2/README.md) · [R3](benchmark/R3/README.md) · [R4](benchmark/R4/README.md) · [R5](benchmark/R5/README.md)）。五类均为 30/30 通过行为与 GT 双指标验收。各版继承仓库/修复家族分区及开发暴露记录，公开历史训练暴露为 UNKNOWN。
+
+<details>
+<summary>下载历史完整实验包（benchmark-v1-20261019）</summary>
+
+```bash
+python3 tools/download_benchmark.py --tag benchmark-v1-20261019 --class R1 --dest ./datasets --extract
+# 其余类别把 R1 换成 R2、R3、R4 或 R5，也可使用 --class all
+```
+
+GitHub Release 单个附件必须小于 2 GiB，较大的包会分卷。下载工具按发布索引获取各卷、校验 SHA-256 并合并，可选择安全解压。“Code → Download ZIP”只包含说明和工具，不包含实验包。
+
+</details>
+
+## 实验系统
+
+修复系统与 Live 实验代码在独立分支维护，`main` 只提供数据与校验工具。正式实验固定使用以下提交，与数据工具中钉住的版本一致：
+
+| 实验 | 分支 | 固定提交 |
+|---|---|---|
+| 普通组 150 案（DeepSeek，关闭思考，温度 0，每案 250 次调用 / 1000 万 token / ¥10） | `experiment/baseline-rerun-v3-20261216` | [`adbfe2a`](https://github.com/xuhhhhjie-pixel/contractedge/commit/adbfe2acfc6c125d6d4391f94a13d85ab95441c9) |
+| 50 案普通组与研究组同条件配对 | `experiment/paired-rerun-v3-20261218` | [`584490e`](https://github.com/xuhhhhjie-pixel/contractedge/commit/584490e6260e0258ac11ddc1a88cac7453c224dc) |
+
+开发交接版的系统源码、测试和设计文档见 [system/](system/README.md)。系统开发状态与基准冻结资源分别管理；历史开发成绩不代表 150 案正式结果，本仓库暂不收录正式模型成绩。
+
+## 运行环境
+
+| 项目 | 要求 |
+|---|---|
+| 操作系统 | Linux/amd64；macOS 可下载保存，原生执行未经验收 |
+| 容器 | rootless Docker，使用 containerd 镜像存储 |
+| Python | 3.10 及以上，需支持 `tarfile` data filter（推荐 3.12） |
+| 资源 | 以每案运行契约为准；部分 Go 构建需约 20 GiB 可用内存，Dapr 评分需 18 GiB 临时空间 |
+
+## 仓库结构
+
+```text
+contractedge/
+├── benchmark/
+│   ├── baseline100/        第一、二批清单与 ce100.py（下载、核验、试装）
+│   ├── baseline-batch3/    第三批清单与 ce3.py
+│   ├── live-score32/       32 案评分锁补充工具（评价侧），含通用 Dapr 评分包
+│   ├── R1/ … R5/           各类别成员、发布说明与公开输入覆盖包
+│   ├── RULES_AND_TAXONOMY.md
+│   └── RELEASE_INDEX.json
+├── system/                 修复系统开发交接版
+├── tools/                  历史完整包下载器
+└── THIRD_PARTY_NOTICES.md
+```
+
+## 使用守则
+
+- 模型进程只能访问公开白名单和允许修改的源码工作区，不得读取 `evaluation/`、GT、修复后源码或历史修复。
+- 比较两种方法时使用同一批案例、同一案序和同一数据版本；不要把旧版普通组结果直接当作同条件配对。
+- 发现数据问题请提交 Issue，并附上案例 ID、版本标签和相关文件的 SHA-256。
+
+## 引用
+
+如在研究中使用 ContractEdge，请引用本仓库：
+
+```bibtex
+@misc{contractedge2026,
+  title        = {ContractEdge: A Benchmark of Real Cross-Artifact Contract Defects in Cloud-Native Declarative Deployment and Configuration},
+  year         = {2026},
+  howpublished = {\url{https://github.com/xuhhhhjie-pixel/contractedge}}
+}
+```
+
+## 许可
+
+本仓库目前未附带统一的开源许可证。第三方源码、测试、依赖和镜像沿用各自许可，原始许可证随对应归档保留，见[来源与许可说明](THIRD_PARTY_NOTICES.md)。

@@ -11,11 +11,25 @@
 | 补充归档内的间接依赖 | Dapr 5、OTel Collector 10795 1、HAProxy REDIRECT-QS 17、HAProxy HASH-NUMERIC 16 |
 | 装配目录 | 32 个相互隔离的案例根，890 个文件条目，781 个由评分锁直接列出，另有 109 项依赖 |
 | 重建公开任务 | 5/5 用发布的源文件及依赖重新投影，并与受验任务逐文件核对 |
-| Dapr | 6 个冻结输入和原模块树通过现场核验，换主机需核对严格路径 |
+| Dapr | 6 个冻结输入和原模块树通过现场核验；2026-12-19 起使用与主机路径无关的通用评分包，见下文 |
 | 入口加载 | 32/32 个评分工具完成帮助入口导入，未评分 |
 | 评分权限探针 | 32/32 通过独立工程探针，使用相同配置验证只读挂载，未运行正式评分 |
 
 两版的 `main140_score_locks.json` 与 `cases.json` 一起读取。另核对 `main140_cases.json` 登记的源码、任务和轨道。普通组重跑版本和配对版本的评价文件映射一致。评分时限等参数读取目标版本，切换运行版本应重新生成管理员登记。
+
+## 通用 Dapr 评分包（2026-12-19）
+
+原发布绑定写死了发布者主机的绝对路径。通用评分包只替换 `BINDING.json`、`run_dapr_score_release.py`、`NATIVE.json` 和路由文件，6 个冻结输入、模块树、镜像、委托评分程序与资源上限不变。另一台主机（lab-server）从 GitHub 取本分支和两个新钉住的提交，按[安装指南](README.md)完整复验：
+
+| 检查项 | 结果 |
+|---|---|
+| 工具文件与补充包 | `FILES.sha256` 通过；`SUPPLEMENT_OK cases=32 requested=119 extra=39` |
+| 装配 | 先核对 4 个发布原件，再换入通用版；`TREE_OK cases=32 files=890 locked=781 additional=109 generic_routes=19` |
+| 评分锁比对 | `adbfe2a`、`584490e` 均为 `LOCKS_OK cases=32 entries=781` |
+| Dapr 模块目录 | `install-dapr` 复制到 `cases/RW-DAPR-10220/dapr-gomod`；`DAPR_PATHS_AND_CACHE_OK` |
+| 管理员登记 | `BIND_OK count=32/32 score_calls=0`（`adbfe2a`） |
+| 无传输准备 | `PREPARE_OK cases=32 units=23 score_invocations=0`（`adbfe2a`；该计划首单元需 55.1 GiB 剩余空间） |
+| 行为评分 | 参考补丁 `596794c2` → `PASS / ALL_EXPECTED_CELLS_MATCH`；空补丁 → `SEMANTIC_FAIL / REQUIRED_BEHAVIOR_FAILED`，与原路径版本结论一致 |
 
 ## 评分入口索引修复
 

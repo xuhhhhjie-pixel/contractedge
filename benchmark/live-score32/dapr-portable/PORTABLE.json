@@ -1,0 +1,48 @@
+{
+  "case_id": "RW-DAPR-10220",
+  "files": {
+    "evaluation/R5/RW-DAPR-10220/native/BINDING.json": {
+      "original": {
+        "bytes": 3155,
+        "sha256": "febf472a77c00508f4d70195ecdedf4c0be4f41be9393f225b400b0e091425fb"
+      },
+      "portable": {
+        "bytes": 2196,
+        "sha256": "10b68712527dfe2373cae8448fc3faf1cb7a28de503637e23b4f268e40d4de19"
+      }
+    },
+    "evaluation/R5/RW-DAPR-10220/native/NATIVE.json": {
+      "original": {
+        "bytes": 5098,
+        "sha256": "3a0fb1663712e7cc5d6c0ccecd7773669b2644562f5c15a707a2b5881caf6384"
+      },
+      "portable": {
+        "bytes": 5098,
+        "sha256": "f9cfcef8faf233bc53927423c7484dd48c85df9cc08271ae00b17409ec919316"
+      }
+    },
+    "evaluation/R5/RW-DAPR-10220/native/run_dapr_score_release.py": {
+      "original": {
+        "bytes": 11605,
+        "sha256": "895828e34f321bf315f96f352f31cd6a57f578e02b7fa0efb3c2a38c542dda18"
+      },
+      "portable": {
+        "bytes": 13245,
+        "sha256": "002cbfee062ede83eb63f844ea4a4a4e3f6da7349d970c7db93173a159edb424"
+      }
+    },
+    "evaluation/native-release-routes/RW-DAPR-10220.json": {
+      "original": {
+        "bytes": 3144,
+        "sha256": "39595258ce56e30af441e6546c61ac3ebafdf9bd2290dc593fc3b31f1a284550"
+      },
+      "portable": {
+        "bytes": 3144,
+        "sha256": "dc461edf2d722f4fc6c81dca3499b3bfd41c1007a4d5f9361870a025e2049219"
+      }
+    }
+  },
+  "layout": "<case>/evaluation is the evaluation root; the Go module tree is <case>/dapr-gomod",
+  "module_tree_directory": "dapr-gomod",
+  "schema": "contractedge.live-score32.dapr-portable.v1"
+}

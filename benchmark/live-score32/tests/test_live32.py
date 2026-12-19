@@ -183,40 +183,77 @@ class Checks(unittest.TestCase):
         self.assertRaises(ValueError, api.check_modules, self.root, self.doc['dapr_modules'])
 
     def test_dapr_copy_requires_expanded_tree_and_keeps_existing_assets(self):
-        bound = self.root / 'target'
-        bound.mkdir(mode=0o700)
-        cache = self.root / 'cache'
-        source = self.root / 'cases' / api.DAPR / 'evaluation'
-        source.mkdir(parents=True)
-        (source / 'asset').write_bytes(b'original')
+        base = self.root / 'cases' / api.DAPR
+        cache = base / api.DAPR_MODULES
+        (base / 'evaluation').mkdir(parents=True)
         module = self.root / 'gomod'
         value = b'module'
         checksum = hashlib.sha256(b'F\0file\0' + b'600\0' +
                                   len(value).to_bytes(8, 'big') + value).hexdigest()
-        case = {'entry': 'native_release_score.py',
-                'files': {'evaluation/asset': spec(b'original')}}
-        doc = {'cases': {api.DAPR: case},
-               'dapr_modules': dict(members=1, expanded_bytes=len(value), tree=checksum)}
+        doc = dict(self.doc, dapr_modules=dict(members=1, expanded_bytes=len(value), tree=checksum))
         args = (doc, self.root / 'cases', 'install-dapr')
-        with patch.object(api, 'dapr_paths', return_value=(bound, cache)):
+        with patch.object(api, 'dapr_paths', return_value=(base, cache)), \
+                patch.object(api, 'verify_case') as verified:
             with self.assertRaisesRegex(ValueError, 'without --fetch-only'):
                 api.runtime_dapr(*args, module)
             self.assertFalse(cache.exists())
-            self.assertFalse((bound / 'evaluation').exists())
             module.mkdir()
             (module / 'file').write_bytes(value)
             (module / 'file').chmod(0o600)
-            dest = api.runtime_dapr(*args, module)
+            self.assertEqual(api.runtime_dapr(*args, module), base / 'evaluation')
             self.assertEqual((cache / 'file').read_bytes(), value)
-            artifact = dest / 'asset'
-            self.assertEqual(artifact.read_bytes(), b'original')
-            inode = artifact.stat().st_ino
+            inode = (cache / 'file').stat().st_ino
             api.runtime_dapr(*args)
-            self.assertEqual(artifact.stat().st_ino, inode)
-            artifact.write_bytes(b'mismatch')
+            self.assertEqual((cache / 'file').stat().st_ino, inode)
+            (cache / 'file').write_bytes(b'mismatch')
             with self.assertRaises(ValueError):
                 api.runtime_dapr(*args, module)
-            self.assertEqual(artifact.read_bytes(), b'mismatch')
+            self.assertEqual((cache / 'file').read_bytes(), b'mismatch')
+            self.assertTrue(all(c.args[:3] == (base, api.effective(doc)['cases'][api.DAPR], 'evaluation')
+                                for c in verified.call_args_list))
+
+    def test_dapr_portable_package(self):
+        data = api.portable()
+        case = self.doc['cases'][api.DAPR]
+        live = api.effective(self.doc)['cases'][api.DAPR]
+        native_dir = 'evaluation/R5/RW-DAPR-10220/native/'
+        files = {p: (api.PORTABLE / api.relative(p)).read_bytes() for p in data['files']}
+        for p, row in data['files'].items():
+            self.assertEqual(spec(files[p]), row['portable'])
+            self.assertEqual({k: case['files'][p][k] for k in ('sha256', 'bytes')}, row['original'])
+            self.assertEqual(live['files'][p]['lock'], case['files'][p]['lock'])
+        binding = json.loads(files[api.DAPR_BINDING])
+        native = json.loads(files[native_dir + 'NATIVE.json'])
+        route = json.loads(files['evaluation/native-release-routes/RW-DAPR-10220.json'])
+        self.assertEqual(binding['module_cache'], {'path': api.DAPR_MODULES,
+                                                   'tree_sha256': self.doc['dapr_modules']['tree']})
+        self.assertNotIn(b'/home', files[api.DAPR_BINDING])
+        for item in binding['inputs'].values():
+            self.assertEqual(native['files_sha256'][item['path']], item['sha256'])
+            self.assertEqual(live['files'][native_dir + item['path']]['sha256'], item['sha256'])
+        for name, digest in native['files_sha256'].items():
+            self.assertEqual(live['files'][native_dir + name]['sha256'], digest)
+        runner = live['files'][native_dir + 'run_dapr_score_release.py']['sha256']
+        self.assertEqual(route['runner']['sha256'], runner)
+        self.assertEqual(route['managed_cleanup']['sha256'], runner)
+        self.assertEqual(route['runner_binding']['sha256'],
+                         live['files'][native_dir + 'NATIVE.json']['sha256'])
+        self.assertEqual(live['adapter'], spec(files['evaluation/native-release-routes/RW-DAPR-10220.json'])['sha256'])
+        self.assertNotEqual(live['adapter'], case['adapter'])
+        unchanged = set(case['files']) - set(data['files'])
+        self.assertEqual({p: live['files'][p] for p in unchanged}, {p: case['files'][p] for p in unchanged})
+
+    def test_dapr_portable_replaces_only_verified_originals(self):
+        cases = self.root / 'cases'
+        data = api.portable()
+        for p, row in data['files'].items():
+            target = cases / api.DAPR / api.relative(p)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(b'not the publication')
+            break
+        with self.assertRaises(ValueError):
+            api.apply_portable(self.doc, cases)
+        self.assertEqual(target.read_bytes(), b'not the publication')
 
     def test_rebind_only_reads_locations(self):
         cid = 'example'
@@ -287,13 +324,13 @@ class Checks(unittest.TestCase):
         if not archive:
             self.skipTest('Set LIVE32_ARCHIVE to check the published supplement')
         api.unpack(self.doc, Path(archive), self.root)
-        case = self.doc['cases'][api.DAPR]
-        root, cache = api.dapr_paths(self.doc, self.root / 'cases')
-        self.assertTrue(root.is_absolute() and cache.is_absolute())
-        self.assertEqual(root.name, api.DAPR)
-        self.assertEqual(cache.name, 'gomod')
-        self.assertEqual(case['track'], 'R5')
-        self.assertEqual(len(list((self.root / 'cases').iterdir())), 32)
+        cases = self.root / 'cases'
+        data = api.portable()
+        for p, row in data['files'].items():
+            if self.doc['cases'][api.DAPR]['files'][p]['origin'] != 'score':
+                api.check(cases / api.DAPR / api.relative(p), row['original'])
+        self.assertEqual(self.doc['cases'][api.DAPR]['track'], 'R5')
+        self.assertEqual(len(list(cases.iterdir())), 32)
 
 
 if __name__ == '__main__':

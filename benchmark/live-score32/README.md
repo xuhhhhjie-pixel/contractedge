@@ -4,7 +4,7 @@
 
 适用于已具备 118 案的普通组重跑，以及两组共用重跑标准中涉及的 16 案。本次保留原评分文件字节、评分锁和任务版本。原独立评分包 `r3r5-score-20261215` 继续独立发布。两种用途有同名异版文件，按下面的目录结构分别安装。
 
-**只给评价侧使用。** 包含隔离判定程序、校准补丁、历史校准元数据及部分固定路径。下载目录、管理员根、工具目录和 GT 均应留在模型、检索工具和候选容器可见范围之外。请勿把当前仓库根或评分目录整体挂进生成环境。上游源码、测试和依赖沿用各自许可，见[第三方声明](../../THIRD_PARTY_NOTICES.md)及相应发行包。
+**只给评价侧使用。** 包含隔离判定程序、校准补丁和历史校准元数据。下载目录、管理员根、工具目录和 GT 均应留在模型、检索工具和候选容器可见范围之外。请勿把当前仓库根或评分目录整体挂进生成环境。上游源码、测试和依赖沿用各自许可，见[第三方声明](../../THIRD_PARTY_NOTICES.md)及相应发行包。
 
 | 入口 | 案数 | 交付内容 |
 |---|---:|---|
@@ -16,7 +16,7 @@
 
 ## 旧安装需要重建
 
-早期装配的 872 项缺少 18 个通用入口读取的 `evaluation/manifest.jsonl`。即使评分登记、权限探针和 `describe` 都通过，实际选择适配器时仍会报 `PRIVATE_ROUTING_INVALID`。先用本版 `check` 复核。若缺少索引，请保留旧目录和已有实验记录，复用原下载缓存，在新路径依次执行 `assemble`、`check`、Dapr 路径核查、`bind` 和无传输准备。已有冻结保持原版本和身份。仅替换代码无法修复旧装配。
+早期装配的 872 项缺少 18 个通用入口读取的 `evaluation/manifest.jsonl`。即使评分登记、权限探针和 `describe` 都通过，实际选择适配器时仍会报 `PRIVATE_ROUTING_INVALID`。先用本版 `check` 复核。若缺少索引，请保留旧目录和已有实验记录，复用原下载缓存，在新路径依次执行 `assemble`、`check`、Dapr 模块安装、`bind` 和无传输准备。已有冻结保持原版本和身份。仅替换代码无法修复旧装配。
 
 本版在全新的案例根中按照冻结路径与摘要生成 18 份单案索引，保留已锁定的第 19 份。19 份均与原始评分目录逐字节一致。增量压缩包、119 条缺项、原评分器、判定条件、镜像和运行预算均保持不变。
 
@@ -26,8 +26,10 @@
 
 | 用途 | 受验提交 |
 |---|---|
-| 延续协作者原 118 案的普通组设置 | [624b84e7ac6f8220bb5030b3115f0fbc11ce6ce5](https://github.com/xuhhhhjie-pixel/contractedge/commit/624b84e7ac6f8220bb5030b3115f0fbc11ce6ce5) |
-| 50 案普通组与研究组同条件配对 | [10981013a418f35d4f96060da0f95327e01d5d5c](https://github.com/xuhhhhjie-pixel/contractedge/commit/10981013a418f35d4f96060da0f95327e01d5d5c) |
+| 普通组 150 案（118 案原设置加本补充 32 案） | [adbfe2acfc6c125d6d4391f94a13d85ab95441c9](https://github.com/xuhhhhjie-pixel/contractedge/commit/adbfe2acfc6c125d6d4391f94a13d85ab95441c9) |
+| 50 案普通组与研究组同条件配对 | [584490e6260e0258ac11ddc1a88cac7453c224dc](https://github.com/xuhhhhjie-pixel/contractedge/commit/584490e6260e0258ac11ddc1a88cac7453c224dc) |
+
+两个提交分别在 `624b84e`（118 案第 1–20 轮）和 `1098101`（配对标准）之上，只把 `RW-DAPR-10220` 的评分锁指向第 3 节的通用评分包。普通组提交还包含第 21 轮已使用的 `a44018f`（`.o`/`.build_opts` 残留规则）；配对提交还包含研究组实际运行的 50 案选例 `f41cbbf`（`docs/research/ours50`）。其余 31 案的评分锁与原提交逐字节相同。
 
 ```bash
 set -euo pipefail
@@ -49,7 +51,7 @@ python3 -B live32.py verify --archive "$SUP"
 已有独立检出和锁定环境的操作者可直接设置 `SYS`、`PY`。从零准备实验代码可使用以下命令。配对实验请将 `REV` 换成上表第二个完整提交，两个角色保持相同版本。
 
 ```bash
-REV=624b84e7ac6f8220bb5030b3115f0fbc11ce6ce5
+REV=adbfe2acfc6c125d6d4391f94a13d85ab95441c9
 git clone --no-checkout --filter=blob:none https://github.com/xuhhhhjie-pixel/contractedge.git "$STORE/live"
 git -C "$STORE/live" checkout --detach "$REV"
 export SYS="$STORE/live/system"
@@ -84,23 +86,16 @@ export PY="$STORE/venv/bin/python"
 "$PY" -B live32.py stage-public --cache "$STORE/cache" --system "$SYS" --out "$STORE/rebuilt"
 ```
 
-## 3. 核对 Dapr 的固定路径
+## 3. 安装 Dapr 的 Go 模块目录
 
-`RW-DAPR-10220` 要核对 6 个冻结输入和一棵只读 Go 模块目录。保留原 `BINDING.json` 和路径。该案在 150 案内，不在配对 50 案内。
+`RW-DAPR-10220` 的原发布绑定写死了发布者主机上的绝对路径，只能在那台主机或经主机专属改写后评分。本版改为**通用评分包**，见 [`dapr-portable/`](dapr-portable/PORTABLE.json)。
 
-```bash
-"$PY" -B live32.py paths --root "$STORE/assembled"
-if "$PY" -B live32.py check-dapr --root "$STORE/assembled"
-then
-  echo 'Dapr 已就绪，直接进入第 4 节'
-else
-  echo '须先检查下列路径和缓存，暂缓第 4 节'
-fi
-```
+- 6 个冻结输入、模块树摘要、两个镜像、评分器委托程序和资源上限全部不变。
+- 只改 4 个文件：`BINDING.json` 的输入改为相对原生目录的路径；`run_dapr_score_release.py` 在每次评分前把相对路径解析成私有的 `BINDING.resolved.json` 再交给原委托程序；`NATIVE.json` 与路由文件随之更新摘要。
+- `assemble` 先按原摘要核对已发布的 4 个原件，再换成通用版。`PORTABLE.json` 同时登记原件与通用版的大小和 SHA-256。
+- 布局固定为：评估根 `cases/RW-DAPR-10220/evaluation`，Go 模块目录 `cases/RW-DAPR-10220/dapr-gomod`。不需要管理员预建目录，也不依赖主机路径。该案在 150 案内，不在配对 50 案内。
 
-若出现 `DAPR_PATHS_AND_CACHE_OK`，跳过本节余下步骤。否则核对 `DAPR_EVALUATION` 和 `DAPR_GOMOD`。缺目录时，请让管理员在隔离的评分主机上为运行账号准备两个路径的**父目录**，属主为当前用户，权限为 0700，无符号链接。已有路径若身份不符，先检查原件及账号。安装器会拒绝覆盖已有目录。
-
-**新机器须完整安装模块。** 原独立评分包的 `--fetch-only` 只缓存下载件，后续复制需要展开的 `$CE90_HOME/gomod`。若此前执行过该选项，保留缓存，用下面的完整命令续装。安装需要 Linux x86-64、非 root 用户、Git、使用 containerd 镜像存储的 rootless Docker。安装器校验 2 个镜像和 166 个模块归档，缺镜像时按原包规则加载。命令中的 `--proxy cn` 优先选用国内 Go 镜像，直接访问官方源时可省略。模块目录展开约 2.82 GB，复制到固定路径时还需容纳一份副本。安装和核验都不发起行为评分。
+**新机器须完整安装模块。** 原独立评分包的 `--fetch-only` 只缓存下载件，后续复制需要展开的 `$CE90_HOME/gomod`。若此前执行过该选项，保留缓存，用下面的完整命令续装。安装需要 Linux x86-64、非 root 用户、Git、使用 containerd 镜像存储的 rootless Docker。安装器校验 2 个镜像和 166 个模块归档，缺镜像时按原包规则加载。命令中的 `--proxy cn` 优先选用国内 Go 镜像，直接访问官方源时可省略。模块目录展开约 2.82 GB，复制进装配目录时还需容纳一份副本。安装和核验都不发起行为评分。
 
 ```bash
 unset DOCKER_CONTEXT
@@ -120,9 +115,11 @@ test -d "$CE90_HOME/gomod"
 "$PY" -B live32.py check-dapr --root "$STORE/assembled"
 ```
 
-完整安装及验证应分别返回 `READY`。最后一步会按文件类型、权限、相对路径和内容核对 91,929 个条目。若已有经核验的展开目录，可在 `install-dapr` 中直接传入其绝对路径，随后执行 `check-dapr`。
+完整安装及验证应分别返回 `READY`。`install-dapr` 把模块目录复制到 `cases/RW-DAPR-10220/dapr-gomod`，`check-dapr` 按文件类型、权限、相对路径和内容核对 91,929 个条目，最后输出 `DAPR_PATHS_AND_CACHE_OK`。`paths` 只打印这两个位置。
 
-若主机不具备该布局，允许先用 `bind --skip-dapr` 验收其余 31 案。跳过时不可宣称 32 案或 150 案齐备。安装器不会自行创建系统账号、修改冻结绑定或提权。
+Dapr 评分前会检查临时目录至少有 18 GiB 空闲，不足时返回 `INFRA_ERROR: insufficient runner scratch capacity`，不产生评分结论。
+
+若暂时无法安装模块目录，允许先用 `bind --skip-dapr` 验收其余 31 案。跳过时不可宣称 32 案或 150 案齐备。
 
 ## 4. 新建管理员登记并执行无调用验收
 
@@ -158,6 +155,6 @@ mkdir -p "$MSWEA_GLOBAL_CONFIG_DIR"
 
 ## 使用边界
 
-- 保持协作者已运行 118 案的实验设置时，请固定其原提交和原参数，单独为剩余案例准备身份。要做严格配对，推荐在[同一版本](https://github.com/xuhhhhjie-pixel/contractedge/blob/10981013a418f35d4f96060da0f95327e01d5d5c/docs/PAIRED_RERUN_STANDARD_ZH.md)分别准备普通组和研究组。不可把旧普通组结果自动当作同条件配对。
+- 保持协作者已运行 118 案的实验设置时，请固定其原提交和原参数，单独为剩余案例准备身份。要做严格配对，推荐在[同一版本](https://github.com/xuhhhhjie-pixel/contractedge/blob/584490e6260e0258ac11ddc1a88cac7453c224dc/docs/PAIRED_RERUN_STANDARD_ZH.md)分别准备普通组和研究组。不可把旧普通组结果自动当作同条件配对。
 - 遇到 `LOCKS_OK` 后仍然失败，请依次核对容器镜像、运行账号、输入路径、权限、剩余字节和 inode。`prepare_round.py` 还会检查主机资源与前序依赖。文件核验不能预测独立评分结果。
 - [验收口径与来源](VALIDATION_ZH.md)列出文件数量与核验范围。本工具不包含模型凭据、资金授权、正式领取记录或生产执行锁，不启动模型或正式独立评分。

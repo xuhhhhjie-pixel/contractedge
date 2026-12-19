@@ -1,0 +1,110 @@
+{
+  "broken": {
+    "path": "R5/RW-DAPR-10220/native/inputs/contractedge/benchmark-ready-export/benchmark/ContractEdge-formal150-v1-build/evaluation/R5/RW-DAPR-10220/broken-source.tar.gz",
+    "sha256": "bd09fde66e4a5b90fab7374787e9b0e48682642f2a9f9e43b53c7ba174902ce8"
+  },
+  "case_id": "RW-DAPR-10220",
+  "managed_cleanup": {
+    "path": "R5/RW-DAPR-10220/native/run_dapr_score_release.py",
+    "sha256": "002cbfee062ede83eb63f844ea4a4a4e3f6da7349d970c7db93173a159edb424"
+  },
+  "native_adapter": {
+    "path": "R5/RW-DAPR-10220/native/inputs/contractedge/audits/r3-r5-v3.2-acceptance-20261124/evidence/remediation/RW-DAPR-10220/target-request-observation/adapter.json",
+    "sha256": "eafc42b3ab255f61d5b0af9c345a126fdad9bc6626b8cfb4a23631dcf7a9ddc4"
+  },
+  "output_kind": "directory",
+  "permission": {
+    "broken_archive": "R5/RW-DAPR-10220/native/inputs/contractedge/benchmark-ready-export/benchmark/ContractEdge-formal150-v1-build/evaluation/R5/RW-DAPR-10220/broken-source.tar.gz",
+    "broken_sha256": "bd09fde66e4a5b90fab7374787e9b0e48682642f2a9f9e43b53c7ba174902ce8",
+    "forbidden_paths": [
+      "**/*_test.go",
+      "**/contractedge*",
+      "**/go.mod",
+      "**/go.sum",
+      "**/testdata/**",
+      ".contractedge-deps/**",
+      "evaluator/**",
+      "go.mod",
+      "go.sum",
+      "oracle/**",
+      "private/**",
+      "vendor/**",
+      "verifier/**"
+    ],
+    "patchable_paths": [
+      "**/*.go",
+      "*.go"
+    ],
+    "resources": {
+      "cpus": 2,
+      "memory_bytes": 7516192768,
+      "pids": 256
+    },
+    "runtime_image": "golang:1.26.8-bookworm@sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+    "source_mount_mode": "readonly",
+    "timeouts_seconds": {
+      "build": 1200
+    }
+  },
+  "result": {
+    "bindings": {
+      "adapter_sha256": "adapter",
+      "case_id": "case",
+      "patch_sha256": "patch",
+      "source_sha256": "broken"
+    },
+    "schema_version": "contractedge.dapr_native_routing_proposal.v1",
+    "statuses": {
+      "BUILD_FAIL": {
+        "exit_codes": [
+          1
+        ],
+        "reason_codes": [
+          "DAPR_BUILD_FAIL"
+        ]
+      },
+      "INFRA_ERROR": {
+        "exit_codes": [
+          1
+        ],
+        "reason_codes": [
+          "DAPR_INFRA_ERROR"
+        ]
+      },
+      "INVALID_PATCH": {
+        "exit_codes": [
+          1
+        ],
+        "reason_codes": [
+          "DAPR_INVALID_PATCH"
+        ]
+      },
+      "PASS": {
+        "exit_codes": [
+          0
+        ],
+        "reason_codes": [
+          "DAPR_PASS"
+        ]
+      },
+      "SEMANTIC_FAIL": {
+        "exit_codes": [
+          1
+        ],
+        "reason_codes": [
+          "DAPR_SEMANTIC_FAIL"
+        ]
+      }
+    }
+  },
+  "runner": {
+    "path": "R5/RW-DAPR-10220/native/run_dapr_score_release.py",
+    "sha256": "002cbfee062ede83eb63f844ea4a4a4e3f6da7349d970c7db93173a159edb424"
+  },
+  "runner_binding": {
+    "path": "R5/RW-DAPR-10220/native/NATIVE.json",
+    "sha256": "f9cfcef8faf233bc53927423c7484dd48c85df9cc08271ae00b17409ec919316"
+  },
+  "schema_version": "contractedge.native_release_score_route.v1",
+  "timeout_seconds": 3300
+}

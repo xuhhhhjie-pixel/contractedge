@@ -17,10 +17,16 @@ import time
 import urllib.request
 
 HERE = Path(__file__).resolve().parent
-MANIFEST_SHA256 = 'a2b34a80fc4816e3622e5ab81f680f5f4e00411ac3598c40f4d40ef5932aa9a6'
+MANIFEST_SHA256 = '2f746473f9e35b59e2249f82e6efee5b6096af586028d3ed8aec56537378d099'
 BASE_URL = 'https://github.com/xuhhhhjie-pixel/contractedge/releases/download'
 DAPR = 'RW-DAPR-10220'
 DAPR_BINDING = 'evaluation/R5/RW-DAPR-10220/native/BINDING.json'
+# The published Dapr binding pinned absolute paths of the publisher host. The kit verifies the
+# published originals, then installs the portable package recorded here: inputs relative to the
+# native directory and the Go module tree at <case>/dapr-gomod next to the evaluation root.
+PORTABLE = HERE / 'dapr-portable'
+PORTABLE_SHA256 = '6ffc6a5346f7ec5709838f1f6d46c410ad21c1a0401917c1acd0bcf2b79b3df9'
+DAPR_MODULES = 'dapr-gomod'
 BLOCK = 1024 * 1024
 
 
@@ -105,7 +111,49 @@ def manifest():
     return doc
 
 
+def portable():
+    """The four Dapr files that differ from the publication, with both identities."""
+    raw = (PORTABLE / 'PORTABLE.json').read_bytes()
+    require(hashlib.sha256(raw).hexdigest() == PORTABLE_SHA256, 'Changed dapr-portable/PORTABLE.json')
+    data = json.loads(raw)
+    require(data['schema'] == 'contractedge.live-score32.dapr-portable.v1' and data['case_id'] == DAPR
+            and data['module_tree_directory'] == DAPR_MODULES and len(data['files']) == 4,
+            'Invalid portable Dapr record')
+    for p, row in data['files'].items():
+        require(relative(p).parts[0] == 'evaluation', p)
+        check(PORTABLE / relative(p), row['portable'])
+    return data
+
+
+def effective(doc):
+    """The roster as installed: the Dapr case carries its portable files and route identity."""
+    data = portable()
+    out = dict(doc, cases=dict(doc['cases']))
+    case = dict(out['cases'][DAPR], files=dict(out['cases'][DAPR]['files']))
+    for p, row in data['files'].items():
+        original = case['files'][p]
+        require({k: original[k] for k in ('sha256', 'bytes')} == row['original'],
+                f'Portable record does not start from the published file: {p}')
+        case['files'][p] = dict(original, **row['portable'])
+        if original['sha256'] == case['adapter']:
+            case['adapter'] = row['portable']['sha256']
+    out['cases'][DAPR] = case
+    return out
+
+
+def apply_portable(doc, cases):
+    """Replace the verified published Dapr originals with the portable package."""
+    for p, row in portable()['files'].items():
+        target = cases / DAPR / relative(p)
+        check(target, row['original'])
+        target.unlink()
+        with (PORTABLE / relative(p)).open('rb') as src:
+            put(src, target, row['portable'])
+    print('DAPR_PORTABLE_APPLIED files=4', flush=True)
+
+
 def compare_locks(doc, system):
+    doc = effective(doc)
     release = system / 'release'
     roster = read(release / 'main140_cases.json')['cases']
     source = read(release / 'main140_score_locks.json')
@@ -468,6 +516,7 @@ def verify_case(root, case, group=None):
 
 
 def verify_tree(doc, installation):
+    doc = effective(doc)
     root = installation.resolve(strict=True) / 'cases'
     for c, case in doc['cases'].items():
         verify_case(root / c, case)
@@ -483,6 +532,7 @@ def assemble(doc, args):
         stage_kit(doc, args.cache, root / 'cases')
         stage_objects(doc, root / 'cases', args)
         require(stage_routing(doc, root / 'cases') == 18, 'Unexpected routing inventory')
+        apply_portable(doc, root / 'cases')
         verify_tree(doc, root)
         publish(root, args.out)
     print('ASSEMBLED', args.out)
@@ -514,24 +564,21 @@ def check_modules(root, expected):
 
 
 def dapr_paths(doc, cases):
-    case = doc['cases'][DAPR]
-    path = cases / DAPR / DAPR_BINDING
+    """The portable layout: <case>/evaluation and the Go module tree <case>/dapr-gomod."""
+    case = effective(doc)['cases'][DAPR]
+    base = cases.resolve(strict=True) / DAPR
+    path = base / DAPR_BINDING
     check(path, case['files'][DAPR_BINDING])
     binding = read(path)
-    roots = set()
+    native = PurePosixPath(DAPR_BINDING).parent
     for item in binding['inputs'].values():
-        p = Path(item['path'])
-        require(p.is_absolute() and 'evaluation' in p.parts, 'Bad Dapr binding')
-        n = p.parts.index('evaluation')
-        roots.add(Path(*p.parts[:n]))
-        row = case['files'][Path(*p.parts[n:]).as_posix()]
-        require(row['sha256'] == item['sha256'], 'Incorrect bound Dapr input')
-    require(len(roots) == 1 and binding['case_id'] == DAPR, 'Ambiguous Dapr binding')
-    require(binding['module_cache']['tree_sha256'] == doc['dapr_modules']['tree'],
+        row = case['files'].get((native / relative(item['path']).as_posix()).as_posix())
+        require(row is not None and row['sha256'] == item['sha256'], 'Incorrect bound Dapr input')
+    require(binding['case_id'] == DAPR and binding.get('path_base') == 'contractedge.dapr_portable_binding.v1',
+            'Not the portable Dapr binding')
+    require(binding['module_cache'] == {'path': DAPR_MODULES, 'tree_sha256': doc['dapr_modules']['tree']},
             'Unknown Dapr module binding')
-    cache = Path(binding['module_cache']['path'])
-    require(cache.is_absolute(), 'Expected an absolute cache path')
-    return roots.pop(), cache
+    return base, base / DAPR_MODULES
 
 
 def runtime_dapr(doc, cases, action, gomod=None):
@@ -539,33 +586,18 @@ def runtime_dapr(doc, cases, action, gomod=None):
     print(f'DAPR_EVALUATION={bound / "evaluation"}\nDAPR_GOMOD={cache}', flush=True)
     if action == 'paths':
         return
-    case = doc['cases'][DAPR]
-    if action == 'install-dapr':
-        for parent in (bound, cache.parent):
-            require(parent.resolve(strict=True) == parent and parent.is_dir()
-                    and parent.stat().st_uid == os.getuid() and not parent.stat().st_mode & 0o022,
-                    f'Administrator must provision a private real parent owned by this user: {parent}')
-        if not os.path.lexists(cache):
-            require(gomod is not None and gomod.is_dir(),
-                    'Pass the expanded CE90 gomod directory with --gomod. '
-                    'Run score.py install --case RW-DAPR-10220 without --fetch-only first.')
-            check_modules(gomod, doc['dapr_modules'])
-            with new_tree(cache) as tmp:
-                target = Path(tmp) / 'gomod'
-                shutil.copytree(gomod, target, symlinks=True)
-                check_modules(target, doc['dapr_modules'])
-                publish(target, cache)
-        if not os.path.lexists(bound / 'evaluation'):
-            verify_case(cases / DAPR, case)
-            with new_tree(bound / 'evaluation') as tmp:
-                target = Path(tmp)
-                for p, spec in case['files'].items():
-                    if p.startswith('evaluation/'):
-                        with (cases / DAPR / p).open('rb') as src:
-                            put(src, target / relative(p), spec)
-                verify_case(target, case, 'evaluation')
-                publish(target / 'evaluation', bound / 'evaluation')
+    case = effective(doc)['cases'][DAPR]
     verify_case(bound, case, 'evaluation')
+    if action == 'install-dapr' and not os.path.lexists(cache):
+        require(gomod is not None and gomod.is_dir(),
+                'Pass the expanded CE90 gomod directory with --gomod. '
+                'Run score.py install --case RW-DAPR-10220 without --fetch-only first.')
+        check_modules(gomod, doc['dapr_modules'])
+        with new_tree(cache) as tmp:
+            target = Path(tmp) / 'gomod'
+            shutil.copytree(gomod, target, symlinks=True)
+            check_modules(target, doc['dapr_modules'])
+            publish(target, cache)
     check_modules(cache, doc['dapr_modules'])
     print('DAPR_PATHS_AND_CACHE_OK')
     return bound / 'evaluation'

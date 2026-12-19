@@ -1,0 +1,40 @@
+{
+  "approved_classifier_sha256": "8ed08a4a7430f8eff3445096196e1721159d64dc703a1f224c0ae7e8c2ac3ec0",
+  "case_id": "RW-DAPR-10220",
+  "images": {
+    "build": "sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d",
+    "observe": "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b"
+  },
+  "inputs": {
+    "accessor": {
+      "path": "inputs/contractedge/benchmark-ready-export/benchmark/ContractEdge-formal150-v1-build/evaluation/R5/RW-DAPR-10220/raw-producer-v3/patcher_accessor.go",
+      "sha256": "cffbbe1fe6e255c3d1813c057dc2906b56af47ab0a45b51cc7b3569ee8e9af42"
+    },
+    "approved_adapter": {
+      "path": "inputs/contractedge/audits/r3-r5-v3.2-acceptance-20261124/evidence/remediation/RW-DAPR-10220/target-request-observation/adapter.json",
+      "sha256": "eafc42b3ab255f61d5b0af9c345a126fdad9bc6626b8cfb4a23631dcf7a9ddc4"
+    },
+    "observer": {
+      "path": "inputs/contractedge/audits/r3-r5-v3.2-acceptance-20261124/evidence/tools/dapr_bootstrap_observer.py",
+      "sha256": "e5ac1d6ff9eb167d10e3a02c0fd345dc06bd294c16be7279d7d0c59bd2769c07"
+    },
+    "production_adapter": {
+      "path": "inputs/contractedge/benchmark-ready-export/benchmark/ContractEdge-formal150-v1-build/evaluation/R5/RW-DAPR-10220/adapter-v2-attempt3.json",
+      "sha256": "942793896b9521cbcb9510daf2aad46e42d6c15039f8afde6999d9e15c620c71"
+    },
+    "source": {
+      "path": "inputs/contractedge/benchmark-ready-export/benchmark/ContractEdge-formal150-v1-build/evaluation/R5/RW-DAPR-10220/broken-source.tar.gz",
+      "sha256": "bd09fde66e4a5b90fab7374787e9b0e48682642f2a9f9e43b53c7ba174902ce8"
+    },
+    "wrapper": {
+      "path": "inputs/contractedge/audits/r3-r5-v3.2-acceptance-20261124/evidence/runs/RW-DAPR-10220/documented-native-stable-bootstrap-calibration/bootstrap-probe.go",
+      "sha256": "dc3d3e82d93e7b2711292d7ecaded812739309a175696c1b06824913f1627180"
+    }
+  },
+  "module_cache": {
+    "path": "dapr-gomod",
+    "tree_sha256": "0990c1170332f78453d3509ea9aa36625d87e3c97a9bd362cd3175e5f683e710"
+  },
+  "path_base": "contractedge.dapr_portable_binding.v1",
+  "plan_sha256": "406bb16aaa990362f3b5796f82a5170e9707e8063e522bc03eff3c97501261b8"
+}
