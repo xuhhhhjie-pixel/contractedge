@@ -1,0 +1,25 @@
+{
+ "mode": "baseline",
+ "rerun_standard": "baseline-rerun-v3-20261216",
+ "resource_wait_policy": "resource-admission-wait-v1",
+ "units": [
+  {
+   "planning_unit": 1,
+   "planning_seed_only": 2026121825,
+   "case_order": [
+    "R4-PROVIDER-UPJET-AWS-2182",
+    "R3-YTT-550"
+   ],
+   "arm_order": [
+    {
+     "case": "R4-PROVIDER-UPJET-AWS-2182",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R3-YTT-550",
+     "arm": "BASELINE"
+    }
+   ]
+  }
+ ]
+}

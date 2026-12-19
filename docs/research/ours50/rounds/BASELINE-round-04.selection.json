@@ -1,0 +1,43 @@
+{
+ "mode": "baseline",
+ "rerun_standard": "baseline-rerun-v3-20261216",
+ "resource_wait_policy": "resource-admission-wait-v1",
+ "units": [
+  {
+   "planning_unit": 1,
+   "planning_seed_only": 2026121807,
+   "case_order": [
+    "R3-KOMPOSE-2124",
+    "R4-CLUSTER-API-OPENSTACK-3319"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-KOMPOSE-2124",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R4-CLUSTER-API-OPENSTACK-3319",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 2,
+   "planning_seed_only": 2026121808,
+   "case_order": [
+    "RW-PROMETHEUS-16340",
+    "R3-KPT-4673"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-PROMETHEUS-16340",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R3-KPT-4673",
+     "arm": "BASELINE"
+    }
+   ]
+  }
+ ]
+}

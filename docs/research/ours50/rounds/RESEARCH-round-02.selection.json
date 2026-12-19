@@ -1,0 +1,53 @@
+{
+ "mode": "research",
+ "rerun_standard": "baseline-rerun-v3-20261216",
+ "research_investigation": "investigation-window-v3",
+ "research_public_feedback": "public-feedback-v3",
+ "resource_wait_policy": "resource-admission-wait-v1",
+ "research_case_options": {
+  "RW-KUBE-STATE-METRICS-2955": {},
+  "R3-HELM-9175": {},
+  "RW-CAND-068": {},
+  "R4-PROVIDER-HELM-408": {
+   "public_dependency_locator": "public-dependency-locator-v1"
+  }
+ },
+ "units": [
+  {
+   "planning_unit": 1,
+   "planning_seed_only": 2026121803,
+   "case_order": [
+    "RW-KUBE-STATE-METRICS-2955",
+    "R3-HELM-9175"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-KUBE-STATE-METRICS-2955",
+     "arm": "RESEARCH"
+    },
+    {
+     "case": "R3-HELM-9175",
+     "arm": "RESEARCH"
+    }
+   ]
+  },
+  {
+   "planning_unit": 2,
+   "planning_seed_only": 2026121804,
+   "case_order": [
+    "RW-CAND-068",
+    "R4-PROVIDER-HELM-408"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CAND-068",
+     "arm": "RESEARCH"
+    },
+    {
+     "case": "R4-PROVIDER-HELM-408",
+     "arm": "RESEARCH"
+    }
+   ]
+  }
+ ]
+}

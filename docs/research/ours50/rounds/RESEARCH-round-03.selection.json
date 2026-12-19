@@ -1,0 +1,51 @@
+{
+ "mode": "research",
+ "rerun_standard": "baseline-rerun-v3-20261216",
+ "research_investigation": "investigation-window-v3",
+ "research_public_feedback": "public-feedback-v3",
+ "resource_wait_policy": "resource-admission-wait-v1",
+ "research_case_options": {
+  "R4-ACK-S3-2965": {},
+  "R3-KOMPOSE-1887": {},
+  "RW-CAND-081": {},
+  "RW-ARGO-CD-27136": {}
+ },
+ "units": [
+  {
+   "planning_unit": 1,
+   "planning_seed_only": 2026121805,
+   "case_order": [
+    "R4-ACK-S3-2965",
+    "R3-KOMPOSE-1887"
+   ],
+   "arm_order": [
+    {
+     "case": "R4-ACK-S3-2965",
+     "arm": "RESEARCH"
+    },
+    {
+     "case": "R3-KOMPOSE-1887",
+     "arm": "RESEARCH"
+    }
+   ]
+  },
+  {
+   "planning_unit": 2,
+   "planning_seed_only": 2026121806,
+   "case_order": [
+    "RW-CAND-081",
+    "RW-ARGO-CD-27136"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CAND-081",
+     "arm": "RESEARCH"
+    },
+    {
+     "case": "RW-ARGO-CD-27136",
+     "arm": "RESEARCH"
+    }
+   ]
+  }
+ ]
+}

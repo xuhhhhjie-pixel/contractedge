@@ -1,0 +1,43 @@
+{
+ "mode": "baseline",
+ "rerun_standard": "baseline-rerun-v3-20261216",
+ "resource_wait_policy": "resource-admission-wait-v1",
+ "units": [
+  {
+   "planning_unit": 1,
+   "planning_seed_only": 2026121821,
+   "case_order": [
+    "R3-UPJET-593",
+    "RW-CAND-166"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-UPJET-593",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CAND-166",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 2,
+   "planning_seed_only": 2026121822,
+   "case_order": [
+    "RW-IMAGE-REFLECTOR-824",
+    "R4-PROVIDER-UPJET-AWS-2117"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-IMAGE-REFLECTOR-824",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R4-PROVIDER-UPJET-AWS-2117",
+     "arm": "BASELINE"
+    }
+   ]
+  }
+ ]
+}

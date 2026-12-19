@@ -1,0 +1,56 @@
+{
+ "mode": "research",
+ "rerun_standard": "baseline-rerun-v3-20261216",
+ "research_investigation": "investigation-window-v3",
+ "research_public_feedback": "public-feedback-v3",
+ "resource_wait_policy": "resource-admission-wait-v1",
+ "research_case_options": {
+  "R3-YTT-1000": {
+   "public_dependency_locator": "public-dependency-locator-v1",
+   "post_edit_public_validation": "post-edit-public-validation-v1"
+  },
+  "RW-THANOS-6503": {
+   "public_dependency_locator": "public-dependency-locator-v1"
+  },
+  "RW-HELM-KEDA-HTTP-LOGGING-001": {},
+  "RW-PROMETHEUS-OPERATOR-8739": {}
+ },
+ "units": [
+  {
+   "planning_unit": 1,
+   "planning_seed_only": 2026121823,
+   "case_order": [
+    "R3-YTT-1000",
+    "RW-THANOS-6503"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-YTT-1000",
+     "arm": "RESEARCH"
+    },
+    {
+     "case": "RW-THANOS-6503",
+     "arm": "RESEARCH"
+    }
+   ]
+  },
+  {
+   "planning_unit": 2,
+   "planning_seed_only": 2026121824,
+   "case_order": [
+    "RW-HELM-KEDA-HTTP-LOGGING-001",
+    "RW-PROMETHEUS-OPERATOR-8739"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-HELM-KEDA-HTTP-LOGGING-001",
+     "arm": "RESEARCH"
+    },
+    {
+     "case": "RW-PROMETHEUS-OPERATOR-8739",
+     "arm": "RESEARCH"
+    }
+   ]
+  }
+ ]
+}

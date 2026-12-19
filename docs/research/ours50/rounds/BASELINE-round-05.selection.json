@@ -1,0 +1,43 @@
+{
+ "mode": "baseline",
+ "rerun_standard": "baseline-rerun-v3-20261216",
+ "resource_wait_policy": "resource-admission-wait-v1",
+ "units": [
+  {
+   "planning_unit": 1,
+   "planning_seed_only": 2026121809,
+   "case_order": [
+    "RW-CAND-086",
+    "RW-ARGO-ROLLOUTS-4604"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CAND-086",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-ARGO-ROLLOUTS-4604",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 2,
+   "planning_seed_only": 2026121810,
+   "case_order": [
+    "R4-EXTERNAL-SECRETS-6933",
+    "R3-KPT-4746"
+   ],
+   "arm_order": [
+    {
+     "case": "R4-EXTERNAL-SECRETS-6933",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R3-KPT-4746",
+     "arm": "BASELINE"
+    }
+   ]
+  }
+ ]
+}

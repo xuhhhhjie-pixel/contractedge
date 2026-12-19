@@ -1,0 +1,51 @@
+{
+ "mode": "research",
+ "rerun_standard": "baseline-rerun-v3-20261216",
+ "research_investigation": "investigation-window-v3",
+ "research_public_feedback": "public-feedback-v3",
+ "resource_wait_policy": "resource-admission-wait-v1",
+ "research_case_options": {
+  "R3-UPJET-593": {},
+  "RW-CAND-166": {},
+  "RW-IMAGE-REFLECTOR-824": {},
+  "R4-PROVIDER-UPJET-AWS-2117": {}
+ },
+ "units": [
+  {
+   "planning_unit": 1,
+   "planning_seed_only": 2026121821,
+   "case_order": [
+    "R3-UPJET-593",
+    "RW-CAND-166"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-UPJET-593",
+     "arm": "RESEARCH"
+    },
+    {
+     "case": "RW-CAND-166",
+     "arm": "RESEARCH"
+    }
+   ]
+  },
+  {
+   "planning_unit": 2,
+   "planning_seed_only": 2026121822,
+   "case_order": [
+    "RW-IMAGE-REFLECTOR-824",
+    "R4-PROVIDER-UPJET-AWS-2117"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-IMAGE-REFLECTOR-824",
+     "arm": "RESEARCH"
+    },
+    {
+     "case": "R4-PROVIDER-UPJET-AWS-2117",
+     "arm": "RESEARCH"
+    }
+   ]
+  }
+ ]
+}

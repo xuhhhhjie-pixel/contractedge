@@ -1,0 +1,59 @@
+{
+ "mode": "research",
+ "rerun_standard": "baseline-rerun-v3-20261216",
+ "research_investigation": "investigation-window-v3",
+ "research_public_feedback": "public-feedback-v3",
+ "resource_wait_policy": "resource-admission-wait-v1",
+ "research_case_options": {
+  "R3-KUBESPAWNER-451": {
+   "public_dependency_locator": "public-dependency-locator-v1",
+   "post_edit_public_validation": "post-edit-public-validation-v1"
+  },
+  "R3-KUBESPAWNER-654": {
+   "public_dependency_locator": "public-dependency-locator-v1",
+   "post_edit_public_validation": "post-edit-public-validation-v1"
+  },
+  "RW-CAND-103": {},
+  "RW-CLUSTER-API-13937": {
+   "public_dependency_locator": "public-dependency-locator-v1"
+  }
+ },
+ "units": [
+  {
+   "planning_unit": 1,
+   "planning_seed_only": 2026121813,
+   "case_order": [
+    "R3-KUBESPAWNER-451",
+    "R3-KUBESPAWNER-654"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-KUBESPAWNER-451",
+     "arm": "RESEARCH"
+    },
+    {
+     "case": "R3-KUBESPAWNER-654",
+     "arm": "RESEARCH"
+    }
+   ]
+  },
+  {
+   "planning_unit": 2,
+   "planning_seed_only": 2026121814,
+   "case_order": [
+    "RW-CAND-103",
+    "RW-CLUSTER-API-13937"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CAND-103",
+     "arm": "RESEARCH"
+    },
+    {
+     "case": "RW-CLUSTER-API-13937",
+     "arm": "RESEARCH"
+    }
+   ]
+  }
+ ]
+}

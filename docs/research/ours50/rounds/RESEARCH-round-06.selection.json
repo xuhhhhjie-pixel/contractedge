@@ -1,0 +1,53 @@
+{
+ "mode": "research",
+ "rerun_standard": "baseline-rerun-v3-20261216",
+ "research_investigation": "investigation-window-v3",
+ "research_public_feedback": "public-feedback-v3",
+ "resource_wait_policy": "resource-admission-wait-v1",
+ "research_case_options": {
+  "RW-TEMPO-6435": {},
+  "RW-CAND-095-AGGREGATE-VERIFIER-001": {},
+  "RW-CLUSTER-API-12341": {
+   "public_dependency_locator": "public-dependency-locator-v1"
+  },
+  "R4-PROVIDER-AWS-2214": {}
+ },
+ "units": [
+  {
+   "planning_unit": 1,
+   "planning_seed_only": 2026121811,
+   "case_order": [
+    "RW-TEMPO-6435",
+    "RW-CAND-095-AGGREGATE-VERIFIER-001"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-TEMPO-6435",
+     "arm": "RESEARCH"
+    },
+    {
+     "case": "RW-CAND-095-AGGREGATE-VERIFIER-001",
+     "arm": "RESEARCH"
+    }
+   ]
+  },
+  {
+   "planning_unit": 2,
+   "planning_seed_only": 2026121812,
+   "case_order": [
+    "RW-CLUSTER-API-12341",
+    "R4-PROVIDER-AWS-2214"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CLUSTER-API-12341",
+     "arm": "RESEARCH"
+    },
+    {
+     "case": "R4-PROVIDER-AWS-2214",
+     "arm": "RESEARCH"
+    }
+   ]
+  }
+ ]
+}

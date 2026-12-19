@@ -1,0 +1,284 @@
+[
+ {
+  "round": 1,
+  "arm": "RESEARCH",
+  "selection": "RESEARCH-round-01.selection.json",
+  "cases": [
+   "R3-FLUX-KUSTOMIZE-1693",
+   "RW-CAND-067",
+   "R3-KOPF-726",
+   "R4-ACK-CLOUDWATCH-2985"
+  ]
+ },
+ {
+  "round": 1,
+  "arm": "BASELINE",
+  "selection": "BASELINE-round-01.selection.json",
+  "cases": [
+   "R3-FLUX-KUSTOMIZE-1693",
+   "RW-CAND-067",
+   "R3-KOPF-726",
+   "R4-ACK-CLOUDWATCH-2985"
+  ]
+ },
+ {
+  "round": 2,
+  "arm": "RESEARCH",
+  "selection": "RESEARCH-round-02.selection.json",
+  "cases": [
+   "RW-KUBE-STATE-METRICS-2955",
+   "R3-HELM-9175",
+   "RW-CAND-068",
+   "R4-PROVIDER-HELM-408"
+  ]
+ },
+ {
+  "round": 2,
+  "arm": "BASELINE",
+  "selection": "BASELINE-round-02.selection.json",
+  "cases": [
+   "RW-KUBE-STATE-METRICS-2955",
+   "R3-HELM-9175",
+   "RW-CAND-068",
+   "R4-PROVIDER-HELM-408"
+  ]
+ },
+ {
+  "round": 3,
+  "arm": "RESEARCH",
+  "selection": "RESEARCH-round-03.selection.json",
+  "cases": [
+   "R4-ACK-S3-2965",
+   "R3-KOMPOSE-1887",
+   "RW-CAND-081",
+   "RW-ARGO-CD-27136"
+  ]
+ },
+ {
+  "round": 3,
+  "arm": "BASELINE",
+  "selection": "BASELINE-round-03.selection.json",
+  "cases": [
+   "R4-ACK-S3-2965",
+   "R3-KOMPOSE-1887",
+   "RW-CAND-081",
+   "RW-ARGO-CD-27136"
+  ]
+ },
+ {
+  "round": 4,
+  "arm": "RESEARCH",
+  "selection": "RESEARCH-round-04.selection.json",
+  "cases": [
+   "R3-KOMPOSE-2124",
+   "R4-CLUSTER-API-OPENSTACK-3319",
+   "RW-PROMETHEUS-16340",
+   "R3-KPT-4673"
+  ]
+ },
+ {
+  "round": 4,
+  "arm": "BASELINE",
+  "selection": "BASELINE-round-04.selection.json",
+  "cases": [
+   "R3-KOMPOSE-2124",
+   "R4-CLUSTER-API-OPENSTACK-3319",
+   "RW-PROMETHEUS-16340",
+   "R3-KPT-4673"
+  ]
+ },
+ {
+  "round": 5,
+  "arm": "RESEARCH",
+  "selection": "RESEARCH-round-05.selection.json",
+  "cases": [
+   "RW-CAND-086",
+   "RW-ARGO-ROLLOUTS-4604",
+   "R4-EXTERNAL-SECRETS-6933",
+   "R3-KPT-4746"
+  ]
+ },
+ {
+  "round": 5,
+  "arm": "BASELINE",
+  "selection": "BASELINE-round-05.selection.json",
+  "cases": [
+   "RW-CAND-086",
+   "RW-ARGO-ROLLOUTS-4604",
+   "R4-EXTERNAL-SECRETS-6933",
+   "R3-KPT-4746"
+  ]
+ },
+ {
+  "round": 6,
+  "arm": "RESEARCH",
+  "selection": "RESEARCH-round-06.selection.json",
+  "cases": [
+   "RW-TEMPO-6435",
+   "RW-CAND-095-AGGREGATE-VERIFIER-001",
+   "RW-CLUSTER-API-12341",
+   "R4-PROVIDER-AWS-2214"
+  ]
+ },
+ {
+  "round": 6,
+  "arm": "BASELINE",
+  "selection": "BASELINE-round-06.selection.json",
+  "cases": [
+   "RW-TEMPO-6435",
+   "RW-CAND-095-AGGREGATE-VERIFIER-001",
+   "RW-CLUSTER-API-12341",
+   "R4-PROVIDER-AWS-2214"
+  ]
+ },
+ {
+  "round": 7,
+  "arm": "RESEARCH",
+  "selection": "RESEARCH-round-07.selection.json",
+  "cases": [
+   "R3-KUBESPAWNER-451",
+   "R3-KUBESPAWNER-654",
+   "RW-CAND-103",
+   "RW-CLUSTER-API-13937"
+  ]
+ },
+ {
+  "round": 7,
+  "arm": "BASELINE",
+  "selection": "BASELINE-round-07.selection.json",
+  "cases": [
+   "R3-KUBESPAWNER-451",
+   "R3-KUBESPAWNER-654",
+   "RW-CAND-103",
+   "RW-CLUSTER-API-13937"
+  ]
+ },
+ {
+  "round": 8,
+  "arm": "RESEARCH",
+  "selection": "RESEARCH-round-08.selection.json",
+  "cases": [
+   "R4-PROVIDER-AWS-2339",
+   "RW-TEMPO-6481",
+   "R3-KUSTOMIZE-6237",
+   "RW-CAND-114"
+  ]
+ },
+ {
+  "round": 8,
+  "arm": "BASELINE",
+  "selection": "BASELINE-round-08.selection.json",
+  "cases": [
+   "R4-PROVIDER-AWS-2339",
+   "RW-TEMPO-6481",
+   "R3-KUSTOMIZE-6237",
+   "RW-CAND-114"
+  ]
+ },
+ {
+  "round": 9,
+  "arm": "RESEARCH",
+  "selection": "RESEARCH-round-09.selection.json",
+  "cases": [
+   "RW-CROSSPLANE-7789",
+   "R4-PROVIDER-HELM-138",
+   "R3-SKAFFOLD-9732",
+   "RW-CAND-127"
+  ]
+ },
+ {
+  "round": 9,
+  "arm": "BASELINE",
+  "selection": "BASELINE-round-09.selection.json",
+  "cases": [
+   "RW-CROSSPLANE-7789",
+   "R4-PROVIDER-HELM-138",
+   "R3-SKAFFOLD-9732",
+   "RW-CAND-127"
+  ]
+ },
+ {
+  "round": 10,
+  "arm": "RESEARCH",
+  "selection": "RESEARCH-round-10.selection.json",
+  "cases": [
+   "RW-CROSSPLANE-RUNTIME-1088",
+   "R3-SKAFFOLD-9892",
+   "R4-PROVIDER-HTTP-153",
+   "RW-TEMPO-6509"
+  ]
+ },
+ {
+  "round": 10,
+  "arm": "BASELINE",
+  "selection": "BASELINE-round-10.selection.json",
+  "cases": [
+   "RW-CROSSPLANE-RUNTIME-1088",
+   "R3-SKAFFOLD-9892",
+   "R4-PROVIDER-HTTP-153",
+   "RW-TEMPO-6509"
+  ]
+ },
+ {
+  "round": 11,
+  "arm": "RESEARCH",
+  "selection": "RESEARCH-round-11.selection.json",
+  "cases": [
+   "R3-UPJET-593",
+   "RW-CAND-166",
+   "RW-IMAGE-REFLECTOR-824",
+   "R4-PROVIDER-UPJET-AWS-2117"
+  ]
+ },
+ {
+  "round": 11,
+  "arm": "BASELINE",
+  "selection": "BASELINE-round-11.selection.json",
+  "cases": [
+   "R3-UPJET-593",
+   "RW-CAND-166",
+   "RW-IMAGE-REFLECTOR-824",
+   "R4-PROVIDER-UPJET-AWS-2117"
+  ]
+ },
+ {
+  "round": 12,
+  "arm": "RESEARCH",
+  "selection": "RESEARCH-round-12.selection.json",
+  "cases": [
+   "R3-YTT-1000",
+   "RW-THANOS-6503",
+   "RW-HELM-KEDA-HTTP-LOGGING-001",
+   "RW-PROMETHEUS-OPERATOR-8739"
+  ]
+ },
+ {
+  "round": 12,
+  "arm": "BASELINE",
+  "selection": "BASELINE-round-12.selection.json",
+  "cases": [
+   "R3-YTT-1000",
+   "RW-THANOS-6503",
+   "RW-HELM-KEDA-HTTP-LOGGING-001",
+   "RW-PROMETHEUS-OPERATOR-8739"
+  ]
+ },
+ {
+  "round": 13,
+  "arm": "RESEARCH",
+  "selection": "RESEARCH-round-13.selection.json",
+  "cases": [
+   "R4-PROVIDER-UPJET-AWS-2182",
+   "R3-YTT-550"
+  ]
+ },
+ {
+  "round": 13,
+  "arm": "BASELINE",
+  "selection": "BASELINE-round-13.selection.json",
+  "cases": [
+   "R4-PROVIDER-UPJET-AWS-2182",
+   "R3-YTT-550"
+  ]
+ }
+]

@@ -1,0 +1,55 @@
+{
+ "mode": "research",
+ "rerun_standard": "baseline-rerun-v3-20261216",
+ "research_investigation": "investigation-window-v3",
+ "research_public_feedback": "public-feedback-v3",
+ "resource_wait_policy": "resource-admission-wait-v1",
+ "research_case_options": {
+  "R3-KOMPOSE-2124": {},
+  "R4-CLUSTER-API-OPENSTACK-3319": {
+   "public_dependency_locator": "public-dependency-locator-v1"
+  },
+  "RW-PROMETHEUS-16340": {
+   "public_dependency_locator": "public-dependency-locator-v1"
+  },
+  "R3-KPT-4673": {}
+ },
+ "units": [
+  {
+   "planning_unit": 1,
+   "planning_seed_only": 2026121807,
+   "case_order": [
+    "R3-KOMPOSE-2124",
+    "R4-CLUSTER-API-OPENSTACK-3319"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-KOMPOSE-2124",
+     "arm": "RESEARCH"
+    },
+    {
+     "case": "R4-CLUSTER-API-OPENSTACK-3319",
+     "arm": "RESEARCH"
+    }
+   ]
+  },
+  {
+   "planning_unit": 2,
+   "planning_seed_only": 2026121808,
+   "case_order": [
+    "RW-PROMETHEUS-16340",
+    "R3-KPT-4673"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-PROMETHEUS-16340",
+     "arm": "RESEARCH"
+    },
+    {
+     "case": "R3-KPT-4673",
+     "arm": "RESEARCH"
+    }
+   ]
+  }
+ ]
+}

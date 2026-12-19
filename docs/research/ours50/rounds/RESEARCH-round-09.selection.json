@@ -1,0 +1,55 @@
+{
+ "mode": "research",
+ "rerun_standard": "baseline-rerun-v3-20261216",
+ "research_investigation": "investigation-window-v3",
+ "research_public_feedback": "public-feedback-v3",
+ "resource_wait_policy": "resource-admission-wait-v1",
+ "research_case_options": {
+  "RW-CROSSPLANE-7789": {
+   "public_dependency_locator": "public-dependency-locator-v1"
+  },
+  "R4-PROVIDER-HELM-138": {},
+  "R3-SKAFFOLD-9732": {
+   "public_dependency_locator": "public-dependency-locator-v1"
+  },
+  "RW-CAND-127": {}
+ },
+ "units": [
+  {
+   "planning_unit": 1,
+   "planning_seed_only": 2026121817,
+   "case_order": [
+    "RW-CROSSPLANE-7789",
+    "R4-PROVIDER-HELM-138"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CROSSPLANE-7789",
+     "arm": "RESEARCH"
+    },
+    {
+     "case": "R4-PROVIDER-HELM-138",
+     "arm": "RESEARCH"
+    }
+   ]
+  },
+  {
+   "planning_unit": 2,
+   "planning_seed_only": 2026121818,
+   "case_order": [
+    "R3-SKAFFOLD-9732",
+    "RW-CAND-127"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-SKAFFOLD-9732",
+     "arm": "RESEARCH"
+    },
+    {
+     "case": "RW-CAND-127",
+     "arm": "RESEARCH"
+    }
+   ]
+  }
+ ]
+}

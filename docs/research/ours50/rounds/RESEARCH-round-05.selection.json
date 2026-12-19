@@ -1,0 +1,54 @@
+{
+ "mode": "research",
+ "rerun_standard": "baseline-rerun-v3-20261216",
+ "research_investigation": "investigation-window-v3",
+ "research_public_feedback": "public-feedback-v3",
+ "resource_wait_policy": "resource-admission-wait-v1",
+ "research_case_options": {
+  "RW-CAND-086": {},
+  "RW-ARGO-ROLLOUTS-4604": {},
+  "R4-EXTERNAL-SECRETS-6933": {
+   "public_dependency_locator": "public-dependency-locator-v1",
+   "post_edit_public_validation": "post-edit-public-validation-v1"
+  },
+  "R3-KPT-4746": {}
+ },
+ "units": [
+  {
+   "planning_unit": 1,
+   "planning_seed_only": 2026121809,
+   "case_order": [
+    "RW-CAND-086",
+    "RW-ARGO-ROLLOUTS-4604"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CAND-086",
+     "arm": "RESEARCH"
+    },
+    {
+     "case": "RW-ARGO-ROLLOUTS-4604",
+     "arm": "RESEARCH"
+    }
+   ]
+  },
+  {
+   "planning_unit": 2,
+   "planning_seed_only": 2026121810,
+   "case_order": [
+    "R4-EXTERNAL-SECRETS-6933",
+    "R3-KPT-4746"
+   ],
+   "arm_order": [
+    {
+     "case": "R4-EXTERNAL-SECRETS-6933",
+     "arm": "RESEARCH"
+    },
+    {
+     "case": "R3-KPT-4746",
+     "arm": "RESEARCH"
+    }
+   ]
+  }
+ ]
+}

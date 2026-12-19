@@ -1,0 +1,43 @@
+{
+ "mode": "baseline",
+ "rerun_standard": "baseline-rerun-v3-20261216",
+ "resource_wait_policy": "resource-admission-wait-v1",
+ "units": [
+  {
+   "planning_unit": 1,
+   "planning_seed_only": 2026121813,
+   "case_order": [
+    "R3-KUBESPAWNER-451",
+    "R3-KUBESPAWNER-654"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-KUBESPAWNER-451",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R3-KUBESPAWNER-654",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 2,
+   "planning_seed_only": 2026121814,
+   "case_order": [
+    "RW-CAND-103",
+    "RW-CLUSTER-API-13937"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CAND-103",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CLUSTER-API-13937",
+     "arm": "BASELINE"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,43 @@
+{
+ "mode": "baseline",
+ "rerun_standard": "baseline-rerun-v3-20261216",
+ "resource_wait_policy": "resource-admission-wait-v1",
+ "units": [
+  {
+   "planning_unit": 1,
+   "planning_seed_only": 2026121823,
+   "case_order": [
+    "R3-YTT-1000",
+    "RW-THANOS-6503"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-YTT-1000",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-THANOS-6503",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 2,
+   "planning_seed_only": 2026121824,
+   "case_order": [
+    "RW-HELM-KEDA-HTTP-LOGGING-001",
+    "RW-PROMETHEUS-OPERATOR-8739"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-HELM-KEDA-HTTP-LOGGING-001",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-PROMETHEUS-OPERATOR-8739",
+     "arm": "BASELINE"
+    }
+   ]
+  }
+ ]
+}

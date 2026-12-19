@@ -1,0 +1,181 @@
+{
+ "seed": 20261218,
+ "quota": {
+  "R1": 10,
+  "R2": 10,
+  "R3": 14,
+  "R4": 10,
+  "R5": 6
+ },
+ "pool_sizes": {
+  "R1": 30,
+  "R2": 30,
+  "R3": 18,
+  "R4": 10,
+  "R5": 6
+ },
+ "cases": {
+  "R1": [
+   "RW-CAND-067",
+   "RW-CAND-068",
+   "RW-CAND-081",
+   "RW-CAND-086",
+   "RW-CAND-095-AGGREGATE-VERIFIER-001",
+   "RW-CAND-103",
+   "RW-CAND-114",
+   "RW-CAND-127",
+   "RW-CAND-166",
+   "RW-HELM-KEDA-HTTP-LOGGING-001"
+  ],
+  "R2": [
+   "R3-KOPF-726",
+   "R4-PROVIDER-HELM-408",
+   "RW-ARGO-CD-27136",
+   "RW-ARGO-ROLLOUTS-4604",
+   "RW-CLUSTER-API-12341",
+   "RW-CLUSTER-API-13937",
+   "RW-CROSSPLANE-7789",
+   "RW-CROSSPLANE-RUNTIME-1088",
+   "RW-IMAGE-REFLECTOR-824",
+   "RW-PROMETHEUS-OPERATOR-8739"
+  ],
+  "R3": [
+   "R3-FLUX-KUSTOMIZE-1693",
+   "R3-HELM-9175",
+   "R3-KOMPOSE-1887",
+   "R3-KOMPOSE-2124",
+   "R3-KPT-4673",
+   "R3-KPT-4746",
+   "R3-KUBESPAWNER-451",
+   "R3-KUBESPAWNER-654",
+   "R3-KUSTOMIZE-6237",
+   "R3-SKAFFOLD-9732",
+   "R3-SKAFFOLD-9892",
+   "R3-UPJET-593",
+   "R3-YTT-1000",
+   "R3-YTT-550"
+  ],
+  "R4": [
+   "R4-ACK-CLOUDWATCH-2985",
+   "R4-ACK-S3-2965",
+   "R4-CLUSTER-API-OPENSTACK-3319",
+   "R4-EXTERNAL-SECRETS-6933",
+   "R4-PROVIDER-AWS-2214",
+   "R4-PROVIDER-AWS-2339",
+   "R4-PROVIDER-HELM-138",
+   "R4-PROVIDER-HTTP-153",
+   "R4-PROVIDER-UPJET-AWS-2117",
+   "R4-PROVIDER-UPJET-AWS-2182"
+  ],
+  "R5": [
+   "RW-KUBE-STATE-METRICS-2955",
+   "RW-PROMETHEUS-16340",
+   "RW-TEMPO-6435",
+   "RW-TEMPO-6481",
+   "RW-TEMPO-6509",
+   "RW-THANOS-6503"
+  ]
+ },
+ "units": [
+  [
+   "R3-FLUX-KUSTOMIZE-1693",
+   "RW-CAND-067"
+  ],
+  [
+   "R3-KOPF-726",
+   "R4-ACK-CLOUDWATCH-2985"
+  ],
+  [
+   "RW-KUBE-STATE-METRICS-2955",
+   "R3-HELM-9175"
+  ],
+  [
+   "RW-CAND-068",
+   "R4-PROVIDER-HELM-408"
+  ],
+  [
+   "R4-ACK-S3-2965",
+   "R3-KOMPOSE-1887"
+  ],
+  [
+   "RW-CAND-081",
+   "RW-ARGO-CD-27136"
+  ],
+  [
+   "R3-KOMPOSE-2124",
+   "R4-CLUSTER-API-OPENSTACK-3319"
+  ],
+  [
+   "RW-PROMETHEUS-16340",
+   "R3-KPT-4673"
+  ],
+  [
+   "RW-CAND-086",
+   "RW-ARGO-ROLLOUTS-4604"
+  ],
+  [
+   "R4-EXTERNAL-SECRETS-6933",
+   "R3-KPT-4746"
+  ],
+  [
+   "RW-TEMPO-6435",
+   "RW-CAND-095-AGGREGATE-VERIFIER-001"
+  ],
+  [
+   "RW-CLUSTER-API-12341",
+   "R4-PROVIDER-AWS-2214"
+  ],
+  [
+   "R3-KUBESPAWNER-451",
+   "R3-KUBESPAWNER-654"
+  ],
+  [
+   "RW-CAND-103",
+   "RW-CLUSTER-API-13937"
+  ],
+  [
+   "R4-PROVIDER-AWS-2339",
+   "RW-TEMPO-6481"
+  ],
+  [
+   "R3-KUSTOMIZE-6237",
+   "RW-CAND-114"
+  ],
+  [
+   "RW-CROSSPLANE-7789",
+   "R4-PROVIDER-HELM-138"
+  ],
+  [
+   "R3-SKAFFOLD-9732",
+   "RW-CAND-127"
+  ],
+  [
+   "RW-CROSSPLANE-RUNTIME-1088",
+   "R3-SKAFFOLD-9892"
+  ],
+  [
+   "R4-PROVIDER-HTTP-153",
+   "RW-TEMPO-6509"
+  ],
+  [
+   "R3-UPJET-593",
+   "RW-CAND-166"
+  ],
+  [
+   "RW-IMAGE-REFLECTOR-824",
+   "R4-PROVIDER-UPJET-AWS-2117"
+  ],
+  [
+   "R3-YTT-1000",
+   "RW-THANOS-6503"
+  ],
+  [
+   "RW-HELM-KEDA-HTTP-LOGGING-001",
+   "RW-PROMETHEUS-OPERATOR-8739"
+  ],
+  [
+   "R4-PROVIDER-UPJET-AWS-2182",
+   "R3-YTT-550"
+  ]
+ ]
+}

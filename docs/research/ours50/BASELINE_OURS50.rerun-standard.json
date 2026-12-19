@@ -1,0 +1,457 @@
+{
+ "mode": "baseline",
+ "rerun_standard": "baseline-rerun-v3-20261216",
+ "resource_wait_policy": "resource-admission-wait-v1",
+ "units": [
+  {
+   "planning_unit": 1,
+   "planning_seed_only": 2026121801,
+   "case_order": [
+    "R3-FLUX-KUSTOMIZE-1693",
+    "RW-CAND-067"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-FLUX-KUSTOMIZE-1693",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CAND-067",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 2,
+   "planning_seed_only": 2026121802,
+   "case_order": [
+    "R3-KOPF-726",
+    "R4-ACK-CLOUDWATCH-2985"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-KOPF-726",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R4-ACK-CLOUDWATCH-2985",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 3,
+   "planning_seed_only": 2026121803,
+   "case_order": [
+    "RW-KUBE-STATE-METRICS-2955",
+    "R3-HELM-9175"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-KUBE-STATE-METRICS-2955",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R3-HELM-9175",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 4,
+   "planning_seed_only": 2026121804,
+   "case_order": [
+    "RW-CAND-068",
+    "R4-PROVIDER-HELM-408"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CAND-068",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R4-PROVIDER-HELM-408",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 5,
+   "planning_seed_only": 2026121805,
+   "case_order": [
+    "R4-ACK-S3-2965",
+    "R3-KOMPOSE-1887"
+   ],
+   "arm_order": [
+    {
+     "case": "R4-ACK-S3-2965",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R3-KOMPOSE-1887",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 6,
+   "planning_seed_only": 2026121806,
+   "case_order": [
+    "RW-CAND-081",
+    "RW-ARGO-CD-27136"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CAND-081",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-ARGO-CD-27136",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 7,
+   "planning_seed_only": 2026121807,
+   "case_order": [
+    "R3-KOMPOSE-2124",
+    "R4-CLUSTER-API-OPENSTACK-3319"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-KOMPOSE-2124",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R4-CLUSTER-API-OPENSTACK-3319",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 8,
+   "planning_seed_only": 2026121808,
+   "case_order": [
+    "RW-PROMETHEUS-16340",
+    "R3-KPT-4673"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-PROMETHEUS-16340",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R3-KPT-4673",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 9,
+   "planning_seed_only": 2026121809,
+   "case_order": [
+    "RW-CAND-086",
+    "RW-ARGO-ROLLOUTS-4604"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CAND-086",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-ARGO-ROLLOUTS-4604",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 10,
+   "planning_seed_only": 2026121810,
+   "case_order": [
+    "R4-EXTERNAL-SECRETS-6933",
+    "R3-KPT-4746"
+   ],
+   "arm_order": [
+    {
+     "case": "R4-EXTERNAL-SECRETS-6933",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R3-KPT-4746",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 11,
+   "planning_seed_only": 2026121811,
+   "case_order": [
+    "RW-TEMPO-6435",
+    "RW-CAND-095-AGGREGATE-VERIFIER-001"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-TEMPO-6435",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CAND-095-AGGREGATE-VERIFIER-001",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 12,
+   "planning_seed_only": 2026121812,
+   "case_order": [
+    "RW-CLUSTER-API-12341",
+    "R4-PROVIDER-AWS-2214"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CLUSTER-API-12341",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R4-PROVIDER-AWS-2214",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 13,
+   "planning_seed_only": 2026121813,
+   "case_order": [
+    "R3-KUBESPAWNER-451",
+    "R3-KUBESPAWNER-654"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-KUBESPAWNER-451",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R3-KUBESPAWNER-654",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 14,
+   "planning_seed_only": 2026121814,
+   "case_order": [
+    "RW-CAND-103",
+    "RW-CLUSTER-API-13937"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CAND-103",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CLUSTER-API-13937",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 15,
+   "planning_seed_only": 2026121815,
+   "case_order": [
+    "R4-PROVIDER-AWS-2339",
+    "RW-TEMPO-6481"
+   ],
+   "arm_order": [
+    {
+     "case": "R4-PROVIDER-AWS-2339",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-TEMPO-6481",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 16,
+   "planning_seed_only": 2026121816,
+   "case_order": [
+    "R3-KUSTOMIZE-6237",
+    "RW-CAND-114"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-KUSTOMIZE-6237",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CAND-114",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 17,
+   "planning_seed_only": 2026121817,
+   "case_order": [
+    "RW-CROSSPLANE-7789",
+    "R4-PROVIDER-HELM-138"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CROSSPLANE-7789",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R4-PROVIDER-HELM-138",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 18,
+   "planning_seed_only": 2026121818,
+   "case_order": [
+    "R3-SKAFFOLD-9732",
+    "RW-CAND-127"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-SKAFFOLD-9732",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CAND-127",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 19,
+   "planning_seed_only": 2026121819,
+   "case_order": [
+    "RW-CROSSPLANE-RUNTIME-1088",
+    "R3-SKAFFOLD-9892"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CROSSPLANE-RUNTIME-1088",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R3-SKAFFOLD-9892",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 20,
+   "planning_seed_only": 2026121820,
+   "case_order": [
+    "R4-PROVIDER-HTTP-153",
+    "RW-TEMPO-6509"
+   ],
+   "arm_order": [
+    {
+     "case": "R4-PROVIDER-HTTP-153",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-TEMPO-6509",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 21,
+   "planning_seed_only": 2026121821,
+   "case_order": [
+    "R3-UPJET-593",
+    "RW-CAND-166"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-UPJET-593",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CAND-166",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 22,
+   "planning_seed_only": 2026121822,
+   "case_order": [
+    "RW-IMAGE-REFLECTOR-824",
+    "R4-PROVIDER-UPJET-AWS-2117"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-IMAGE-REFLECTOR-824",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R4-PROVIDER-UPJET-AWS-2117",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 23,
+   "planning_seed_only": 2026121823,
+   "case_order": [
+    "R3-YTT-1000",
+    "RW-THANOS-6503"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-YTT-1000",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-THANOS-6503",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 24,
+   "planning_seed_only": 2026121824,
+   "case_order": [
+    "RW-HELM-KEDA-HTTP-LOGGING-001",
+    "RW-PROMETHEUS-OPERATOR-8739"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-HELM-KEDA-HTTP-LOGGING-001",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-PROMETHEUS-OPERATOR-8739",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 25,
+   "planning_seed_only": 2026121825,
+   "case_order": [
+    "R4-PROVIDER-UPJET-AWS-2182",
+    "R3-YTT-550"
+   ],
+   "arm_order": [
+    {
+     "case": "R4-PROVIDER-UPJET-AWS-2182",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R3-YTT-550",
+     "arm": "BASELINE"
+    }
+   ]
+  }
+ ]
+}

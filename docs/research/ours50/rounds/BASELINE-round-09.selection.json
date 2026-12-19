@@ -1,0 +1,43 @@
+{
+ "mode": "baseline",
+ "rerun_standard": "baseline-rerun-v3-20261216",
+ "resource_wait_policy": "resource-admission-wait-v1",
+ "units": [
+  {
+   "planning_unit": 1,
+   "planning_seed_only": 2026121817,
+   "case_order": [
+    "RW-CROSSPLANE-7789",
+    "R4-PROVIDER-HELM-138"
+   ],
+   "arm_order": [
+    {
+     "case": "RW-CROSSPLANE-7789",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R4-PROVIDER-HELM-138",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 2,
+   "planning_seed_only": 2026121818,
+   "case_order": [
+    "R3-SKAFFOLD-9732",
+    "RW-CAND-127"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-SKAFFOLD-9732",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CAND-127",
+     "arm": "BASELINE"
+    }
+   ]
+  }
+ ]
+}

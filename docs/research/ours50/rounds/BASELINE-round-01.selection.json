@@ -1,0 +1,43 @@
+{
+ "mode": "baseline",
+ "rerun_standard": "baseline-rerun-v3-20261216",
+ "resource_wait_policy": "resource-admission-wait-v1",
+ "units": [
+  {
+   "planning_unit": 1,
+   "planning_seed_only": 2026121801,
+   "case_order": [
+    "R3-FLUX-KUSTOMIZE-1693",
+    "RW-CAND-067"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-FLUX-KUSTOMIZE-1693",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "RW-CAND-067",
+     "arm": "BASELINE"
+    }
+   ]
+  },
+  {
+   "planning_unit": 2,
+   "planning_seed_only": 2026121802,
+   "case_order": [
+    "R3-KOPF-726",
+    "R4-ACK-CLOUDWATCH-2985"
+   ],
+   "arm_order": [
+    {
+     "case": "R3-KOPF-726",
+     "arm": "BASELINE"
+    },
+    {
+     "case": "R4-ACK-CLOUDWATCH-2985",
+     "arm": "BASELINE"
+    }
+   ]
+  }
+ ]
+}
