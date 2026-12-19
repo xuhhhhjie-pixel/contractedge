@@ -1,6 +1,6 @@
 {
   "adopted_system_commit": "d72a0d63465558a94fb9a79a11b0d011e1938e16",
-  "implementation_sha256": "222064c8c8d1eaa5c479ed9a6a8f190d7cdf8ac8c401055d6b8bbe784a177705",
+  "implementation_sha256": "25abcb36e6b6fc3328d5ce74799a1e5f52585363e1311f409d421c41a3dfb903",
   "dataset_commit": "c23f3baab3e1e59371912b6f783ddbbc37e969e4",
   "m1_projection": "verified-coordinates-v1",
   "m3": "literal-c",
@@ -28,5 +28,9 @@
   "offline_gt_metric": "patch_line_prf_v1",
   "ordinary_result_export": "contractedge.ordinary_arm_result.v2",
   "december_baseline_implementation_sha256": "4f1d17f8e0accda447a04e344f058f950d04206a86e9540674257d2e277eddfd",
-  "baseline_rerun_standard": "baseline-rerun-v3-20261216 / explicit opt-in for funded single baseline slots, ordered baseline rounds and, since 2026-12-18, the RESEARCH arm of ordered research rounds; 250 calls, 10M tokens, model-window context, 300 s shell timeout that keeps the loop running; method container under docker-init; Go and Python caches redirected to the per-run cache directory; git-ignored ELF shared objects quarantined at seal; ordered Go slots require pinned-go-tools-v1 in both arms"
+  "baseline_rerun_standard": "baseline-rerun-v3-20261216 / explicit opt-in for funded single baseline slots, ordered baseline rounds and, since 2026-12-18, the RESEARCH arm of ordered research rounds; 250 calls, 10M tokens, model-window context, 300 s shell timeout that keeps the loop running; method container under docker-init; Go and Python caches redirected to the per-run cache directory; git-ignored ELF shared objects quarantined at seal; ordered Go slots require pinned-go-tools-v1 in both arms",
+  "research_investigation_options": [
+    "investigation-window-v4-guard",
+    "investigation-window-v4"
+  ]
 }

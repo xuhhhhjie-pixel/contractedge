@@ -9,7 +9,10 @@ FIELD = 'research_investigation'
 VERSION = 'investigation-window-v1'
 EFFICIENT = 'investigation-window-v2'
 ADAPTIVE = 'investigation-window-v3'
-VERSIONS = (VERSION, EFFICIENT, ADAPTIVE)
+GUARD = 'investigation-window-v4-guard'
+GUIDED = 'investigation-window-v4'
+ADAPTIVE_VERSIONS = (ADAPTIVE, GUARD, GUIDED)
+VERSIONS = (VERSION, EFFICIENT, *ADAPTIVE_VERSIONS)
 PUBLIC_WIRE_BYTES = 3072
 PUBLIC_TAIL = 320
 PAGE = live_source.READ_PRESENTATION_BYTES
@@ -38,6 +41,33 @@ ADAPTIVE_GUIDE = (
 )
 
 
+GUIDED_GUIDE = (
+    '\n\nTrace the requested change to the code that produces the observable result. '
+    'Check the active caller that consumes the value. After a symbol miss, try literal text in a narrower scope. '
+    'Once grounded, use unique current anchors for a minimal complete ce-edit. '
+    'Compare the latest diff with each requested change and each behavior to preserve. '
+    'Pages cost turns. Use ce-page alone for shell/logs '
+    'or ce-m2 with next_read for source.'
+)
+
+
+def retrieval_hint(response):
+    """Only fixed text based on controller fields. Never turn tool output into an instruction."""
+    status = response['status']
+    if status == 'PATH_OUTSIDE_PUBLIC_SCOPE':
+        return 'Use a repository-relative path in scope. For the repository root omit path or use ".". An empty path is invalid.'
+    if status in ('PROVIDE_IDENTIFIER_OR_RECEIVER_IDENTIFIER', 'INVALID_OPERATION_OR_FIELDS',
+                  'PROVIDE_ONE_SINGLE_LINE_TEXT_OR_IDENTIFIER'):
+        return ('Use find with symbol, read with path/start/end, or ce-m2 {"op":"uses","text":"example-key"}. '
+                'For uses choose text or symbol. Omit kind.')
+    if not response.get('hits'):
+        if status == 'SCAN_INCOMPLETE' and response.get('next_scan'):
+            return 'Partial scan. Narrow the path or pass the returned next_scan object to ce-m2.'
+        if status == 'INDEX_PAGE' and response.get('next'):
+            return 'No hits on this page. Narrow the path or pass the returned next object to ce-m2.'
+    return ''
+
+
 def validate(profile):
     if FIELD not in profile:
         return
@@ -52,8 +82,18 @@ def budget_before_observation(model, messages):
     # admission check includes the forthcoming observation and all wire overhead.
     profile = model.profile
     available = profile['request_capacity']['context_limit'] - profile['model']['max_output_tokens']
-    return (max(0, profile['budget']['calls'] - model.n_calls),
-            max(0, available - sum(len(m['content'].encode()) for m in messages)))
+    legacy = (max(0, profile['budget']['calls'] - model.n_calls),
+              max(0, available - sum(len(m['content'].encode()) for m in messages)))
+    if profile.get(FIELD) != GUIDED:
+        return legacy
+    # The cumulative ledger includes M1. This is a reference cost, not a quote:
+    # the actual next observation, wire, money and time checks still apply.
+    remaining = max(0, model.budget.max_tokens - model.budget.reserved_tokens)
+    meter = {'remaining': remaining}
+    if getattr(model, 'anchor', None) is not None:
+        size = model.anchor[2] + profile['model']['max_output_tokens']
+        meter.update(reference_tokens=size, reference_turns=remaining // size)
+    return (*legacy, meter)
 
 
 def budget_note(calls, space):
@@ -65,6 +105,20 @@ NOTE_TEMPLATE = """
 {% if output.investigation_budget is defined %}
 <investigation_budget>{{ output.investigation_budget }}</investigation_budget>
 {% endif %}"""
+
+
+def configure(settings, version, *, build_only=False):
+    """Keep the original Live template except for versioned investigation advice."""
+    if version not in VERSIONS:
+        raise ValueError('Unknown investigation window')
+    if version in ADAPTIVE_VERSIONS:
+        settings['action_observation_template'] = settings['action_observation_template'].replace(
+            'Use this observation to check your repair hypothesis or refine the permitted implementation.', '')
+        guide = GUIDED_GUIDE if version == GUIDED and build_only else ADAPTIVE_GUIDE
+    else:
+        guide = EFFICIENT_GUIDE if version == EFFICIENT else GUIDE
+    settings['action_observation_template'] += NOTE_TEMPLATE
+    return guide
 
 
 def search_view(response):
@@ -144,9 +198,16 @@ def public_view(raw, key, start=0):
 
 
 class Window:
-    """Index only paged actions in this run's private append-only tool journal."""
+    """Keep page references and candidate-local investigation state for one run."""
 
-    def __init__(self, journal, *, efficient=False, adaptive=False):
+    @classmethod
+    def for_version(cls, journal, version):
+        if version not in VERSIONS:
+            raise ValueError('Unknown investigation window')
+        return cls(journal, efficient=version == EFFICIENT, adaptive=version in ADAPTIVE_VERSIONS,
+                   guarded=version in (GUARD, GUIDED), guided=version == GUIDED)
+
+    def __init__(self, journal, *, efficient=False, adaptive=False, guarded=False, guided=False):
         self.journal = journal
         self.refs = {}
         self.efficient = efficient or adaptive
@@ -155,11 +216,53 @@ class Window:
         self.has_edit = False
         self.prompts = set()
         self.recent = {}
+        self.guarded = guarded
+        self.guided = guided
+        self.traces = {}
+        self.hints_seen = set()
 
     def edited(self):
         self.has_edit = True
         self.shown.clear()
         self.recent.clear()
+        self.traces.clear()
+        self.hints_seen.clear()
+
+    def track(self, record, source):
+        """Count exact receipts, before presentation. At most six recent action keys.
+
+        A second read may be intentional. Three matches in six actions signal
+        a stall, including alternating A/B queries. Do not change tool dispatch.
+        """
+        if not self.guarded or record.get('page_request'):
+            return
+        step = record['sequence']
+        self.traces = {k: v for k, v in self.traces.items()
+                       if k[0] == source and step - v[1][-1] < 6}
+        key = (source, sha256(record['command'].encode()).digest())
+        receipt = (record['returncode'], sha256(record['output'].encode()).digest())
+        previous, steps, count = self.traces.get(key, (None, [], 0))
+        if previous != receipt:
+            steps, count = [], 0
+        steps = [s for s in steps if step - s < 6][-2:] + [step]
+        count = count + 1 if len(steps) == 3 else len(steps)
+        self.traces[key] = receipt, steps, count
+        if count >= 3:
+            record['progress_repeat'] = {'count': count, 'recent_actions': steps, 'source': source}
+
+    def pivot(self, record):
+        count = record.get('progress_repeat', {}).get('count', 0)
+        # Escalate early, then remind sparsely rather than repeating a paragraph each turn.
+        if count not in (3, 5, 9) and not (count >= 16 and count % 16 == 0):
+            return ''
+        start = f'Same snapshot: same command, exit and output x{count}. '
+        if self.has_edit:
+            return start + 'Check the latest diff against the missing behavior. Use new evidence or submit if complete.'
+        if count >= 5:
+            return start + 'Stop retrying it. Follow one active caller to the output or use ce-edit if the fix is grounded.'
+        if not record['output'].strip() or record['returncode'] != 0:
+            return start + 'Change the filter or scope. An empty result does not prove absence. Check a known caller.'
+        return start + 'Do not repeat it unchanged. Read a relevant caller or consumer, or use ce-edit if grounded.'
 
     def remember(self, response):
         """Only recall coordinates already delivered for this candidate."""
@@ -211,7 +314,7 @@ class Window:
                 return suggestion
         return hint
 
-    def note(self, record, calls, space):
+    def note(self, record, calls, space, tokens=None):
         if not self.efficient:
             return budget_note(calls, space)
         # Advisory only. Never execute, deny a read, or force a submission here.
@@ -219,10 +322,30 @@ class Window:
         base = f"#{record['sequence']} calls left {calls}, pre-result {space} B."
         if self.adaptive:
             base = f"#{record['sequence']} left {calls}, ~{left // 1000}kB before markup."
+        if self.guided and tokens is not None:
+            record['token_budget'] = tokens
+            base = f"#{record['sequence']} budget left: {tokens['remaining']} total tokens; call cap left {calls}."
+            if left < 36000:
+                base += f" Context estimate ~{left // 1000}kB before markup."
+            if 'reference_turns' in tokens:
+                calls = min(calls, tokens['reference_turns'])
+                if tokens['reference_turns'] <= 12:
+                    base += f" ~{tokens['reference_turns']} turns at last size plus max reply."
         pressure = left < 16000
+        if self.guarded and calls > 2 and left >= 5000:
+            pivot = self.pivot(record)
+            if pivot:
+                record['decision_hint'] = 'pivot'
+                return base + ' ' + pivot
+            if self.guided and record.get('m2_hint') and record['m2_hint'] not in self.hints_seen:
+                self.hints_seen.add(record['m2_hint'])
+                record['decision_hint'] = 'm2_recovery'
+                return base + ' ' + record['m2_hint']
         if calls <= 2 or left < 5000:
             action = 'finish'
             hint = 'Review the diff and submit if ready. Avoid broad reads.'
+            if self.guided and not self.has_edit:
+                hint = 'No changed candidate yet. If grounded, use ce-edit now. Avoid broad reads.'
         elif not self.has_edit and (calls <= 6 or pressure):
             action = 'reserve'
             hint = 'Reserve a turn for feedback. If the cause is clear, use ce-edit now.'
