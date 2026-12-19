@@ -14,6 +14,12 @@
 
 清单覆盖 R3 10 案、R4 9 案、R5 13 案。119 项包含 89 项同名异版、25 项旧包未收录文件、5 项合法的零字节补丁。补充包还提供 39 项由 Dapr、OTel Collector 和两案 HAProxy 间接引用的依赖。共 158 个文件条目，另附内部校验清单。文件按 `cases/<case_id>/evaluation/<原相对路径>` 保存。多案的 `publisher/CASES.private.json` 或 `native/NATIVE.json` 不能合并到同一路径。
 
+## 旧安装需要重建
+
+早期装配的 872 项缺少 18 个通用入口读取的 `evaluation/manifest.jsonl`。即使评分登记、权限探针和 `describe` 都通过，实际选择适配器时仍会报 `PRIVATE_ROUTING_INVALID`。先用本版 `check` 复核。若缺少索引，请保留旧目录和已有实验记录，复用原下载缓存，在新路径依次执行 `assemble`、`check`、Dapr 路径核查、`bind` 和无传输准备。已有冻结保持原版本和身份。仅替换代码无法修复旧装配。
+
+本版在全新的案例根中按照冻结路径与摘要生成 18 份单案索引，保留已锁定的第 19 份。19 份均与原始评分目录逐字节一致。增量压缩包、119 条缺项、原评分器、判定条件、镜像和运行预算均保持不变。
+
 ## 1. 下载并核验原件
 
 以下命令从 GitHub `main` 检出的仓库根执行，假定已有 Linux x86-64、Python 3.10 和独立的 Live 实验代码检出。仅核对文件也可使用 Python 3.12，无需模型密钥、Docker 或评分调用。`main` 提供数据工具。**运行时另用对应实验提交的 `system/`**。
@@ -69,7 +75,7 @@ export PY="$STORE/venv/bin/python"
 "$PY" -B live32.py assemble --cache "$STORE/cache" --system "$SYS" --out "$STORE/assembled"
 ```
 
-完整装配应显示 `TREE_OK cases=32 files=872 locked=781 additional=91`。872 项由补充包 158 项、原独立评分包 584 项及公开对象 130 项组成。按文件落点计数，可重复引用相同字节。校验时逐项比对 781 条直接评分锁，并复核 91 项间接依赖。
+完整装配应显示 `TREE_OK cases=32 files=890 locked=781 additional=109 generic_routes=19`。890 项包括补充包 158 项、原独立评分包 584 项、公开对象 130 项和直接从锁定信息还原的单案索引 18 项。按文件落点统计，重复引用同一内容时分别计数。每份通用索引须与冻结适配器一致。
 
 **5 个重建案例的生成端**。如缺它们的公开投影，以下命令在新目录恢复，调用目标系统的 `stage_benchmark.py` 并核对产物。只将核对通过的 `benchmarks/<case_id>` 放入新公开工作根。已有同名目录请先对照 `MANIFEST.json` 的 `rebuilt` 部分，保留原件。完整 `CE_WORK` 还需原有案例、工具、解析器及镜像。
 
@@ -137,7 +143,7 @@ mkdir -p "$MSWEA_GLOBAL_CONFIG_DIR"
 "$PY" -B "$KIT/verify_prepare.py" "$PROBE_PARENT/prepare32"
 ```
 
-**合并 118 + 32**。将 `OLD_ADMIN` 指向保留的 118 案管理员 JSON 所在目录。只读出原始资产位置与标识，按当前 `SYS` 的发布锁逐案重新核验并登记。旧命令不会运行，旧目录不会修改。输出中引用的原件和新装配均需保留。
+**合并 118 + 32**。将 `OLD_ADMIN` 指向保留的 118 案管理员 JSON 所在目录。只读出原始资产位置与标识，按当前 `SYS` 的发布锁逐案重新核验并登记。合并前额外核对通用入口的唯一索引行、适配器、独立运行器及间接引用的归档，并核验原生入口绑定的文件和离线模块目录。旧命令不会运行，旧目录不会修改。输出中引用的原件和新装配均需保留。
 
 ```bash
 "$PY" -B live32.py bind --root "$STORE/assembled" --system "$SYS" \
@@ -145,6 +151,10 @@ mkdir -p "$MSWEA_GLOBAL_CONFIG_DIR"
 ```
 
 期望 `BIND_OK count=150/150 score_calls=0`。后续以管理员根和原公开工作根重新执行目标实验的无传输准备。每轮资源、实际前序和独立运行权限由对应 Live 版本检查。
+
+### 从零安装的前提
+
+补充工具以管理员保留的 118 案为起点。尤其要核对 `R3-KPT-4673`、`R3-SKAFFOLD-9732` 和 `R3-SKAFFOLD-9892` 的 `adapter-v2.json` 和 `isolated-oracle-v2.tar.gz` 共六个原件。原独立评分包提供的同名文件与 Live 锁的摘要不同。请让评分管理员从原实验材料交接这六项并依照冻结锁复核。缺少这些原件时应停止对应案例的装配。保留离线缓存和受控评分材料的访问隔离。
 
 ## 使用边界
 
