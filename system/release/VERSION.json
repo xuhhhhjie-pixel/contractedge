@@ -1,6 +1,6 @@
 {
   "adopted_system_commit": "d72a0d63465558a94fb9a79a11b0d011e1938e16",
-  "implementation_sha256": "59a52cd48c787bf8efb629b7aa2d201902be6db153d38553a0fc00fdf4b6c410",
+  "implementation_sha256": "e87d02469167e32016f148e694ccd4247a737ebe48875a6f4b8719b5e768b6ab",
   "dataset_commit": "c23f3baab3e1e59371912b6f783ddbbc37e969e4",
   "m1_projection": "verified-coordinates-v1",
   "m3": "literal-c",
@@ -26,5 +26,9 @@
   "m2_read_presentation": "m2-read-page-4000-v1 / explicit Kubebuilder research comparison; default off",
   "ordinary_baseline_entry": "baseline-ordered-v1 / 24 calls under the ordinary paired contract",
   "offline_gt_metric": "patch_line_prf_v1",
-  "ordinary_result_export": "contractedge.ordinary_arm_result.v2"
+  "ordinary_result_export": "contractedge.ordinary_arm_result.v2",
+  "research_investigation_options": [
+    "investigation-window-v5",
+    "investigation-window-v5-path"
+  ]
 }
