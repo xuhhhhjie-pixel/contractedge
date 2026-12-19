@@ -319,6 +319,132 @@ def stage_objects(doc, root, args):
             + '\n'.join(missing))
 
 
+def routing_bytes(cid, case):
+    """Reproduce the original single-case score_case.py registry from pinned metadata."""
+    adapters = [p for p, digest in locked(case).items()
+                if digest == case['adapter'] and p.startswith('evaluation/')]
+    require(len(adapters) == 1, f'Ambiguous or missing evaluation adapter for {cid}')
+    name = relative(adapters[0]).relative_to('evaluation').as_posix()
+    require(relative(name).parts[:2] == (case['track'], cid), f'Wrong adapter namespace: {cid}')
+    row = {'case_id': cid, 'primary_class': case['track'], 'adapter': name,
+           'adapter_sha256': case['adapter']}
+    return (json.dumps(row) + '\n').encode()
+
+
+def check_routing(root, cid, case):
+    path = root / 'evaluation' / 'manifest.jsonl'
+    require(path.is_file() and path.resolve(strict=True) == path.absolute(),
+            f'Missing or redirected evaluation/manifest.jsonl for {cid}. Reassemble in a new directory.')
+    expected = routing_bytes(cid, case)
+    require(path.stat().st_size == len(expected) and path.read_bytes() == expected,
+            f'Wrong evaluation/manifest.jsonl for {cid}')
+
+
+def stage_routing(doc, cases):
+    added = 0
+    for cid, case in doc['cases'].items():
+        if case['entry'] != 'score_case.py':
+            continue
+        # One registry is itself an original locked member. Never rewrite it.
+        if 'evaluation/manifest.jsonl' not in case['files']:
+            path = cases / cid / 'evaluation' / 'manifest.jsonl'
+            with path.open('xb') as stream:
+                stream.write(routing_bytes(cid, case))
+            added += 1
+        check_routing(cases / cid, cid, case)
+    return added
+
+
+def check_previous_route(evaluation, cid, files, adapter_sha):
+    """Verify the selected row even when a previous registration uses a shared registry."""
+    path = evaluation / 'manifest.jsonl'
+    require(path.is_file() and path.resolve(strict=True) == path.absolute(),
+            f'Missing or redirected previous evaluation/manifest.jsonl for {cid}')
+    rows = [json.loads(line) for line in path.read_text(encoding='utf-8').splitlines() if line.strip()]
+    matches = [row for row in rows if row['case_id'] == cid]
+    require(len(matches) == 1, f'Expected exactly one evaluation route for {cid}')
+    row = matches[0]
+    adapter = relative(row['adapter']).as_posix()
+    require(row.get('adapter_sha256') == files.get(adapter) == adapter_sha,
+            f'Previous evaluator route differs for {cid}')
+    runners = {k: v for k, v in files.items()
+               if Path(k).name.startswith(('runner-entry', 'runner_entry')) and k.endswith('.json')}
+    if runners:
+        require(len(runners) == 1 and row.get('runner_entry') in runners
+                and row.get('runner_entry_sha256') == runners[row['runner_entry']],
+                f'Wrong runner entry for {cid}')
+    else:
+        require('runner_entry' not in row and 'runner_entry_sha256' not in row,
+                f'Unexpected runner entry for {cid}')
+    return adapter
+
+
+def checked_member(root, name, expected):
+    """Only open physical files named by a pinned document."""
+    path = root / relative(name)
+    require(path.is_file() and path.resolve(strict=True) == path.absolute(),
+            f'Missing or redirected scoring dependency: {path}')
+    check(path, {'bytes': path.stat().st_size, 'sha256': expected})
+    return path
+
+
+def check_generic_inputs(root, adapter, files):
+    """Some historical locks cover a digest-bearing adapter but omit its input archives."""
+    data = read(checked_member(root, adapter, files[adapter]))
+    required = [(row['archive'], row['sha256']) for row in data.get('public_mounts', [])]
+    if 'evaluator_archive' in data:
+        required.append((data['evaluator_archive'], data['evaluator_sha256']))
+    for name, sha in required:
+        key = (relative(adapter).parent / relative(name)).as_posix()
+        if key in files:
+            require(files[key] == sha, f'Conflicting direct and indirect locks: {key}')
+        else:
+            checked_member(root, key, sha)
+
+
+def check_native_cache(path, expected):
+    """Use the original Alloy/Istio driver digest. Released caches have no links."""
+    require(path.is_dir() and path.resolve(strict=True) == path.absolute(),
+            f'Missing or redirected offline tree: {path}')
+    digest = hashlib.sha256()
+    for item in sorted(path.rglob('*')):
+        require(not item.is_symlink(), f'Unexpected cache link: {item}')
+        if item.is_dir():
+            continue
+        require(item.is_file(), f'Unsupported cache item: {item}')
+        rel = item.relative_to(path).as_posix().encode()
+        with item.open('rb') as stream:
+            value = bytes.fromhex(record(stream, item.stat().st_size))
+        digest.update(rel + b'\0F\0' + value + b'\n')
+    require(digest.hexdigest() == expected, f'Offline module contents differ: {path}')
+
+
+def check_previous_native(root, cid, files, adapter_sha):
+    """Check the prior native bindings used when combining 118 + 32."""
+    name = f'native-release-routes/{cid}.json'
+    require(files.get(name) == adapter_sha, f'Wrong native adapter lock: {cid}')
+    route = read(checked_member(root, name, adapter_sha))
+    require(route['case_id'] == cid, f'Wrong native case: {cid}')
+    if 'runner_binding' not in route:
+        return
+    spec = route['runner_binding']
+    require(files[spec['path']] == spec['sha256'], f'Wrong native binding lock: {cid}')
+    index = checked_member(root, spec['path'], spec['sha256'])
+    data = read(index)
+    require(data['case_id'] == cid, f'Wrong native file index: {cid}')
+    members = data['files']
+    items = ([(v['path'], v['sha256']) for v in members] if isinstance(members, list)
+             else members.items())
+    for member, sha in items:
+        key = (index.parent.relative_to(root) / relative(member)).as_posix()
+        if key in files:
+            require(files[key] == sha, f'Conflicting native locks: {key}')
+        else:
+            checked_member(root, key, sha)
+    if 'cache' in data:
+        check_native_cache(index.parent / relative(data['cache']), data['cache_sha256'])
+
+
 def verify_case(root, case, group=None):
     for p, row in case['files'].items():
         if group and not p.startswith(group + '/'):
@@ -345,7 +471,9 @@ def verify_tree(doc, installation):
     root = installation.resolve(strict=True) / 'cases'
     for c, case in doc['cases'].items():
         verify_case(root / c, case)
-    print('TREE_OK cases=32 files=872 locked=781 additional=91')
+        if case['entry'] == 'score_case.py':
+            check_routing(root / c, c, case)
+    print('TREE_OK cases=32 files=890 locked=781 additional=109 generic_routes=19')
 
 
 def assemble(doc, args):
@@ -354,6 +482,7 @@ def assemble(doc, args):
         unpack(doc, args.cache / doc['archives']['supplement']['name'], root)
         stage_kit(doc, args.cache, root / 'cases')
         stage_objects(doc, root / 'cases', args)
+        require(stage_routing(doc, root / 'cases') == 18, 'Unexpected routing inventory')
         verify_tree(doc, root)
         publish(root, args.out)
     print('ASSEMBLED', args.out)
@@ -486,6 +615,12 @@ def previous_roots(admin, cid, cfg):
         for name, digest in lock[group].items():
             require(old['files'].get(str(directory / relative(name))) == digest,
                     f'Previous asset differs: {cid} {name}')
+    if lock['entry'] == 'score_case.py':
+        adapter = check_previous_route(roots[0], cid, lock['evaluation'],
+                                       cfg['score_identity']['adapter_sha256'])
+        check_generic_inputs(roots[0], adapter, lock['evaluation'])
+    elif lock['entry'] == 'native_release_score.py':
+        check_previous_native(roots[0], cid, lock['evaluation'], cfg['score_identity']['adapter_sha256'])
     return roots
 
 
