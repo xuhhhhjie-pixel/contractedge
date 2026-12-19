@@ -9935,12 +9935,12 @@
     "score_admin_lock": {
       "entry": "native_release_score.py",
       "evaluation": {
-        "R5/RW-DAPR-10220/native/NATIVE.json": "16b19cd07cc71d99c57da552efe9f39b8e94b5ef6e383137f8427a102f03bb29",
+        "R5/RW-DAPR-10220/native/NATIVE.json": "f9cfcef8faf233bc53927423c7484dd48c85df9cc08271ae00b17409ec919316",
         "R5/RW-DAPR-10220/native/inputs/contractedge/audits/r3-r5-v3.2-acceptance-20261124/evidence/remediation/RW-DAPR-10220/target-request-observation/adapter.json": "eafc42b3ab255f61d5b0af9c345a126fdad9bc6626b8cfb4a23631dcf7a9ddc4",
         "R5/RW-DAPR-10220/native/inputs/contractedge/benchmark-ready-export/benchmark/ContractEdge-formal150-v1-build/evaluation/R5/RW-DAPR-10220/broken-source.tar.gz": "bd09fde66e4a5b90fab7374787e9b0e48682642f2a9f9e43b53c7ba174902ce8",
         "R5/RW-DAPR-10220/native/review_dapr_receipt.py": "35e41f4545d32560871326a6ef7b15b59358a782c00428798a13f0c7a5e029fc",
-        "R5/RW-DAPR-10220/native/run_dapr_score_release.py": "895828e34f321bf315f96f352f31cd6a57f578e02b7fa0efb3c2a38c542dda18",
-        "native-release-routes/RW-DAPR-10220.json": "dfa95e698624b0047036511c8f150935b61fa9a9b131fec6442f8a349666f8da"
+        "R5/RW-DAPR-10220/native/run_dapr_score_release.py": "002cbfee062ede83eb63f844ea4a4a4e3f6da7349d970c7db93173a159edb424",
+        "native-release-routes/RW-DAPR-10220.json": "dc461edf2d722f4fc6c81dca3499b3bfd41c1007a4d5f9361870a025e2049219"
       },
       "runtime_resources": {
         "cpus": 2,
@@ -9961,7 +9961,7 @@
       }
     },
     "score_identity": {
-      "adapter_sha256": "dfa95e698624b0047036511c8f150935b61fa9a9b131fec6442f8a349666f8da",
+      "adapter_sha256": "dc461edf2d722f4fc6c81dca3499b3bfd41c1007a4d5f9361870a025e2049219",
       "baseline_tree": "097b23db574426a95b2bae405126d0b12897374d",
       "broken_source_sha256_with_permissions": "d23282532ceaaf5b610914136475bf9dd0f321beb1f83f602b19f8ec8cf5a46b"
     },
@@ -9970,7 +9970,7 @@
       "python@sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b": "sha256:bab1b7ef4b450c81002278d035eff85ebe394ae94df904f7a3ba14f7e16e487b"
     },
     "score_public_identity": {
-      "RW-DAPR-10220.json": "dfa95e698624b0047036511c8f150935b61fa9a9b131fec6442f8a349666f8da",
+      "RW-DAPR-10220.json": "dc461edf2d722f4fc6c81dca3499b3bfd41c1007a4d5f9361870a025e2049219",
       "broken-source.tar.gz": "bd09fde66e4a5b90fab7374787e9b0e48682642f2a9f9e43b53c7ba174902ce8"
     },
     "score_published_release": "r5-v3.4-rebuilt-20261126"
