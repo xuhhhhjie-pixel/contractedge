@@ -228,6 +228,8 @@ class LiveModel:
             raise BudgetExceeded('Live request capacity refusal: ' + ', '.join(capacity.rejections))
 
     def request_for(self, messages):
+        if getattr(self, 'repeat_view', None) is not None:
+            messages = self.repeat_view.visible(messages)
         # Agent messages carry local timestamps. Only the chat wire fields go out.
         wire_messages = tuple({key: message[key] for key in ('role', 'content')} for message in messages)
         model = self.profile['model']
@@ -241,6 +243,11 @@ class LiveModel:
         self.check_capacity(quote, record=False)
 
     def query(self, messages, **kwargs):
+        view = getattr(self, 'repeat_view', None)
+        if view is not None:
+            event = view.prepare(messages, self.n_calls, self.admit_preview)
+            if event is not None:
+                append_jsonl(self.out / 'repeat_views.jsonl', event)
         response = self._query_request(self.request_for(messages))
         reply = {'content': response.content}
         if 'research_fusion' in self.profile:

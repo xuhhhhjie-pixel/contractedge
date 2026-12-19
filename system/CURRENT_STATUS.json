@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-research-common-export-20261215.snapshot.json",
-    "snapshot_id": "develop-system-research-common-export-20261215",
-    "scope": "Use the reviewed research profile with the common shell and scoring environment. Recognize full context admission codes during export.",
+    "snapshot": "docs/development/develop-system-research-repeat-view-v6-20261220.snapshot.json",
+    "snapshot_id": "develop-system-research-repeat-view-v6-20261220",
+    "scope": "Optional RESEARCH-only reference to an adjacent exact repeated reply after confirmed shell results or rejected truncations. V3 task text, baseline, budgets, action parsing and evaluation retained.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
