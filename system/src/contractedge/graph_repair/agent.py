@@ -285,13 +285,18 @@ class ContractGraphAgent(DefaultAgent):
         try:
             return super().parse_action(response)
         except FormatError:
-            if not self.ce.salvage_dsml:
-                raise
-            commands = DSML_COMMAND.findall(response.get('content', '') or '')
-            if len(commands) != 1 or not commands[0].strip():
-                raise
-            self._log('dsml_salvaged', chars=len(commands[0]))
-            return {'action': commands[0].strip(), **response}
+            if self.ce.salvage_dsml:
+                commands = DSML_COMMAND.findall(response.get('content', '') or '')
+                if len(commands) == 1 and commands[0].strip():
+                    self._log('dsml_salvaged', chars=len(commands[0]))
+                    return {'action': commands[0].strip(), **response}
+            window = getattr(getattr(self, 'env', None), 'window', None)
+            recovery = getattr(window, 'recovery', None)
+            if recovery:
+                note = recovery.format_error(response, len(self.messages))
+                if note:
+                    raise FormatError(note) from None
+            raise
 
     @staticmethod
     def _marked(output: dict) -> bool:
