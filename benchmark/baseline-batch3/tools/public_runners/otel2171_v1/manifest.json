@@ -1,0 +1,15 @@
+{
+  "schema_version": "contractedge.public_raw_runner.v1",
+  "case_id": "RW-OTEL-OPERATOR-2171",
+  "entry": "run_otel2171_public.py",
+  "files_sha256": {
+    "README.md": "bc8d410ab1af186d1c773eb2986cc5e3ee7d4131dfd4444e15970a7684fff247",
+    "run_otel2171_public.py": "1645ce5eaf1a603314e51774880e37cf5f5e153f00697ce2c8bfc5679f219ca0"
+  },
+  "shared_tools_sha256": {
+    "scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+    "scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c"
+  },
+  "private_materials_included": false,
+  "execution_scope": "Raw production configuration and actual process HTTP observations only; not semantic grading"
+}

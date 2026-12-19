@@ -8,11 +8,23 @@
 
 覆盖 R3 10 案、R4 9 案、R5 13 案。保留评分锁原始字节，按案隔离同名文件，另附 39 项间接依赖。评分材料限评价侧使用，勿放进生成环境。此处提供数据与校验工具，实验系统提交和适用范围见安装说明。
 
+## 第三批对照实验 · 50 案
+
+[固定版使用说明](benchmark/baseline-batch3/README.md) · [第三批 50 案清单](benchmark/baseline-batch3/cases.csv) · [公开任务包与镜像](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/baseline-batch3-public-20261215)
+
+第三批接续第 101–150 位，含 R4 的 20 案及 R5 的 30 案。可独立安装，前两批用户无需重新下载已有任务。进入本版本的仓库根目录执行。
+
+```bash
+python3 -B benchmark/baseline-batch3/ce3.py fetch --batch 3
+python3 -B benchmark/baseline-batch3/ce3.py verify --batch 3
+python3 -B benchmark/baseline-batch3/ce3.py smoke --batch 3
+```
+
 ## 前两批对照实验 · 100 案
 
 **[从这里取得数据、启动工作区和交回补丁](benchmark/baseline100/README.md)** · [公开数据与离线镜像](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/baseline100-public-20261214) · [第一批](benchmark/baseline100/batch-1.jsonl) · [第二批](benchmark/baseline100/batch-2.jsonl)
 
-这次对照实验固定使用 `baseline100-public-20261214`。按正式普通组的原顺序分两批，每批 50 案。两种方法各使用相同的 100 案，分别生成补丁。第三批不在本次发布中。下方历史下载器、分轨索引和旧版成绩另作复现用途。请使用本入口，避免混入旧版任务或源码。
+这次对照实验固定使用 `baseline100-public-20261214`。按正式普通组的原顺序分两批，每批 50 案。两种方法各使用相同的 100 案，分别生成补丁。第三批使用上方独立入口。下方历史下载器、分轨索引和旧版成绩另作复现用途。请使用本入口，避免混入旧版任务或源码。
 
 ```bash
 # 在仓库根目录执行，默认同时取得两批，单批可将 all 改为 1 或 2

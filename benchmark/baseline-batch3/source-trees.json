@@ -1,0 +1,202 @@
+{
+  "CRI-O-7954": {
+    "git_tree": "29af6e836ceb7f85abcdc0fe7989b68056fdf3da",
+    "normalized_tree_sha256": "34a230ba5be48b32ff8f919f5466c663b3f49a356f60e5b3d58cce118b213239"
+  },
+  "R4-EXTERNAL-SECRETS-6933": {
+    "git_tree": "fa95c70ba7667497aadf29f2523c778ac76d9f28",
+    "normalized_tree_sha256": "a06fcce453beeafb86263115728475d854f3b114cfe5c9283077209e40531231"
+  },
+  "R4-FLINK-OPERATOR-1168": {
+    "git_tree": "0b2afdab971697bd10e133b840585d0a4df9047c",
+    "normalized_tree_sha256": "d974fc5f1ee0370e003a0df48447f68be25a6e871207dc2773855b8cafb0e5c0"
+  },
+  "R4-PROVIDER-AWS-2214": {
+    "git_tree": "3f0aa4f7f9239c27f1a6d42fab2f5177e0508530",
+    "normalized_tree_sha256": "8807cbea53882b23797b357c004622cf7e8995652bc1cc5fe93b9e09b0d0ed21"
+  },
+  "R4-PROVIDER-AWS-2339": {
+    "git_tree": "041f97444e411efa3d8c11940cf8a8a7298076ec",
+    "normalized_tree_sha256": "ec0af9bb8f84f007461888c4fde3d8b3ade3cca998587ec54740152618cedfaf"
+  },
+  "R4-PROVIDER-HELM-138": {
+    "git_tree": "6f8e43ff08c807d9ded2c8df67b297f2f225a9f8",
+    "normalized_tree_sha256": "b7502262276fe2457335a0608cebbf4375cd6ed81307a9a1733f30012281822a"
+  },
+  "R4-PROVIDER-HTTP-153": {
+    "git_tree": "356b144c22cdc25f66e9e0e19dfcf2183cdf65a1",
+    "normalized_tree_sha256": "e46f8deacdfd7f4d5f561daca501908a4ca7a8043632ac00a68b82ff815596e1"
+  },
+  "R4-PROVIDER-SQL-240-421": {
+    "git_tree": "36a218de82f2fc001a40d2901b2563a3b1d20ea8",
+    "normalized_tree_sha256": "7dfb855290c11e7247b73ef2c85fd79c7492c45290b9b3d3b9949194f344943d"
+  },
+  "R4-PROVIDER-SQL-459": {
+    "git_tree": "d8ef75cb13cb5b56f45338b3d6e9e69d6ebbdd2a",
+    "normalized_tree_sha256": "f07128dd0319f45822c30c4359b6407649e60303352bb6fe9e724d49bad4cd59"
+  },
+  "R4-PROVIDER-UPJET-AWS-2117": {
+    "git_tree": "c7c43ad78de9e4065cfd57d9f2269d62f7ddd5ad",
+    "normalized_tree_sha256": "75e8d7d2df15f62f91f7b589706ec63061bf1accb42696c8d44e5abdb82d8a0d"
+  },
+  "R4-PROVIDER-UPJET-AWS-2182": {
+    "git_tree": "62d85d1be0fa1dd9abb20b322d481b305ef7a72d",
+    "normalized_tree_sha256": "82a8346436475964766f7ca36be5ed98e8c9069d387f83d85c44a7c47db49f7a"
+  },
+  "R4-PROVIDER-UPJET-AZURE-1247": {
+    "git_tree": "a5e116ccf16cd22005a10d87112ef7a7d89755e9",
+    "normalized_tree_sha256": "d5d945221c6ea6f110d23708c62bd10df16d8760448f6d2409c923dadc51ed53"
+  },
+  "R4-PROVIDER-UPJET-AZURE-1260": {
+    "git_tree": "87586c99a6e8eaf8c6b1a28c62470bb1c574eb50",
+    "normalized_tree_sha256": "ee8f5624cd61baf455e5c88b7278d029444d17aca3ce70728400bdadaf546a81"
+  },
+  "R4-PROVIDER-UPJET-GCP-1015": {
+    "git_tree": "c934d3b29e7c8b78f3e845f3db25466cdd19ea9c",
+    "normalized_tree_sha256": "777648eae463c526b64e3e494cf5ffd90c99b64ac8659dfa52b2aa9d03586c5a"
+  },
+  "R4-PROVIDER-UPJET-GCP-875": {
+    "git_tree": "1624b9794b150f268fb502bd2b856979a3eceb2c",
+    "normalized_tree_sha256": "5ace23770b2d7364804e587a0701dfe02dbd31d4adccac1edf999cd7d945b99c"
+  },
+  "R4-UPJET-564": {
+    "git_tree": "4188c088a23627b37f2ef8bd51584a0c1fcfe721",
+    "normalized_tree_sha256": "97ab2a74ede733dd293defb3e502e157e8d60211c1752daff43b5c4808e05bad"
+  },
+  "R4-UPJET-640": {
+    "git_tree": "d796df5e7add133c60941679ec059240498e3f5d",
+    "normalized_tree_sha256": "97d20661251c0899ac40d389d94ffa83c1ce8d6175a246c2efa15462af36ff10"
+  },
+  "R4-UPJET-AWS-2137": {
+    "git_tree": "46bc6d07c4a1eb0c090ca1350f783398f5cb2630",
+    "normalized_tree_sha256": "c253da675d8484f27298b6d83192b081c83ec7e3a71b14392bb9d75309252be7"
+  },
+  "R4-UPJET-GCP-1027": {
+    "git_tree": "26333ab41dfa96fb9d12d9ccfd596e4657d8f257",
+    "normalized_tree_sha256": "df2e191181867bfe87445cdf7e386223d0a178fcc6b1e9e9186e74e20bc8ff68"
+  },
+  "RW-ALERTMANAGER-4705": {
+    "git_tree": "91d502f84f525340360b3fb8b8e61f86823902a4",
+    "normalized_tree_sha256": "b34b94358dcde5b222243ab6e1961766f2b23f053e5583d03be0bfe6a0bdf8a6"
+  },
+  "RW-ALERTMANAGER-5040": {
+    "git_tree": "a4fbdd47805a72154f80a427de39e156b312d069",
+    "normalized_tree_sha256": "74ca86f4bb5c68c998612c52a47543014b27949f08ac01aa7afbfc6fb07a5434"
+  },
+  "RW-ALLOY-6818": {
+    "git_tree": "76916d49cdd862f6c59ae94d9cf684061e7a9ff1",
+    "normalized_tree_sha256": "cda4d0fb566dc74853c3350c0b8f0400e5dcbcb97d3661ed46a81e75b9173859"
+  },
+  "RW-COREDNS-7562": {
+    "git_tree": "5a99517737b587007300b089171dd335df202df3",
+    "normalized_tree_sha256": "314149d6ba4a71b096e331552da19560252df98e3c28db55db0d68b23ad0cd01"
+  },
+  "RW-CROSSPLANE-PROVIDER-AWS-2256": {
+    "git_tree": "b7b52686135644e2e3ab61725037c3412c36a6b6",
+    "normalized_tree_sha256": "aa250b04c2cd958b848d28689c73be3f25673033baac37405e2faa1c0cf4f802"
+  },
+  "RW-DAPR-10220": {
+    "git_tree": "097b23db574426a95b2bae405126d0b12897374d",
+    "normalized_tree_sha256": "d23282532ceaaf5b610914136475bf9dd0f321beb1f83f602b19f8ec8cf5a46b"
+  },
+  "RW-DAPR-9173": {
+    "git_tree": "a114642dc8edeb040c828fa962508be1f53bcf51",
+    "normalized_tree_sha256": "e35b09fc4fab58b2084a5b1aa6fee3e0b07c748fe078d086c313ccc3b21e5c63"
+  },
+  "RW-DAPR-9612": {
+    "git_tree": "478662a5fd2f6e6c378de9708cb7af89287446a4",
+    "normalized_tree_sha256": "b9bc192bfdb74c89c61d9b92f4d1db61d48d04a4422f5e94592059865a394202"
+  },
+  "RW-FLUENT-BIT-10720": {
+    "git_tree": "4314adb488e81b61498ba111f4ab06a937774a28",
+    "normalized_tree_sha256": "e98766e829c80346d51dfadb5f2576ab0265453f98de5c318a258233d4352518"
+  },
+  "RW-FLUENT-BIT-12495": {
+    "git_tree": "5a0e301b0c005959d87d368dc0edce4e61852311",
+    "normalized_tree_sha256": "8b8ac117829a45035a406747c8376cc158aab9141ea6fc6ecd328a8e3f7130f5"
+  },
+  "RW-HAPROXY-0D540394": {
+    "git_tree": "b049e04a09b9bbe0ef20978dd3addd3a1f3be66a",
+    "normalized_tree_sha256": "dd7da907f6b11eee5110a90f359f850e1c41d6747c4aaa1da22e9c6e761448cd"
+  },
+  "RW-HAPROXY-HASH-NUMERIC-001": {
+    "git_tree": "d2a8f3fc0cecb21ec6f5d92bc5b25ab0863013a5",
+    "normalized_tree_sha256": "71edd859669d145162468f1949ba642a3cf059b5a84add855866f2d8c2c4c158"
+  },
+  "RW-HAPROXY-REDIRECT-QS-001": {
+    "git_tree": "518e72e60e7ac7246ebf6f89db301b9c521af07d",
+    "normalized_tree_sha256": "be68009e6110346affad794f0bcc6a2661625199a3e5f2911e6e7ba973fa01e2"
+  },
+  "RW-ISTIO-2944": {
+    "git_tree": "6ce360a41b3f35fb32bd5f4337802ef2b844e305",
+    "normalized_tree_sha256": "01e8778a0f679ce50db5e3e48dae09806c5f09f08d7ab42575192def1b1c3976"
+  },
+  "RW-KUBE-STATE-METRICS-2918": {
+    "git_tree": "78b9487360ec547b7ec2dee1d68b6f58c393d3de",
+    "normalized_tree_sha256": "3fea234cc163b2a0039e13e01fb3f4e49ded53a1130936ff09999d6448026197"
+  },
+  "RW-KUBE-STATE-METRICS-2955": {
+    "git_tree": "1d52d56e63e083fff5eed30de8e5b786e5ef4fa0",
+    "normalized_tree_sha256": "f0ab88b36f90e3e21874648e4a7c5068c563450510b4e01e8d607ebd0b1b5c63"
+  },
+  "RW-KYVERNO-17310": {
+    "git_tree": "6078d020299e4db925584bcab415c3196a064917",
+    "normalized_tree_sha256": "09a9d2ce7f76c41d3fad3c9fb88c8896cd637244b6502e7485d8b97cd1c8a285"
+  },
+  "RW-NATS-SERVER-6609": {
+    "git_tree": "258cea6d421c458f9a94fcd4b9fdab0cc161c7f0",
+    "normalized_tree_sha256": "2cb5cab44b1a6f931a8b452e7570ed343ceda9227ae7cac8b094c71471dcb913"
+  },
+  "RW-OPENCLAW-111511": {
+    "git_tree": "6ff72d86ad3ea4239389a6d6aaaf5cecdce69d1a",
+    "normalized_tree_sha256": "b07b347956ab802dc1c64645eafd90a7f19edac93cf1eed17b68518bfe9a90d3"
+  },
+  "RW-OTEL-COLLECTOR-10795": {
+    "git_tree": "42f65fa477fc32c63d7dfcca4a23f4886792daf1",
+    "normalized_tree_sha256": "3b684e2577e4f40b2eb761a85e5bb376eeec2d40be3846f386a6d987c1a74245"
+  },
+  "RW-OTEL-COLLECTOR-15572": {
+    "git_tree": "f690116484758806411b961945290027d07116fe",
+    "normalized_tree_sha256": "0e9ca52231609050bed48277ffb87e1635ef217b5db0b0e38d8568652609d8b6"
+  },
+  "RW-OTEL-COLLECTOR-15868": {
+    "git_tree": "a2fab6cf27cbc8cbb9d94842cbafdf30e9e75b8d",
+    "normalized_tree_sha256": "1ae6483628efd9d5bb3388f22daf23fb61f67384103b6e9a89c29cf24372c58d"
+  },
+  "RW-OTEL-OPERATOR-2171": {
+    "git_tree": "f85843e2a5de9e42c6d92bbfff15592f065ccbf2",
+    "normalized_tree_sha256": "86dd36251fd1de91b1ebcf149757c1f310144ad70223f1083c4221d91dfcd3e8"
+  },
+  "RW-PROMETHEUS-16340": {
+    "git_tree": "c097a772697eeea2d190d88791cd8c835be614dd",
+    "normalized_tree_sha256": "6ce2985925ca5a32946606e14ad4ab750edaec6d30f47cc60b60bae911e146e9"
+  },
+  "RW-PROMETHEUS-17807": {
+    "git_tree": "bb31dc04e2d52977b22eae79f07e9833be7332dd",
+    "normalized_tree_sha256": "a4bf2119b71c557d67123bc6aebbf8ece8c21e4be95a3f88cc0d9eb57551ff0b"
+  },
+  "RW-PROMETHEUS-19838": {
+    "git_tree": "481c4100768c15f2c640ed49809a2fc2d24ec2ab",
+    "normalized_tree_sha256": "53b2b3bf1dfbf0e900e0ec9fd47b09e1e188255c7648325bddcdbc13e64b936f"
+  },
+  "RW-PROVIDER-AWS-2343": {
+    "git_tree": "fe5db033043fce026ec7725470f8c9866305efff",
+    "normalized_tree_sha256": "3d471966ec1f43754a4792a8fd99404b27bf10abae9aa568f6579de535cb2d5f"
+  },
+  "RW-TEMPO-6435": {
+    "git_tree": "8be33d544909477a1197a90f88e5ee9961b54a85",
+    "normalized_tree_sha256": "3c73f4ffad72dfffc8d59655b8efdb6b4fb12560f2f3476eb3052acbf4585f9b"
+  },
+  "RW-TEMPO-6481": {
+    "git_tree": "53947f93d7d568e476f79094fad6d5e68fd2bb48",
+    "normalized_tree_sha256": "504f37806df2d9542744d6bc8de7c24becebe9333aee14a561e974d1d7a3042c"
+  },
+  "RW-TEMPO-6509": {
+    "git_tree": "1bd2fccd0e8662b826602ae7c36b071065b1bfdc",
+    "normalized_tree_sha256": "fe0f712d5fe261ad74704f85e8a208e83b68c840d39852a8ff612f8b12a74006"
+  },
+  "RW-THANOS-6503": {
+    "git_tree": "76cd32aa8dd6d441334d145f866249179edc9534",
+    "normalized_tree_sha256": "a1fa697adc2cb1603cad699c5f9d9653c28fee74c7dfe34f28ccfcc4c21bb283"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "schema_version": "contractedge.public_raw_runner.v1",
+  "case_id": "RW-HAPROXY-0D540394",
+  "entry": "run_haproxy_public.py",
+  "files_sha256": {
+    "README.md": "ae1087a46c9950895a9fb109826bf07fb2088f51cdaba873dd54b248f9304a94",
+    "public-inputs/control.configmap.json": "21694fa422720456272d772af9bdcfd4a608640aed539f40dce71777698f08ec",
+    "public-inputs/raw-observer.py": "d25f78bf1b496334ec3c45d8c05468e54f277568300c119b3226b43e3fce774a",
+    "public-inputs/trigger.configmap.json": "14c69816b34bc6274cdc2e08c8c59046d8efafa37b4dd48b140fd6dcc32686f4",
+    "public-inputs/whole-broken-identity.json": "1cf2d58f474fb2670c0dbdfd5b17afe2325c721e52524bd8e68818dfefd9a8ae",
+    "public_utils.py": "28fc695cb84b5ae2a9ac8f5a7bf688a42a2c30bd97b138201838ea4299712e76",
+    "run_haproxy_public.py": "53964fbff821d426b6cb025f664a780485faf92f644b4043ff636cd903a52267",
+    "vendor/scorer/__init__.py": "70545d03c8faf44ac0e66791856cd0faa5af716f8a0275ee7d4ac423cd7d6fdc",
+    "vendor/scorer/executor.py": "898e67a68e6421ca5baa82bd5a7b2dc2d4adfac80a8ef97e086832dd7bda6bd3",
+    "vendor/scorer/model.py": "9236332cef17b9e6a32c1e91074606bdb8d7dba48ec3190842ae2d0f122fe22c"
+  },
+  "private_materials_included": false,
+  "execution_scope": "Actual editable whole native source build and raw CLI/HTTP only; EXECUTION_PASS does not grade semantics"
+}

@@ -1,0 +1,11 @@
+{
+  "apiVersion": "v1",
+  "kind": "ConfigMap",
+  "metadata": {
+    "name": "haproxy-cascaded-defaults-control"
+  },
+  "data": {
+    "haproxy.cfg": "global\n    stats socket /tmp/ce-haproxy.sock mode 600 level admin\n    nbthread 1\n\ndefaults http\n    mode http\n    timeout connect 1s\n    timeout client 3s\n    timeout server 3s\n\ndefaults fast-http from http\n    timeout server 1s\n    mode http\n\nfrontend ingress from http\n    bind 127.0.0.1:18080\n    use_backend %[str(dynamic)]\n    default_backend fallback\n\nbackend fallback from http\n    http-request return status 503 content-type text/plain string fallback\n",
+    "commands.txt": "add backend dynamic from fast-http\nadd server dynamic/s1 127.0.0.1:18081\nenable server dynamic/s1\npublish backend dynamic\n"
+  }
+}

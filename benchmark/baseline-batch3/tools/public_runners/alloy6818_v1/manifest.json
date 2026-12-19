@@ -1,0 +1,11 @@
+{
+  "schema_version": "contractedge.public_raw_runner.v1",
+  "case_id": "RW-ALLOY-6818",
+  "entry": "run_contract_public.py",
+  "files_sha256": {
+    "README.md": "9bcd92681db23ceaf8573a30c4db2e2eac8c6c1789c0b1133415932ef3f429c6",
+    "run_contract_public.py": "f5d5df0464ac90739fcfdba4ab997ec51f4741695b9229186ffc05f0b29e5b8a"
+  },
+  "private_materials_included": false,
+  "execution_scope": "Raw native producer observations only; no private semantic verdict"
+}
