@@ -1,0 +1,46 @@
+name: Live 32-case scoring supplement
+on:
+  pull_request:
+    paths:
+      - 'benchmark/live-score32/**'
+      - '.github/workflows/live-score32.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'benchmark/live-score32/**'
+      - '.github/workflows/live-score32.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  receipts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      matrix:
+        python: ['3.10', '3.12']
+    defaults:
+      run:
+        working-directory: benchmark/live-score32
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Offline manifest, download and isolation tests
+        run: |
+          umask 077
+          sha256sum --check --strict FILES.sha256
+          python -B -m unittest discover -s tests -v
+      - name: Check published bytes on manual validation
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          umask 077
+          python -B live32.py fetch --only-supplement --cache "$RUNNER_TEMP/release"
+          export LIVE32_ARCHIVE="$RUNNER_TEMP/release/contractedge-live-score32-20261219.tar.gz"
+          python -B live32.py verify --archive "$LIVE32_ARCHIVE"
+          python -B -m unittest discover -s tests -v

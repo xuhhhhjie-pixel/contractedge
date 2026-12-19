@@ -1,0 +1,135 @@
+# Live 评分锁补充包 · 32 案
+
+[下载补充包](https://github.com/xuhhhhjie-pixel/contractedge/releases/download/live-score32-20261219/contractedge-live-score32-20261219.tar.gz) · [发布页](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/live-score32-20261219) · [32 案索引](CASES.csv) · [119 项逐文件摘要](MISSING_119.csv) · [完整装配清单](MANIFEST.json)
+
+适用于已具备 118 案的普通组重跑，以及两组共用重跑标准中涉及的 16 案。本次保留原评分文件字节、评分锁和任务版本。原独立评分包 `r3r5-score-20261215` 继续独立发布。两种用途有同名异版文件，按下面的目录结构分别安装。
+
+**只给评价侧使用。** 包含隔离判定程序、校准补丁、历史校准元数据及部分固定路径。下载目录、管理员根、工具目录和 GT 均应留在模型、检索工具和候选容器可见范围之外。请勿把当前仓库根或评分目录整体挂进生成环境。上游源码、测试和依赖沿用各自许可，见[第三方声明](../../THIRD_PARTY_NOTICES.md)及相应发行包。
+
+| 入口 | 案数 | 交付内容 |
+|---|---:|---|
+| `score_case.py` | 19 | 冻结适配器、隔离判定归档与清单 |
+| `native_release_score.py` | 8 | 原生入口、校准和运行绑定 |
+| `category_release_score.py` | 5 | 逐案类别清单、绑定及公开输入原件 |
+
+清单覆盖 R3 10 案、R4 9 案、R5 13 案。119 项包含 89 项同名异版、25 项旧包未收录文件、5 项合法的零字节补丁。补充包还提供 39 项由 Dapr、OTel Collector 和两案 HAProxy 间接引用的依赖。共 158 个文件条目，另附内部校验清单。文件按 `cases/<case_id>/evaluation/<原相对路径>` 保存。多案的 `publisher/CASES.private.json` 或 `native/NATIVE.json` 不能合并到同一路径。
+
+## 1. 下载并核验原件
+
+以下命令从 GitHub `main` 检出的仓库根执行，假定已有 Linux x86-64、Python 3.10 和独立的 Live 实验代码检出。仅核对文件也可使用 Python 3.12，无需模型密钥、Docker 或评分调用。`main` 提供数据工具。**运行时另用对应实验提交的 `system/`**。
+
+| 用途 | 受验提交 |
+|---|---|
+| 延续协作者原 118 案的普通组设置 | [624b84e7ac6f8220bb5030b3115f0fbc11ce6ce5](https://github.com/xuhhhhjie-pixel/contractedge/commit/624b84e7ac6f8220bb5030b3115f0fbc11ce6ce5) |
+| 50 案普通组与研究组同条件配对 | [10981013a418f35d4f96060da0f95327e01d5d5c](https://github.com/xuhhhhjie-pixel/contractedge/commit/10981013a418f35d4f96060da0f95327e01d5d5c) |
+
+```bash
+set -euo pipefail
+umask 077
+export KIT="$PWD/benchmark/live-score32"
+export STORE="$HOME/ce-live32-20261219"
+mkdir -p "$STORE"
+cd "$KIT"
+sha256sum --strict --check FILES.sha256
+python3 -B live32.py fetch --cache "$STORE/cache"
+export SUP="$STORE/cache/contractedge-live-score32-20261219.tar.gz"
+python3 -B live32.py verify --archive "$SUP"
+```
+
+期望 `SUPPLEMENT_OK cases=32 requested=119 extra=39`。压缩包为 105,306,836 字节，SHA-256 为 `fc3268b5f8589f0f345979dd09b02266e4e36d861ea4aef00ad656b516a055a7`。`fetch` 还会取回 12 月 15 日的独立评分工具包。仅需补充文件时可加 `--only-supplement`，然后执行 `python3 -B live32.py unpack --archive "$SUP" --out "$STORE/originals"`。解包目录只含增量。
+
+## 2. 在干净检出中装配
+
+已有独立检出和锁定环境的操作者可直接设置 `SYS`、`PY`。从零准备实验代码可使用以下命令。配对实验请将 `REV` 换成上表第二个完整提交，两个角色保持相同版本。
+
+```bash
+REV=624b84e7ac6f8220bb5030b3115f0fbc11ce6ce5
+git clone --no-checkout --filter=blob:none https://github.com/xuhhhhjie-pixel/contractedge.git "$STORE/live"
+git -C "$STORE/live" checkout --detach "$REV"
+export SYS="$STORE/live/system"
+python3.10 -m venv "$STORE/venv"
+export PY="$STORE/venv/bin/python"
+"$PY" -m pip install --require-hashes -r "$SYS/release/requirements-linux-amd64-py310.lock"
+"$PY" -B live32.py verify --archive "$SUP" --system "$SYS"
+```
+
+已有普通组公开资产的协作者优先使用第一种方式。将 `CE_WORK` 设为已经安装好 `benchmarks/`、`packages/` 等内容的**公开任务根**。可多次指定 `--work`。已有 CE90 独立评分缓存也可传 `--ce90-home "$CE90_HOME"`，已有公开批次数据可传 `--data /path/to/ce100 --data /path/to/ce3`。所有输入按完整摘要复核。所有输出使用新目录。
+
+```bash
+: "设置好 CE_WORK、SYS、PY 后继续"
+"$PY" -B live32.py assemble --cache "$STORE/cache" --system "$SYS" \
+  --work "$CE_WORK" --out "$STORE/assembled"
+"$PY" -B live32.py check --root "$STORE/assembled" --system "$SYS"
+```
+
+**缺本地公开文件时**，也可直接从已有 GitHub Releases 装配这 32 案的评分侧文件。以下是替代安装方式，选用一次即可。`objects` 从 23 个原始分卷提取 126 个不同的公开对象，首次下载约 7.90 GB，缓存约 5.36 GB。保留已验证的对象，网络中断后可再次执行。`assemble` 另需约 5.54 GB。镜像、模型环境及实验留存另计。
+
+```bash
+"$PY" -B live32.py objects --cache "$STORE/cache"
+"$PY" -B live32.py assemble --cache "$STORE/cache" --system "$SYS" --out "$STORE/assembled"
+```
+
+完整装配应显示 `TREE_OK cases=32 files=872 locked=781 additional=91`。872 项由补充包 158 项、原独立评分包 584 项及公开对象 130 项组成。按文件落点计数，可重复引用相同字节。校验时逐项比对 781 条直接评分锁，并复核 91 项间接依赖。
+
+**5 个重建案例的生成端**。如缺它们的公开投影，以下命令在新目录恢复，调用目标系统的 `stage_benchmark.py` 并核对产物。只将核对通过的 `benchmarks/<case_id>` 放入新公开工作根。已有同名目录请先对照 `MANIFEST.json` 的 `rebuilt` 部分，保留原件。完整 `CE_WORK` 还需原有案例、工具、解析器及镜像。
+
+```bash
+"$PY" -B live32.py fetch --cache "$STORE/cache" --include-public
+"$PY" -B live32.py stage-public --cache "$STORE/cache" --system "$SYS" --out "$STORE/rebuilt"
+```
+
+## 3. 核对 Dapr 的固定路径
+
+`RW-DAPR-10220` 的冻结入口核验六个绝对输入路径，还要求原绑定位置的只读 Go 模块树。随意把 `BINDING.json` 改成新路径会破坏评分锁。该案不在研究组 50 案内。
+
+```bash
+"$PY" -B live32.py paths --root "$STORE/assembled"
+"$PY" -B live32.py check-dapr --root "$STORE/assembled"
+```
+
+已显示 `DAPR_PATHS_AND_CACHE_OK` 时跳过以下安装。新机器如果缺路径，请让管理员在隔离的评分主机上为运行账号准备上一步显示的两个目录的**父目录**，属主为当前用户、权限 0700、无符号链接。避免占用其他账号目录。可从原版 CE90 安装器恢复 Go 缓存，`install-dapr` 只复制到缺失的目标目录。缓存校验覆盖 91,929 个条目的类型、权限、相对路径和内容，展开约 2.82 GB。由管理员预先部署现有已验证缓存时可省去下载和复制。
+
+```bash
+export CE90_HOME="$STORE/ce90"
+mkdir -p "$STORE/old-kit"
+tar -xzf "$STORE/cache/contractedge-r3r5-score-20261215.tar.gz" -C "$STORE/old-kit"
+"$PY" -B "$STORE/old-kit/contractedge-r3r5-score/score.py" install --case RW-DAPR-10220 --fetch-only
+"$PY" -B live32.py install-dapr --root "$STORE/assembled" --gomod "$CE90_HOME/gomod"
+"$PY" -B live32.py check-dapr --root "$STORE/assembled"
+```
+
+若主机不具备该布局，允许先用 `bind --skip-dapr` 验收其余 31 案。跳过时不可宣称 32 案或 150 案齐备。安装器不会自行创建系统账号、修改冻结绑定或提权。
+
+## 4. 新建管理员登记并执行无调用验收
+
+需使用已装好锁定镜像的 rootless Docker 及独立检出的 Live 锁定依赖。复用 118 案时应保留所有旧资产根。以下命令在新目录写入 32 案的管理员登记。`verify_prepare.py` 要求 23 个检查单元全部在场、首单元预检通过、其余单元遵守真实前序、32 个 `describe` 全部符合冻结身份且评分调用为零。该检查计划不提供实验授权。
+
+```bash
+unset DEEPSEEK_API_KEY OPENAI_API_KEY OPENAI_BASE_URL DOCKER_CONTEXT
+export DOCKER_HOST="unix:///run/user/$(id -u)/docker.sock"
+export PYTHONPATH="$SYS/src:$SYS/release:$SYS/scripts:$SYS"
+export PYTHONDONTWRITEBYTECODE=1 MSWEA_SILENT_STARTUP=1
+export MSWEA_GLOBAL_CONFIG_DIR="$STORE/empty-config"
+mkdir -p "$MSWEA_GLOBAL_CONFIG_DIR"
+"$PY" -B live32.py bind --root "$STORE/assembled" --system "$SYS" --admin "$STORE/admin32"
+: "PROBE_PARENT 应设为与 Docker root 同设备、可写且在仓库外的私有目录"
+"$PY" -B "$SYS/release/prepare_round.py" \
+  --selection "$KIT/check-32.selection.json" --output "$PROBE_PARENT/prepare32" \
+  --root "$CE_WORK" --admin "$STORE/admin32"
+"$PY" -B "$KIT/verify_prepare.py" "$PROBE_PARENT/prepare32"
+```
+
+**合并 118 + 32**。将 `OLD_ADMIN` 指向保留的 118 案管理员 JSON 所在目录。只读出原始资产位置与标识，按当前 `SYS` 的发布锁逐案重新核验并登记。旧命令不会运行，旧目录不会修改。输出中引用的原件和新装配均需保留。
+
+```bash
+"$PY" -B live32.py bind --root "$STORE/assembled" --system "$SYS" \
+  --existing-admin "$OLD_ADMIN" --admin "$STORE/admin150"
+```
+
+期望 `BIND_OK count=150/150 score_calls=0`。后续以管理员根和原公开工作根重新执行目标实验的无传输准备。每轮资源、实际前序和独立运行权限由对应 Live 版本检查。
+
+## 使用边界
+
+- 保持协作者已运行 118 案的实验设置时，请固定其原提交和原参数，单独为剩余案例准备身份。要做严格配对，推荐在[同一版本](https://github.com/xuhhhhjie-pixel/contractedge/blob/10981013a418f35d4f96060da0f95327e01d5d5c/docs/PAIRED_RERUN_STANDARD_ZH.md)分别准备普通组和研究组。不可把旧普通组结果自动当作同条件配对。
+- 遇到 `LOCKS_OK` 后仍然失败，请依次核对容器镜像、运行账号、输入路径、权限、剩余字节和 inode。`prepare_round.py` 还会检查主机资源与前序依赖。文件核验不能预测独立评分结果。
+- [验收口径与来源](VALIDATION_ZH.md)列出文件数量与核验范围。本工具不包含模型凭据、资金授权、正式领取记录或生产执行锁，不启动模型或正式独立评分。
