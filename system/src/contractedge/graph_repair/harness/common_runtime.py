@@ -86,8 +86,7 @@ class CommonEnvironment(DockerEnvironment):
         self.window = None
         if investigation.FIELD in profile:
             version = profile[investigation.FIELD]
-            self.window = investigation.Window(out / 'tools.jsonl', efficient=version == investigation.EFFICIENT,
-                                               adaptive=version == investigation.ADAPTIVE)
+            self.window = investigation.Window.for_version(out / 'tools.jsonl', version)
         self.literal_policy = literal_policy
         if literal_policy is not None and (source_writable or candidate_checks is None):
             raise ValueError('Literal actions require a read-only Shell and checked candidate boundary')
@@ -354,6 +353,7 @@ class CommonEnvironment(DockerEnvironment):
                    if shell else result['output'])
         if record['output'] != visible:
             record['model_output'] = visible
+        self.window.track(record, self.candidate_checks.previous_source)
         note = self.window.note(record, *budget)
         record['investigation_budget'] = note
         return {**result, 'output': visible, 'investigation_budget': note}
@@ -405,6 +405,10 @@ class CommonEnvironment(DockerEnvironment):
                 if window:
                     if window.adaptive:
                         window.remember(response)
+                        if window.guided:
+                            hint = investigation.retrieval_hint(response)
+                            if hint:
+                                record['m2_hint'] = hint
                     if response.get('op') == 'find':
                         result['output'] = live_source.encode(investigation.search_view(response))
                     elif window.adaptive and response.get('op') == 'uses':
