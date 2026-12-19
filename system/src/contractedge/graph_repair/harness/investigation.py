@@ -9,7 +9,11 @@ FIELD = 'research_investigation'
 VERSION = 'investigation-window-v1'
 EFFICIENT = 'investigation-window-v2'
 ADAPTIVE = 'investigation-window-v3'
-VERSIONS = (VERSION, EFFICIENT, ADAPTIVE)
+RECOVER = 'investigation-window-v5'
+TRACE = 'investigation-window-v5-path'
+RECOVERY_VERSIONS = (RECOVER, TRACE)
+ADAPTIVE_VERSIONS = (ADAPTIVE, *RECOVERY_VERSIONS)
+VERSIONS = (VERSION, EFFICIENT, *ADAPTIVE_VERSIONS)
 PUBLIC_WIRE_BYTES = 3072
 PUBLIC_TAIL = 320
 PAGE = live_source.READ_PRESENTATION_BYTES
@@ -36,6 +40,26 @@ ADAPTIVE_GUIDE = (
     'Use unique anchors for a minimal complete ce-edit. Review the diff and recheck. '
     'Pages cost turns. Use ce-page alone for shell/logs or ce-m2 with next_read for source.'
 )
+
+
+PATH_GUIDE = (
+    ' Before editing, follow the production caller to the actual output. For updates, check where '
+    'the current state comes from, what changes the write, and what must stay unchanged. '
+    'A build cannot confirm these effects.'
+)
+
+
+def configure(settings, version, *, build_only=False):
+    if version not in VERSIONS:
+        raise ValueError('Unknown investigation window')
+    if version in ADAPTIVE_VERSIONS:
+        settings['action_observation_template'] = settings['action_observation_template'].replace(
+            'Use this observation to check your repair hypothesis or refine the permitted implementation.', '')
+        guide = ADAPTIVE_GUIDE + (PATH_GUIDE if build_only and version == TRACE else '')
+    else:
+        guide = EFFICIENT_GUIDE if version == EFFICIENT else GUIDE
+    settings['action_observation_template'] += NOTE_TEMPLATE
+    return guide
 
 
 def validate(profile):
@@ -143,10 +167,100 @@ def public_view(raw, key, start=0):
     raise ValueError('Public log page exceeds the reserved wire budget')
 
 
+class Recovery:
+    """Opt-in presentation changes only. No action synthesis, execution, history rewrite or extra call."""
+
+    def __init__(self):
+        self.rejected_at = None
+        self.rejected_digest = None
+        self.rejections = 0
+        self.receipt = None
+        self.streak = 0
+        self.last_action = None
+        self.cursors = {}
+
+    def format_error(self, response, position):
+        # Called only on a real rejected parse, after any enabled parser fallback.
+        # The next consecutive rejection advances past the error and the reply.
+        content = response.get('content')
+        if response.get('finish_reason') != 'length' or not isinstance(content, str) or not content.strip():
+            self.rejected_at = self.rejected_digest = None
+            return ''
+        digest = sha256(content.encode()).digest()
+        repeated = (self.rejected_at is not None and position == self.rejected_at + 2
+                    and self.rejected_digest == digest)
+        self.rejections = self.rejections + 1 if repeated else 1
+        self.rejected_at, self.rejected_digest = position, digest
+        if self.rejections < 2:
+            return ''
+        return (
+            f'The last {self.rejections} identical replies hit the output limit without one valid action. '
+            'No tool ran on those turns. Give one short, complete step now. '
+            'Use one fenced Bash block starting with ```bash and close with ``` on its own line. '
+            'Split a large edit into smaller valid edits.'
+        )
+
+    def page(self, key, raw, limit):
+        # Derive the offset from our own projection, never parse text from stdout.
+        stop = len(raw) - len(tail_text(raw).encode())
+        self.cursors[key] = len(part(raw, 0, stop, limit - 900).encode())
+
+    def shell(self, record, source, visible, calls, space):
+        sequence = record['sequence']
+        raw = record['output'].encode()
+        digest = sha256(raw).hexdigest()
+        identity = source, sha256(record['command'].encode()).digest(), record['returncode'], digest
+        if 'system_observation' in record:
+            self.receipt = None
+            return visible
+        repeat = self.receipt == identity and self.last_action == sequence - 1
+        self.streak = self.streak + 1 if repeat else 1
+        self.receipt, self.last_action = identity, sequence
+        if self.streak not in (3, 5, 9) or calls <= 2 or space < 8000:
+            return visible
+        incident = record['recovery'] = {'count': self.streak, 'kind': 'repeat', 'source': source}
+        # Only an already executed successful shell command with a bound, paginated
+        # original receipt can show more bytes. Never start another action here.
+        if self.streak == 9 or 'same_output_as' not in record:
+            return visible
+        key = f"{record['same_output_as']}-{digest[:16]}"
+        start = self.cursors.get(key)
+        stop = len(raw) - len(tail_text(raw).encode())
+        if start is None or start >= stop:
+            return visible
+        end = start + len(part(raw, start, stop, 1024).encode())
+        view = shell_view(raw, key, start=start, limit=1924)
+        if wire_bytes(view) > PAGE:
+            return visible
+        self.cursors[key] = end
+        incident.update(kind='slice', key=key, start=start, end=end)
+        return view
+
+    @staticmethod
+    def note(record, edited):
+        item = record['recovery']
+        prefix = f"Same command, same result {item['count']} times in a row. "
+        if item['kind'] == 'slice':
+            return prefix + 'Showing a later slice of this result. Use ce-page for other bytes or change the query.'
+        if edited:
+            return prefix + 'Inspect the current diff against the requested behavior and verify the changed path.'
+        if not record['output'].strip() or record['returncode']:
+            return prefix + 'Try a different scope or read a known caller. A failed search does not prove absence.'
+        return prefix + 'Read a caller or consumer instead. If the change is clear, make a small ce-edit.'
+
+
 class Window:
     """Index only paged actions in this run's private append-only tool journal."""
 
-    def __init__(self, journal, *, efficient=False, adaptive=False):
+    @classmethod
+    def for_version(cls, journal, version):
+        if version not in VERSIONS:
+            raise ValueError('Unknown investigation window')
+        return cls(journal, efficient=version == EFFICIENT, adaptive=version in ADAPTIVE_VERSIONS,
+                   recover=version in RECOVERY_VERSIONS)
+
+    def __init__(self, journal, *, efficient=False, adaptive=False, recover=False):
+        self.recovery = Recovery() if recover else None
         self.journal = journal
         self.refs = {}
         self.efficient = efficient or adaptive
@@ -157,6 +271,8 @@ class Window:
         self.recent = {}
 
     def edited(self):
+        if self.recovery:
+            self.recovery = Recovery()
         self.has_edit = True
         self.shown.clear()
         self.recent.clear()
@@ -219,6 +335,8 @@ class Window:
         base = f"#{record['sequence']} calls left {calls}, pre-result {space} B."
         if self.adaptive:
             base = f"#{record['sequence']} left {calls}, ~{left // 1000}kB before markup."
+        if self.recovery and 'recovery' in record and calls > 2 and left >= 5000:
+            return base + ' ' + self.recovery.note(record, self.has_edit)
         pressure = left < 16000
         if calls <= 2 or left < 5000:
             action = 'finish'
@@ -301,6 +419,8 @@ class Window:
         if len(raw) <= limit:
             return record['output']
         key = self._bind(record, source, raw, 'shell')
+        if self.recovery:
+            self.recovery.page(key, raw, limit)
         return shell_view(raw, key, limit=limit)
 
     def read(self, command, source):
