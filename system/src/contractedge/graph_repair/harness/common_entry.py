@@ -997,14 +997,7 @@ def run(args):
         window = investigation.FIELD in profile
         if window:
             version = profile[investigation.FIELD]
-            if version == investigation.ADAPTIVE:
-                requirement += investigation.ADAPTIVE_GUIDE
-                # Avoid repeating the same generic advice after every tool action.
-                settings['action_observation_template'] = settings['action_observation_template'].replace(
-                    'Use this observation to check your repair hypothesis or refine the permitted implementation.', '')
-            else:
-                requirement += investigation.EFFICIENT_GUIDE if version == investigation.EFFICIENT else investigation.GUIDE
-            settings['action_observation_template'] += investigation.NOTE_TEMPLATE
+            requirement += investigation.configure(settings, version, build_only=public_build)
         source_reader = None
         if active.m2_retrieval:
             initial_tree = git(source, action_end, 'ls-tree', '-r', '-z', prepared['baseline_commit'])
