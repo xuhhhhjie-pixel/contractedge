@@ -9,7 +9,9 @@ FIELD = 'research_investigation'
 VERSION = 'investigation-window-v1'
 EFFICIENT = 'investigation-window-v2'
 ADAPTIVE = 'investigation-window-v3'
-VERSIONS = (VERSION, EFFICIENT, ADAPTIVE)
+REFERENCE = 'investigation-window-v6'
+ADAPTIVE_VERSIONS = (ADAPTIVE, REFERENCE)
+VERSIONS = (VERSION, EFFICIENT, *ADAPTIVE_VERSIONS)
 PUBLIC_WIRE_BYTES = 3072
 PUBLIC_TAIL = 320
 PAGE = live_source.READ_PRESENTATION_BYTES
@@ -51,6 +53,9 @@ def budget_before_observation(model, messages):
     # No provider preparation, reservation or additional request. The actual
     # admission check includes the forthcoming observation and all wire overhead.
     profile = model.profile
+    view = getattr(model, 'repeat_view', None)
+    if view is not None:
+        messages = view.visible(messages)
     available = profile['request_capacity']['context_limit'] - profile['model']['max_output_tokens']
     return (max(0, profile['budget']['calls'] - model.n_calls),
             max(0, available - sum(len(m['content'].encode()) for m in messages)))
@@ -146,7 +151,18 @@ def public_view(raw, key, start=0):
 class Window:
     """Index only paged actions in this run's private append-only tool journal."""
 
+    @classmethod
+    def for_version(cls, journal, version):
+        if version not in VERSIONS:
+            raise ValueError('Unknown investigation window')
+        obj = cls(journal, efficient=version == EFFICIENT, adaptive=version in ADAPTIVE_VERSIONS)
+        if version == REFERENCE:
+            from contractedge.graph_repair.harness.repeat_view import RepeatView
+            obj.repeat_view = RepeatView()
+        return obj
+
     def __init__(self, journal, *, efficient=False, adaptive=False):
+        self.repeat_view = None
         self.journal = journal
         self.refs = {}
         self.efficient = efficient or adaptive
@@ -293,6 +309,8 @@ class Window:
         return {**result, 'output': view}
 
     def shell(self, record, source, space):
+        if self.repeat_view is not None:
+            self.repeat_view.shell(record, source)
         raw = record['output'].encode()
         repeated = self._repeat(record, source, raw)
         if repeated:

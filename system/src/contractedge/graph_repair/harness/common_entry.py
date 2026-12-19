@@ -1028,7 +1028,7 @@ def run(args):
         window = investigation.FIELD in profile
         if window:
             version = profile[investigation.FIELD]
-            if version == investigation.ADAPTIVE:
+            if version in investigation.ADAPTIVE_VERSIONS:
                 requirement += investigation.ADAPTIVE_GUIDE
                 # Avoid repeating the same generic advice after every tool action.
                 settings['action_observation_template'] = settings['action_observation_template'].replace(
@@ -1059,6 +1059,8 @@ def run(args):
         live = agent.ContractGraphAgent(model, env, ce_variant=active, ce_state=out / 'agent-state',
             ce_initial_retrieval=initial_retrieval, **settings)
         if window:
+            if version == investigation.REFERENCE:
+                model.repeat_view = env.window.repeat_view
             env.investigation_budget = lambda: investigation.budget_before_observation(model, live.messages)
         post_edit_public = None
         if profile.get(post_edit_public_pair.OPTION) == post_edit_public_pair.POLICY:

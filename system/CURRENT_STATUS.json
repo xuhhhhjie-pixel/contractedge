@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-paired-rerun-standard-20261218.snapshot.json",
-    "snapshot_id": "develop-system-paired-rerun-standard-20261218",
-    "scope": "Merge develop-system (shared Go shell, research-only rounds) into the rerun standard v3 and admit the RESEARCH arm of ordered research rounds under the same limits as the ordinary arm.",
+    "snapshot": "docs/development/experiment-paired-research-repeat-view-v6-20261220.snapshot.json",
+    "snapshot_id": "experiment-paired-research-repeat-view-v6-20261220",
+    "scope": "Optional RESEARCH-only reference to an adjacent exact repeated reply after confirmed shell results or rejected truncations. V3 task text, baseline, budgets, action parsing and evaluation retained.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
