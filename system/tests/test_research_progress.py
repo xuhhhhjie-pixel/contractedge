@@ -187,7 +187,7 @@ def test_real_environment_and_agent_render_exactly_one_feedback(tmp_path, env, v
     settings = research_fusion.prompt_settings(settings, {'allowed_paths':['*.py'],'forbidden_paths':[]},
                                                active=active)
     settings['action_observation_template'] += OBSERVATION_TEMPLATE
-    guide = inv.configure(settings, version)
+    guide = inv.configure(settings, version, build_only=True)
     assert (guide == inv.ADAPTIVE_GUIDE) == (version == GUARD)
     env.window = station(tmp_path, version)
     if version == GUIDED:
@@ -268,3 +268,36 @@ def test_old_runtime_without_anchor_uses_only_real_balance():
         'model': {'max_output_tokens': 1000}, 'budget': {'calls': 24}, inv.FIELD: GUIDED},
         budget=SimpleNamespace(max_tokens=10000, reserved_tokens=3300), n_calls=3)
     assert inv.budget_before_observation(model, [dict(content='abc')]) == (21, 28997, {'remaining': 6700})
+
+
+@pytest.mark.parametrize('version', [inv.ADAPTIVE, GUARD, GUIDED])
+def test_behavior_review_is_scoped_to_build_only(tmp_path, version):
+    from contractedge.graph_repair.harness import public_feedback as fb
+    observations = {'action_observation_template': '{{output.output}}'}
+    assert inv.configure(dict(observations), version, build_only=False) == inv.ADAPTIVE_GUIDE
+    guide = inv.configure(dict(observations), version, build_only=True)
+    assert ('active caller' in guide) == (version == GUIDED)
+    profile = {inv.FIELD: version, fb.FIELD: fb.FOCUSED,
+               'case': {'id': 'public-build', 'task_manifest_sha256': 'f'*64},
+               'shared_public': {'kind': 'published-build'},
+               'public_execution_feedback': 'public-execution-receipt-v1',
+               'round_unit': {'number': 1}, 'fusion_pair': {'arm': 'RESEARCH'},
+               'research_fusion': {'kind': 'literal'}, 'budget': {'calls': 250}}
+    model = SimpleNamespace(profile=profile, n_calls=17)
+    f = fb.Feedback(profile, {}, '', tmp_path, model)
+    source = 'd'*64
+    def observe(execution):
+        build = dict(public_snapshot_id='new', source_sha256=source, status=execution,
+                     stderr_excerpt='', launcher=dict(timed_out=False))
+        edit = dict(edits_applied=True, candidate_snapshot='new', before_snapshot='old', changed_paths=[])
+        row = dict(sequence=1, literal=edit, command='ce-edit {}',
+                   system_observation=json.dumps({'public_build': build}))
+        result = {}
+        f.observe(row, result, source)
+        return result['public_feedback_note']
+    note = observe('EXECUTION_PASS')
+    assert note['status'] == 'COMPILED_ONLY' and note['failed_fields_by_mode'] is None
+    assert ('final output' in note['next']) == (version == GUIDED)
+    assert 'final output' not in observe('EXECUTION_FAILED')['next']
+    model.n_calls = 249
+    assert 'final output' not in observe('EXECUTION_PASS')['next']

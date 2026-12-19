@@ -43,10 +43,10 @@ ADAPTIVE_GUIDE = (
 
 GUIDED_GUIDE = (
     '\n\nTrace the requested change to the code that produces the observable result. '
-    'Confirm which caller uses the value. If a lookup stalls, change the scope or the search term. '
+    'Check the active caller that consumes the value. After a symbol miss, try literal text in a narrower scope. '
     'Once grounded, use unique current anchors for a minimal complete ce-edit. '
-    'Before submitting, compare the latest diff with each required change and each behavior to preserve. '
-    'A build alone cannot establish behavior. Pages cost turns. Use ce-page alone for shell/logs '
+    'Compare the latest diff with each requested change and each behavior to preserve. '
+    'Pages cost turns. Use ce-page alone for shell/logs '
     'or ce-m2 with next_read for source.'
 )
 
@@ -107,14 +107,14 @@ NOTE_TEMPLATE = """
 {% endif %}"""
 
 
-def configure(settings, version):
+def configure(settings, version, *, build_only=False):
     """Keep the original Live template except for versioned investigation advice."""
     if version not in VERSIONS:
         raise ValueError('Unknown investigation window')
     if version in ADAPTIVE_VERSIONS:
         settings['action_observation_template'] = settings['action_observation_template'].replace(
             'Use this observation to check your repair hypothesis or refine the permitted implementation.', '')
-        guide = GUIDED_GUIDE if version == GUIDED else ADAPTIVE_GUIDE
+        guide = GUIDED_GUIDE if version == GUIDED and build_only else ADAPTIVE_GUIDE
     else:
         guide = EFFICIENT_GUIDE if version == EFFICIENT else GUIDE
     settings['action_observation_template'] += NOTE_TEMPLATE

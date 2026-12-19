@@ -1028,7 +1028,7 @@ def run(args):
         window = investigation.FIELD in profile
         if window:
             version = profile[investigation.FIELD]
-            requirement += investigation.configure(settings, version)
+            requirement += investigation.configure(settings, version, build_only=public_build)
         source_reader = None
         if active.m2_retrieval:
             initial_tree = git(source, action_end, 'ls-tree', '-r', '-z', prepared['baseline_commit'])
