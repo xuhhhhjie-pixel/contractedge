@@ -1,0 +1,351 @@
+{
+  "mode": "baseline",
+  "units": [
+    {
+      "planning_unit": 1,
+      "planning_seed_only": 2026121236,
+      "case_order": [
+        "R3-KUBEBUILDER-5708"
+      ],
+      "arm_order": [
+        {
+          "case": "R3-KUBEBUILDER-5708",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 2,
+      "planning_seed_only": 2026121239,
+      "case_order": [
+        "R3-CDK8S-327"
+      ],
+      "arm_order": [
+        {
+          "case": "R3-CDK8S-327",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 3,
+      "planning_seed_only": 2026121240,
+      "case_order": [
+        "R3-PULUMI-KUBERNETES-4426"
+      ],
+      "arm_order": [
+        {
+          "case": "R3-PULUMI-KUBERNETES-4426",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 4,
+      "planning_seed_only": 2026121241,
+      "case_order": [
+        "R3-KUBEVELA-7041"
+      ],
+      "arm_order": [
+        {
+          "case": "R3-KUBEVELA-7041",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 5,
+      "planning_seed_only": 2026121242,
+      "case_order": [
+        "R3-PULUMI-KUBERNETES-4293"
+      ],
+      "arm_order": [
+        {
+          "case": "R3-PULUMI-KUBERNETES-4293",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 6,
+      "planning_seed_only": 2026121243,
+      "case_order": [
+        "R3-FLINK-OPERATOR-1152"
+      ],
+      "arm_order": [
+        {
+          "case": "R3-FLINK-OPERATOR-1152",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 7,
+      "planning_seed_only": 2026121244,
+      "case_order": [
+        "R3-KUBEBUILDER-5119",
+        "R3-HELMFILE-2531"
+      ],
+      "arm_order": [
+        {
+          "case": "R3-KUBEBUILDER-5119",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "R3-HELMFILE-2531",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 8,
+      "planning_seed_only": 2026121245,
+      "case_order": [
+        "R3-KUBEVELA-7383",
+        "R4-CLUSTER-API-OPENSTACK-3393"
+      ],
+      "arm_order": [
+        {
+          "case": "R3-KUBEVELA-7383",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "R4-CLUSTER-API-OPENSTACK-3393",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 9,
+      "planning_seed_only": 2026121247,
+      "case_order": [
+        "R4-AWS-LBC-4847"
+      ],
+      "arm_order": [
+        {
+          "case": "R4-AWS-LBC-4847",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 10,
+      "planning_seed_only": 2026121248,
+      "case_order": [
+        "R4-CAPA-5111",
+        "R4-CERTMANAGER-9204"
+      ],
+      "arm_order": [
+        {
+          "case": "R4-CAPA-5111",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "R4-CERTMANAGER-9204",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 11,
+      "planning_seed_only": 2026121249,
+      "case_order": [
+        "R4-EXTERNAL-DNS-6082"
+      ],
+      "arm_order": [
+        {
+          "case": "R4-EXTERNAL-DNS-6082",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 12,
+      "planning_seed_only": 2026121250,
+      "case_order": [
+        "R4-EXTERNAL-DNS-6661",
+        "R4-EXTERNAL-SECRETS-6821"
+      ],
+      "arm_order": [
+        {
+          "case": "R4-EXTERNAL-DNS-6661",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "R4-EXTERNAL-SECRETS-6821",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 13,
+      "planning_seed_only": 2026121254,
+      "case_order": [
+        "R4-PROVIDER-SQL-240-421",
+        "R4-PROVIDER-SQL-459"
+      ],
+      "arm_order": [
+        {
+          "case": "R4-PROVIDER-SQL-240-421",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "R4-PROVIDER-SQL-459",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 14,
+      "planning_seed_only": 2026121257,
+      "case_order": [
+        "R4-PROVIDER-UPJET-GCP-1015"
+      ],
+      "arm_order": [
+        {
+          "case": "R4-PROVIDER-UPJET-GCP-1015",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 15,
+      "planning_seed_only": 2026121262,
+      "case_order": [
+        "CRI-O-7954"
+      ],
+      "arm_order": [
+        {
+          "case": "CRI-O-7954",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 16,
+      "planning_seed_only": 2026121263,
+      "case_order": [
+        "RW-COREDNS-7562",
+        "RW-DAPR-10220"
+      ],
+      "arm_order": [
+        {
+          "case": "RW-COREDNS-7562",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "RW-DAPR-10220",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 17,
+      "planning_seed_only": 2026121267,
+      "case_order": [
+        "RW-KYVERNO-17310"
+      ],
+      "arm_order": [
+        {
+          "case": "RW-KYVERNO-17310",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 18,
+      "planning_seed_only": 2026121268,
+      "case_order": [
+        "RW-OPENCLAW-111511"
+      ],
+      "arm_order": [
+        {
+          "case": "RW-OPENCLAW-111511",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 19,
+      "planning_seed_only": 2026121269,
+      "case_order": [
+        "RW-OTEL-COLLECTOR-10795",
+        "RW-OTEL-COLLECTOR-15572"
+      ],
+      "arm_order": [
+        {
+          "case": "RW-OTEL-COLLECTOR-10795",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "RW-OTEL-COLLECTOR-15572",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 20,
+      "planning_seed_only": 2026121270,
+      "case_order": [
+        "RW-OTEL-COLLECTOR-15868",
+        "RW-OTEL-OPERATOR-2171"
+      ],
+      "arm_order": [
+        {
+          "case": "RW-OTEL-COLLECTOR-15868",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "RW-OTEL-OPERATOR-2171",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 21,
+      "planning_seed_only": 2026121271,
+      "case_order": [
+        "RW-PROMETHEUS-17807"
+      ],
+      "arm_order": [
+        {
+          "case": "RW-PROMETHEUS-17807",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 22,
+      "planning_seed_only": 2026121272,
+      "case_order": [
+        "RW-PROMETHEUS-19838"
+      ],
+      "arm_order": [
+        {
+          "case": "RW-PROMETHEUS-19838",
+          "arm": "BASELINE"
+        }
+      ]
+    },
+    {
+      "planning_unit": 23,
+      "planning_seed_only": 2026121275,
+      "case_order": [
+        "RW-HAPROXY-REDIRECT-QS-001",
+        "RW-HAPROXY-HASH-NUMERIC-001"
+      ],
+      "arm_order": [
+        {
+          "case": "RW-HAPROXY-REDIRECT-QS-001",
+          "arm": "BASELINE"
+        },
+        {
+          "case": "RW-HAPROXY-HASH-NUMERIC-001",
+          "arm": "BASELINE"
+        }
+      ]
+    }
+  ],
+  "rerun_standard": "baseline-rerun-v3-20261216",
+  "resource_wait_policy": "resource-admission-wait-v1"
+}

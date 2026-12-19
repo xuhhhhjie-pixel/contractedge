@@ -2,6 +2,12 @@
 
 真实云原生声明式部署与配置缺陷修复 Benchmark。历史完整发布包含 **R1–R5 各 30 条，共 150 条**。R1 另有 27 条备用案例，保留于原资源池。
 
+## 普通组重跑 · 32 案评分锁补充
+
+**[协作者安装与 118 + 32 合并验收](benchmark/live-score32/README.md)** · [下载评分补充包](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/live-score32-20261219) · [核对 119 项摘要](benchmark/live-score32/MISSING_119.csv)
+
+覆盖 R3 10 案、R4 9 案、R5 13 案。保留评分锁原始字节，按案隔离同名文件，另附 39 项间接依赖。评分材料限评价侧使用，勿放进生成环境。此处提供数据与校验工具，实验系统提交和适用范围见安装说明。
+
 ## 前两批对照实验 · 100 案
 
 **[从这里取得数据、启动工作区和交回补丁](benchmark/baseline100/README.md)** · [公开数据与离线镜像](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/baseline100-public-20261214) · [第一批](benchmark/baseline100/batch-1.jsonl) · [第二批](benchmark/baseline100/batch-2.jsonl)
