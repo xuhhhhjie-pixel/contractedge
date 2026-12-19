@@ -6,7 +6,7 @@ import re
 
 from contractedge.experiments import m1
 from contractedge.retrieval import live_source
-from contractedge.graph_repair.harness import public_observations, rendered_checks
+from contractedge.graph_repair.harness import investigation, public_observations, rendered_checks
 from contractedge.graph_repair.state import append_jsonl, write_json
 
 FIELD = 'research_public_feedback'
@@ -314,6 +314,7 @@ class Feedback:
         self.selected = bool(self.rule and not self.block_auto)
         self.previous = None
         self.focused = profile[FIELD] == FOCUSED
+        self.guided_build = profile.get(investigation.FIELD) == investigation.GUIDED
         self.scope = ('MISSING_CITATION' if self.block_auto else 'PUBLIC_MATRIX' if self.selected
                       else 'BUILD_ONLY' if self.route == 'published-build' else 'EXECUTION_ONLY')
         write_json(out / 'public-feedback-selection.json', {
@@ -393,6 +394,9 @@ class Feedback:
                     hint = 'Use the first compiler diagnostic to repair the edit. Separate build environment errors.'
             elif status == 'COMPILED_ONLY':
                 hint = 'Compile only. Trace the changed path and the unchanged case in the diff.'
+                if self.guided_build:
+                    hint = ('Compile only. Trace the edited value through its caller to the final output. '
+                            'Check a changed input and a required unchanged case. If untestable, inspect both paths in source.')
             elif status == 'UNOBSERVED':
                 hint = 'No reliable observation. Check the public log and current diff.'
         if left <= 1:

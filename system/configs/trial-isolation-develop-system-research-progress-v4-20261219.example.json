@@ -204,7 +204,7 @@
     "system/src/contractedge/graph_repair/harness/bridge_checks.py": "f508fb1a604785cb2c1aa6594c6aead0a8771c9020beb4801706ebec30271790",
     "system/src/contractedge/graph_repair/harness/build_controller.py": "ccece049d4cf707b7059ee66e25b634483646b0d5178fd44ec2cb0214618e8f3",
     "system/src/contractedge/graph_repair/harness/common_checks.py": "897a8277e2b27f3a9f6460aef788fedc4ab091b96f100d39e51fc172fc1fc355",
-    "system/src/contractedge/graph_repair/harness/common_entry.py": "d3cbd67cd649220b1a4c4fbff5d4379e68b78b023ff9071e2f9ba215e28ebc8b",
+    "system/src/contractedge/graph_repair/harness/common_entry.py": "4917126fdf6d34539c80fe48f984f9a6cf3f0f251c912df780e84cfd91ac5b3b",
     "system/src/contractedge/graph_repair/harness/common_model.py": "8e54da26b7ea3a4cf919810c3dc0e83ea8a84ecee285cf72c09a47749f0a9ecb",
     "system/src/contractedge/graph_repair/harness/common_paid.py": "d0be9f9e34efcca48981b31b803f8f53568c7cb5d1b2a98862d3b53342686ee4",
     "system/src/contractedge/graph_repair/harness/common_runtime.py": "6d2dc35a94a45155b54adec437d8ff18b49e3b4fc2a901f613265beb0502cb17",
@@ -363,6 +363,6 @@
   "schema_version": "ce.c2_real_isolated_harness_binding.v1",
   "scope": "Same-version synthetic developer isolation, terminal recovery and fixed D2 mode panel; no real model or money ledger access",
   "source_root_at_preparation": "Provided explicitly by --system; relative file identities below are authoritative",
-  "source_scripts_aggregate": "b479d415ed8c243ff1b146ed3fed1b9da30e1675263ed7801f37f6c14b0367b4",
+  "source_scripts_aggregate": "4960dc8d80b89eda8b5d5388b21885ee996238c1ba32b7ffb76fc45114ae0f42",
   "upstream_binding": "configs/trial-isolation-develop-system-common-research-20261215.example.json"
 }
