@@ -313,6 +313,8 @@ class Feedback:
         self.block_auto = bool(self.rule and not grounded(self.case, handoff, requirement))
         self.selected = bool(self.rule and not self.block_auto)
         self.previous = None
+        from contractedge.graph_repair.harness import post_edit_public_pair as post
+        self.helm_inspection = profile.get(post.OPTION) == post.HELM_POLICY
         self.focused = profile[FIELD] == FOCUSED
         self.scope = ('MISSING_CITATION' if self.block_auto else 'PUBLIC_MATRIX' if self.selected
                       else 'BUILD_ONLY' if self.route == 'published-build' else 'EXECUTION_ONLY')
@@ -395,6 +397,13 @@ class Feedback:
                 hint = 'Compile only. Trace the changed path and the unchanged case in the diff.'
             elif status == 'UNOBSERVED':
                 hint = 'No reliable observation. Check the public log and current diff.'
+        if self.helm_inspection and edit:
+            if status == 'EXECUTED_ONLY':
+                hint = ('Both public renders ran. Check the changed and preserved fields in each output '
+                        'against the task. Rendering alone does not verify them.')
+            elif status == 'NOT_CHECKED' and self.previous and self.previous != snapshot:
+                hint = ('The previous render covers a different edit. Use standalone ce-public '
+                        'to check this snapshot if needed.')
         if left <= 1:
             hint = 'No further feedback turn is guaranteed. Prioritize a valid final patch.'
         note = {'action': record['sequence'], 'snapshot': snapshot, 'scope': self.scope,

@@ -243,7 +243,11 @@ class ContractGraphAgent(DefaultAgent):
 
     def render_automatic_public(self, output):
         from contractedge.graph_repair.harness.post_edit_public import FEEDBACK_LABEL
-        return FEEDBACK_LABEL + self.render_template(self.config.action_observation_template, output=output)
+        from contractedge.graph_repair.harness import post_edit_public_pair as post
+        profile = getattr(getattr(self.env, 'post_edit_public', None), 'profile', {})
+        label = ('Controller-initiated public Helm render:\n'
+                 if profile.get(post.OPTION) == post.HELM_POLICY else FEEDBACK_LABEL)
+        return label + self.render_template(self.config.action_observation_template, output=output)
 
     def quote_automatic_public(self, edit, snapshot):
         # The frozen native template shows at most 10,000 log characters. A
