@@ -1,0 +1,240 @@
+"""Inspect two already completed public renders. No new assertions or scoring."""
+from hashlib import sha256
+import json
+import re
+
+import yaml
+
+from contractedge.dataset.benchmark import checked_public_file, file_sha, public_task
+from contractedge.execution import published_helm
+from contractedge.graph_repair.harness import investigation, public_feedback
+from contractedge.graph_repair.harness import post_edit_public_pair as post
+from contractedge.graph_repair.harness.rendered_checks import _RenderLoader, _identity
+
+MAX_BYTES = 1024 * 1024
+POD_KINDS = ('Deployment', 'StatefulSet', 'DaemonSet', 'Job', 'Pod')
+POD_FIELDS = ('nodeSelector', 'tolerations', 'affinity', 'imagePullSecrets', 'securityContext')
+
+
+def verify_profile(profile):
+    case = profile['case']
+    route = profile.get('shared_public', {})
+    seconds = profile.get('tools', {}).get('public_seconds')
+    if (profile.get(post.OPTION) != post.HELM_POLICY or profile.get(post.MARKER) != post.RESEARCH_OPT_IN
+            or profile.get(investigation.FIELD) != investigation.ADAPTIVE
+            or profile.get(public_feedback.FIELD) != public_feedback.FOCUSED
+            or post.LOCATOR_FIELD in profile
+            or not case.get('id') or case.get('dataset_release') not in ('r1-v4.2', 'r1-v4.3')
+            or route.get('kind') != published_helm.ROUTE or route.get('scenario') != published_helm.SUITE
+            or type(seconds) is not int or seconds <= 0
+            or not all(isinstance(d, str) and re.fullmatch('[0-9a-f]{64}', d)
+                       for d in (case.get('task_manifest_sha256'), case.get('source_sha256'),
+                                 route.get('environment_sha256')))):
+        raise ValueError('Expected a bound research-only Helm render with adaptive public feedback')
+    investigation.validate(profile)
+
+
+def _read(path):
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_BYTES:
+        raise ValueError('Invalid public stream')
+    with path.open('rb') as stream:
+        data = stream.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        raise ValueError('Oversized public stream')
+    return data
+
+
+def _documents(raw):
+    # Offsets address UTF-8 bytes in the journal. PyYAML marks count characters.
+    text = raw.decode('utf-8')
+    loader = _RenderLoader(text)
+    count = previous = offset = 0
+    try:
+        while loader.check_node():
+            count += 1
+            if count > 128:
+                raise ValueError('Too many public objects')
+            node = loader.get_node()
+            index = node.start_mark.index
+            offset += len(text[previous:index].encode())
+            previous = index
+            obj = loader.construct_document(node)
+            if obj is not None:
+                if type(obj) is not dict:
+                    raise ValueError('Expected YAML mappings')
+                yield offset, obj
+    finally:
+        loader.dispose()
+
+
+def _items(obj):
+    if type(obj) is dict:
+        for key, value in obj.items():
+            yield key, value
+            yield from _items(value)
+    elif type(obj) is list:
+        for element in obj:
+            yield from _items(element)
+
+
+def _values(root, profile):
+    case = profile['case']
+    row, directory, task, manifest = public_task(root, case['id'])
+    if (any(row[k] != case[k] for k in ('task_manifest_sha256', 'source_sha256'))
+            or file_sha(checked_public_file(directory, manifest, 'environment.json'))
+            != profile['shared_public']['environment_sha256']):
+        raise ValueError('Public values do not belong to this frozen Helm profile')
+    values = []
+    for name in ('nontrigger_values', 'trigger_values'):
+        path = checked_public_file(directory, manifest, task['inputs'][name])
+        docs = list(_documents(_read(path)))
+        if len(docs) > 1:
+            raise ValueError('Ambiguous public values')
+        values.append(docs[0][1] if docs else {})
+    return values
+
+
+def _field(obj, key):
+    if key not in obj:
+        return 'absent'
+    value = obj[key]
+    if value is None:
+        return 'null'
+    if type(value) is bool:
+        return 'true' if value else 'false'
+    if type(value) in (dict, list, str) and not value:
+        return 'empty'
+    return 'set'
+
+
+def _fields(doc, kind, keys, mode):
+    """Emit fixed labels only. No resource names or free-form values."""
+    fields = []
+    names = {v['name'] for k, v in mode if k == 'serviceAccount' and type(v) is dict
+             and type(v.get('name')) is str and v['name']}
+    if 'annotations' in keys and kind in ('Deployment', 'VolumeSnapshotClass', 'ServiceAccount'):
+        meta = doc['metadata']
+        fields.append('metadata.annotations=' + _field(meta, 'annotations'))
+        pairs = {(k, v) for key, a in mode if key == 'annotations' and type(a) is dict
+                 for k, v in a.items() if type(k) is str and type(v) is str}
+        if pairs and type(meta.get('annotations')) is dict:
+            shared = sum(meta['annotations'].get(k) == v for k, v in pairs)
+            fields.append(f'input_annotation_pairs_present={shared}/{len(pairs)}')
+    if 'serviceAccount' in keys:
+        if kind == 'ServiceAccount':
+            fields.append('automountServiceAccountToken=' + _field(doc, 'automountServiceAccountToken'))
+            if names:
+                fields.append('name_in_input=' + str(doc['metadata']['name'] in names))
+        if kind == 'RoleBinding':
+            count = sum(subject.get('kind') == 'ServiceAccount' for subject in doc.get('subjects', []))
+            fields.append(f'ServiceAccount_subjects={count}')
+    if kind in POD_KINDS:
+        pod = doc['spec'] if kind == 'Pod' else doc['spec']['template']['spec']
+        if type(pod) is not dict:
+            raise ValueError('Invalid pod')
+        if 'serviceAccount' in keys:
+            fields += ['pod.' + k + '=' + _field(pod, k)
+                       for k in ('serviceAccountName', 'automountServiceAccountToken')]
+            if names and 'serviceAccountName' in pod:
+                fields.append('pod.serviceAccountName_in_input=' + str(pod['serviceAccountName'] in names))
+        fields += ['pod.' + k + '=' + _field(pod, k) for k in POD_FIELDS if k in keys]
+        if 'securityContext' in keys or 'logging' in keys:
+            for index, container in enumerate(pod['containers']):
+                prefix = f'container[{index}]'
+                if 'securityContext' in keys:
+                    fields.append(prefix + '.securityContext=' + _field(container, 'securityContext'))
+                if 'logging' in keys:
+                    if type(container) is not dict:
+                        raise ValueError('Invalid container')
+                    args = container.get('args')
+                    if args is None:
+                        fields.append(prefix + '.args=' + _field(container, 'args'))
+                        continue
+                    if type(args) is not list or not all(type(x) is str for x in args):
+                        raise ValueError('Invalid container arguments')
+                    flags = [a for a in args if re.fullmatch(r'--v=[0-9]{1,4}', a)]
+                    zap = sum(a.startswith('--zap-') for a in args)
+                    fields.append(f'{prefix} --zap-* count={zap} --v=N count={len(flags)}')
+                    fields.extend(flags)
+    return fields
+
+
+def _streams(folder, case_id):
+    if folder.is_symlink():
+        raise ValueError('Unsafe public path')
+    execution = json.loads(_read(folder / 'public_execution.json'))
+    runs = execution['scenarios']
+    if (execution['case_id'] != case_id or execution['status'] != 'EXECUTION_PASS'
+            or execution['private_materials_loaded'] is not False
+            or execution['hidden_semantic_evaluation'] != 'NOT_RUN'
+            or [r['scenario'] for r in runs] not in (['trigger', 'control'], ['trigger', 'nontrigger-control'])
+            or any(type(r['exit_code']) is not int or r['exit_code'] != 0
+                   or r['timed_out'] is not False or r['output_limited'] is not False for r in runs)):
+        raise ValueError('Cannot establish both public renders')
+    names = (runs[1]['scenario'], 'trigger')
+    # Keep warnings and any unexpected streams visible via the original view.
+    if any(sorted(folder.rglob('*.' + ext)) != [folder / (n + '.' + ext) for n in names]
+           for ext in ('stdout', 'stderr')):
+        raise ValueError('Unexpected public output')
+    if any(_read(folder / (n + '.stderr')) for n in names):
+        raise ValueError('Preserve public warnings')
+    return [(name, _read(folder / (name + '.stdout'))) for name in names]
+
+
+def _view(streams, values, raw, key):
+    keys = {k for k, _ in _items(values)}
+    stop = len(raw) - len(investigation.tail_text(raw, investigation.PUBLIC_TAIL).encode())
+    lines = ['Helm output, selected fields only. Same # = same resource identity. Compare both inputs to the task. No behavior verdict.',
+             f'Original log: ce-page {key} 0. Replace 0 with an @ byte offset below.']
+    start = 0
+    numbers = {}
+    for (name, data), value in zip(streams, values, strict=True):
+        identities, rows = set(), []
+        mode = list(_items(value))
+        for offset, doc in _documents(data):
+            identity = _identity(doc)
+            if identity in identities or not all(identity[i] for i in (0, 1, 3)):
+                raise ValueError('Invalid or duplicate rendered identity')
+            identities.add(identity)
+            fields = _fields(doc, identity[1], keys, mode)
+            if fields:
+                position = start + offset
+                at = f'@{position}' if position < stop else 'in tail of page 0'
+                number = numbers.setdefault(identity, len(numbers) + 1)
+                rows.append(f"{identity[1]} #{number} {at} " + ' '.join(fields))
+        if not identities or not rows:
+            raise ValueError('No covered objects in a render')
+        lines.append(f"{name} ({len(identities)} objects, "
+                     f"ServiceAccount count={sum(t[1] == 'ServiceAccount' for t in identities)})")
+        lines.extend(rows)
+        start += len(data)
+    view = '\n'.join(lines)
+    if investigation.wire_bytes(view) > investigation.PUBLIC_WIRE_BYTES:
+        raise ValueError('Use original public paging instead')
+    return view
+
+
+def project(record, result, profile, root, directory):
+    """Project only a successful, verified, *paged* automatic action. Keep raw data addressable."""
+    page = record.get('public_log_page')
+    if page is None or profile.get(post.OPTION) != post.HELM_POLICY:
+        return result
+    receipt = result['public_execution_receipt']
+    if (result.get('returncode') != 0 or receipt['execution_status'] != 'EXECUTION_PASS' or receipt['process_status'] != 'EXECUTION_PASS'
+            or receipt['independent_semantic_evaluation'] != 'NOT_RUN'
+            or receipt['snapshot_id'] != record['literal']['candidate_snapshot']):
+        return result
+    try:
+        streams = _streams(directory / 'raw', profile['case']['id'])
+        raw = b''.join(data for _, data in streams)
+        digest = sha256(raw).hexdigest()
+        if (raw != record['automatic_public_output'].encode() or page['sha256'] != digest
+                or page['key'] != f"{record['sequence']}-{digest[:16]}" or page['bytes'] != len(raw)):
+            raise ValueError('Public render streams differ from journal')
+        view = _view(streams, _values(root, profile), raw, page['key'])
+    except (KeyError, TypeError, ValueError, AttributeError, OSError, OverflowError, RecursionError, yaml.YAMLError):
+        record['helm_view'] = 'ORIGINAL_LOG'
+        return result
+    record['helm_view'] = 'TWO_RENDERS'
+    record['public_log_view'] = view
+    return {**result, 'output': view}

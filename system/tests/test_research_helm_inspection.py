@@ -1,0 +1,342 @@
+"""Direct checks for research-only, two-input Helm observations."""
+from copy import deepcopy
+from hashlib import sha256
+import json
+from pathlib import Path
+import sys
+
+import pytest
+
+from contractedge.graph_repair.harness import investigation, public_feedback
+from contractedge.graph_repair.harness import post_edit_public_pair as post
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'release'))
+try:
+    import research_selection
+    from benchmark_index import case_index
+finally:
+    sys.path.pop(0)
+
+CID = 'RW-CAND-114'
+POLICY = 'post-edit-helm-inspection-v1'
+
+
+def selection(cid=CID):
+    return {'mode': 'research', investigation.FIELD: investigation.ADAPTIVE,
+            public_feedback.FIELD: public_feedback.FOCUSED,
+            research_selection.FIELD: {cid: {post.OPTION: POLICY}},
+            'units': [{'planning_unit': 1, 'planning_seed_only': 23, 'case_order': [cid],
+                       'arm_order': [{'case': cid, 'arm': 'RESEARCH'}]}]}
+
+
+def profile():
+    row = case_index()[CID]
+    return {post.MARKER: post.RESEARCH_OPT_IN, post.OPTION: POLICY,
+            'case': {'id': CID, 'dataset_release': row['release'], 'source_sha256': row['source_sha256'],
+                     'task_manifest_sha256': row['task_manifest_sha256']},
+            'fusion_pair': {'arm': 'RESEARCH'}, 'research_fusion': {'enabled': True},
+            'research': {'m4': {'kind': 'unregistered'}}, 'round_unit': {'number': 1},
+            'shared_public': {'kind': 'published-helm', 'scenario': 'published-helm-render',
+                              'environment_sha256': 'd'*64},
+            'public_execution_feedback': 'public-execution-receipt-v1',
+            'tools': {'public_seconds': 120}, investigation.FIELD: investigation.ADAPTIVE,
+            public_feedback.FIELD: public_feedback.FOCUSED}
+
+
+def test_helm_explicit_research_only():
+    data = selection()
+    assert research_selection.validate(data) == data[research_selection.FIELD]
+    post.verify_profile(profile(), 'RESEARCH')
+    data[research_selection.FIELD][CID] = {}
+    assert research_selection.validate(data) == {CID: {}}
+    for bad in [selection('R4-EXTERNAL-SECRETS-6933'), selection('unregistered'),
+                dict(selection(), mode='pairs'), dict(selection(), research_investigation=investigation.EFFICIENT),
+                dict(selection(), research_public_feedback=public_feedback.VERSION)]:
+        with pytest.raises(ValueError):
+            research_selection.validate(bad)
+    for options in [{post.OPTION: POLICY, post.LOCATOR_FIELD: post.LOCATOR_VERSION},
+                    {post.OPTION: post.POLICY}, {post.OPTION: POLICY+'x'}]:
+        with pytest.raises(ValueError):
+            research_selection.validate(dict(selection(), research_case_options={CID: options}))
+
+
+@pytest.mark.parametrize('key,value', [
+    ('fusion_pair', {'arm': 'BASELINE'}), ('tools', {'public_seconds': 0}),
+    (post.MARKER, post.LOCATOR_PAIR), (post.OPTION, post.POLICY),
+    (post.LOCATOR_FIELD, post.LOCATOR_VERSION), (public_feedback.FIELD, public_feedback.VERSION),
+    (investigation.FIELD, None), ('shared_public', {'kind': 'published-build'}),
+    ('shared_public', {'kind': 'published-helm', 'scenario': 'unknown', 'environment_sha256': 'a'*64}),
+    ('shared_public', {'kind': 'published-helm', 'scenario': 'published-helm-render'}),
+    ('research', {'m4': {'kind': 'registered'}})])
+def test_helm_rejects_profile_drift(key, value):
+    with pytest.raises(ValueError):
+        post.verify_profile({**profile(), key: value}, 'RESEARCH')
+
+
+def put(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data if isinstance(data, bytes) else json.dumps(data).encode())
+    return sha256(path.read_bytes()).hexdigest()
+
+
+def create_public(tmp_path, p):
+    root = tmp_path/'public'
+    folder = root/'task'
+    task = {'inputs': {'trigger_values': 't.yaml', 'nontrigger_values': 'c.yaml'}}
+    files = {'task.yaml': task, 'c.yaml': {}, 'environment.json': {},
+             't.yaml': {'serviceAccount': {'name': 'unlikely_name', 'annotations': {'internal': 'rare_value'}},
+                        'logging': {'enabled': True}, 'securityContext': {}}}
+    hashes = {k: put(folder/k, v) for k, v in files.items()}
+    p['shared_public']['environment_sha256'] = hashes['environment.json']
+    case = p['case']
+    case['task_manifest_sha256'] = put(folder/'manifest.json',
+        {'case_id': CID, 'source_sha256': case['source_sha256'], 'files': list(files), 'file_sha256': hashes})
+    put(root/'manifest.jsonl', {'task_path': 'task', 'case_id': CID, 'primary_class': 'R1',
+                               'task_manifest_sha256': case['task_manifest_sha256'],
+                               'source_sha256': case['source_sha256']})
+    return root
+
+
+def render(name, flag, args):
+    return {'apiVersion': 'apps/v1', 'kind': 'Deployment', 'metadata': {'name': name},
+            'spec': {'template': {'spec': {'serviceAccountName': 'unlikely_name',
+                                         'automountServiceAccountToken': flag,
+                                         'containers': [{'args': args, 'securityContext': {}}]}}}}
+
+
+def example(tmp_path, *, control='control', control_log=None, trigger_log=None):
+    p = profile()
+    root = create_public(tmp_path, p)
+    directory = tmp_path/'run'
+    raw = directory/'raw'
+    runs = [{'scenario': name, 'timed_out': False, 'output_limited': False, 'exit_code': 0}
+            for name in ('trigger', control)]
+    put(raw/'public_execution.json', {'case_id': CID, 'status': 'EXECUTION_PASS', 'scenarios': runs,
+                                      'private_materials_loaded': False, 'hidden_semantic_evaluation': 'NOT_RUN'})
+    first = render('a', True, None)
+    second = render('b', False, ['--v=10', '--zap-level=debug', '--invalid-secret=payload'])
+    acct = {'apiVersion': 'v1', 'kind': 'ServiceAccount', 'metadata': {
+        'name': 'unlikely_name', 'annotations': {'internal': 'rare_value'}}, 'automountServiceAccountToken': False}
+    c = ('# ' + '中文' * 820 + '\n' + json.dumps(first)) if control_log is None else control_log
+    t = json.dumps(acct)+'\n---\n'+json.dumps(second) if trigger_log is None else trigger_log
+    put(raw/(control+'.stdout'), c.encode())
+    put(raw/'trigger.stdout', t.encode())
+    for run in runs:
+        put(raw/(run['scenario']+'.stderr'), b'')
+    rec = {'sequence': 3, 'literal': {'candidate_snapshot': 'a'*64}}
+    msg = {'output': c+t, 'returncode': 0, 'public_execution_receipt': {
+        'snapshot_id': 'a'*64, 'execution_status': 'EXECUTION_PASS', 'process_status': 'EXECUTION_PASS',
+        'independent_semantic_evaluation': 'NOT_RUN'}}
+    win = investigation.Window(tmp_path/'tools.jsonl', adaptive=True)
+    response = win.public(rec, 'b'*64, msg, automatic=True)
+    return win, rec, response, p, root, directory
+
+
+@pytest.mark.parametrize('mode', ['control', 'nontrigger-control'])
+def test_project_same_snapshot_and_preserve_public_pages(tmp_path, mode):
+    from contractedge.graph_repair.harness import helm_inspection
+    import re
+    win, rec, result, p, root, directory = example(tmp_path, control=mode)
+    before = deepcopy(result)
+    reply = helm_inspection.project(rec, result, p, root, directory)
+    assert result == before and reply['public_execution_receipt'] == before['public_execution_receipt']
+    view = reply['output']
+    assert rec['helm_view'] == 'TWO_RENDERS' and rec['public_log_view'] == view
+    assert investigation.wire_bytes(view) <= investigation.PUBLIC_WIRE_BYTES
+    for s in (mode, 'trigger', 'metadata.annotations=absent', 'input_annotation_pairs_present=1/1',
+              'pod.automountServiceAccountToken=false', 'pod.automountServiceAccountToken=true',
+              'container[0].args=null', '--v=10', '--zap-* count=1'):
+        assert s in view
+    assert not any(v in view for v in ('unlikely_name', 'payload', 'rare_value', 'debug', 'PASS'))
+    assert 'payload' in rec['automatic_public_output']
+    put(tmp_path/'tools.jsonl', rec)
+    key = rec['public_log_page']['key']
+    offsets = {int(x) for x in re.findall(r'@([0-9]+)', view)}
+    assert offsets and f'ce-page {key} 0' in view
+    for offset in offsets:
+        cmd = f'ce-page {key} {offset}'
+        page = win.read(cmd, 'b'*64)
+        assert page['returncode'] == 0
+        assert rec['automatic_public_output'].encode()[offset:offset+20].decode() in page['output']
+        assert win.read(cmd, 'c'*64)['output'].startswith('STALE_PAGE')
+
+
+@pytest.mark.parametrize('reason', [
+    'failed', 'snapshot', 'digest', 'different_log', 'secret', 'wrong_case', 'timeout', 'truncated',
+    'mixed', 'omitted', 'link', 'warnings', 'extra', 'values', 'profile', 'unexpected', 'broken',
+])
+def test_keep_original_on_missing_evidence(tmp_path, reason):
+    from contractedge.graph_repair.harness import helm_inspection
+    _, rec, result, p, root, directory = example(tmp_path)
+    raw = directory/'raw'
+    path = raw/'public_execution.json'
+    data = json.loads(path.read_bytes())
+    if reason == 'failed':
+        result['public_execution_receipt']['execution_status'] = 'EXECUTION_FAILED'
+    elif reason == 'snapshot':
+        result['public_execution_receipt']['snapshot_id'] = 'c'*64
+    elif reason == 'digest':
+        rec['public_log_page']['sha256'] = '0'*64
+    elif reason == 'different_log':
+        rec['automatic_public_output'] += '\n'
+    elif reason == 'secret':
+        data['private_materials_loaded'] = True
+    elif reason == 'wrong_case':
+        data['case_id'] += '9'
+    elif reason == 'timeout':
+        data['scenarios'][0]['timed_out'] = True
+    elif reason == 'truncated':
+        data['scenarios'][1]['output_limited'] = True
+    elif reason == 'mixed':
+        data['scenarios'][1]['exit_code'] = 1
+    elif reason == 'omitted':
+        (raw/'control.stdout').unlink()
+    elif reason == 'link':
+        (raw/'control.stdout').rename(raw/'file')
+        (raw/'control.stdout').symlink_to(raw/'file')
+    elif reason == 'warnings':
+        put(raw/'control.stderr', b'keep this warning')
+    elif reason == 'extra':
+        put(raw/'unknown.stdout', b'')
+    elif reason == 'values':
+        put(root/'task/t.yaml', {'changed': True})
+    elif reason == 'profile':
+        p['shared_public']['environment_sha256'] = '0'*64
+    elif reason == 'unexpected':
+        data['scenarios'].reverse()
+    if reason == 'broken':
+        put(path, b'{')
+    else:
+        put(path, data)
+    original = deepcopy(result)
+    assert helm_inspection.project(rec, result, p, root, directory) == original
+    assert rec.get('helm_view') != 'TWO_RENDERS'
+
+
+@pytest.mark.parametrize('payload', [
+    'kind: Pod\nkind: Job', 'x: &x 3\ny: *x', 'not a resource', '---', 'kind: Secret',
+    'foo: !!python/object/apply:os.system ["echo"]', '['*55 + ']'*55,
+    'bad:\n' + '  k: true\n' * 40001, '{}\n---\n' * 129,
+    'key: ' + 'a'*(1024*1024), '---\n'.join([json.dumps(render('a', True, []))+'\n'] * 2),
+    json.dumps(render('a', True, ['--v=3'] * 1000)), json.dumps(render('a', True, '--v=3')),
+])
+def test_ambiguous_oversize_or_uncovered_streams_are_not_interpreted(tmp_path, payload):
+    from contractedge.graph_repair.harness import helm_inspection
+    _, rec, result, p, root, directory = example(tmp_path, trigger_log=payload)
+    assert helm_inspection.project(rec, result, p, root, directory) is result
+    assert rec['helm_view'] == 'ORIGINAL_LOG'
+
+
+def test_short_complete_log_needs_no_new_view(tmp_path):
+    from contractedge.graph_repair.harness import helm_inspection
+    _, rec, result, p, root, directory = example(tmp_path, control_log='short')
+    assert 'public_log_page' not in rec
+    assert helm_inspection.project(rec, result, p, root, directory) is result
+
+
+def test_execution_is_not_success_and_later_edit_invalidates_feedback(tmp_path):
+    from types import SimpleNamespace
+    p = profile()
+    f = public_feedback.Feedback(p, None, None, tmp_path, SimpleNamespace(profile={'budget': {'calls': 24}}, n_calls=5))
+    rec = {'sequence': 2, 'literal': {'candidate_snapshot': 'a', 'before_snapshot': 'b', 'edits_applied': True}}
+    result = {'automatic_public_feedback': {'public_execution_receipt': {
+        'execution_status': 'EXECUTION_PASS', 'snapshot_id': 'a'}}}
+    f.observe(rec, result, 'source')
+    assert rec['public_feedback']['note']['status'] == 'EXECUTED_ONLY'
+    assert rec['public_feedback']['note']['failed_fields_by_mode'] is None
+    assert 'Rendering alone' in result['public_feedback_note']['next']
+    later = {'sequence': 3, 'literal': {'candidate_snapshot': 'c', 'before_snapshot': 'a', 'edits_applied': True}}
+    f.observe(later, {}, 'source2')
+    assert later['public_feedback']['note']['status'] == 'NOT_CHECKED'
+    assert later['public_feedback']['note']['prior_check_stale'] is True
+    assert 'standalone ce-public' in later['public_feedback']['note']['next']
+
+
+@pytest.mark.parametrize('eligible,expected', [(False, 0), (True, 1)])
+def test_full_literal_controller_and_score_closure(tmp_path, monkeypatch, eligible, expected):
+    import shutil
+    import time
+    from types import SimpleNamespace
+    from contractedge.graph_repair.agent import ContractGraphAgent
+    from contractedge.graph_repair.harness import ordinary_batch
+    from contractedge.graph_repair.harness.common_checks import source_tree_sha
+    from contractedge.graph_repair.harness.common_runtime import CommonEnvironment, public_execution_template
+    from contractedge.graph_repair.harness.post_edit_public import PostEditPublic, START
+    from contractedge.source.snapshot import compute_snapshot
+
+    _, _, _, p, root, directory = example(tmp_path)
+    if not eligible:
+        del p[post.OPTION], p[post.MARKER]
+    p.update(budget={'calls': 24}, model={'request_seconds': 120},
+             resources={'memory_bytes': 1 << 30, 'cpus': 1, 'pids': 128})
+    p['tools']['shell_seconds'] = 120
+    source = tmp_path/'src'
+    source.mkdir()
+    (source/'code.txt').write_text('before\n')
+    previews = []
+    model = SimpleNamespace(profile=p, n_calls=4, get_template_vars=lambda: {}, admit_preview=previews.append)
+    calls = []
+
+    def runner(workspace, output):
+        calls.append(output)
+        put(output/START, {'pid': 1})
+        shutil.copytree(directory/'raw', output/'raw')
+        receipt = {'schema_version': 'ce.public_observation.v1', 'case_id': CID,
+                   'status': 'EXECUTION_PASS', 'process_status': 'EXECUTION_PASS',
+                   'snapshot_id': compute_snapshot(source).snapshot_id, 'source_unchanged_by_public_build': True,
+                   'hidden_semantic_evaluation': 'NOT_RUN', 'launcher': {'returncode': 0, 'timed_out': False},
+                   'runtime_cleanup': {'status': 'OWNED_CONTAINERS_CLOSED'}}
+        put(output/'observation.json', receipt)
+        return receipt
+
+    def observe(*args):
+        checks.previous_source = source_tree_sha(source)
+        return json.dumps({'status': 'ABSTAINED'}), True
+
+    checks = SimpleNamespace(previous_source=source_tree_sha(source), observe=observe)
+    deadline = time.monotonic()+3000
+    env = CommonEnvironment(image='fixture', source=source, inputs=root,
+                            runner=SimpleNamespace(observe=runner, public_root=root),
+                            workspace=None, out=tmp_path, shell_env={}, profile=p, action_deadline=deadline,
+                            final_deadline=deadline, candidate_checks=checks, source_writable=False,
+                            literal_policy={'allowed_paths': ['code.txt'], 'forbidden_paths': []})
+    env.accepting = True
+    env.container_id = 'fixture'
+    monkeypatch.setattr(env, 'docker', lambda *args, **kw: None)
+    env.public_feedback = public_feedback.Feedback(p, {}, '', tmp_path, model)
+    template = public_execution_template('{{ output.output }}'+public_feedback.NOTE_TEMPLATE, p)
+    agent = ContractGraphAgent(model, env, ce_state=tmp_path, ce_variant=SimpleNamespace(any_mechanism=False),
+                               action_observation_template=template)
+    if eligible:
+        env.post_edit_public = PostEditPublic(env, model, p, lambda: {}, agent.quote_automatic_public)
+
+    def edit(old, new):
+        body = {'edits': [{'path': 'code.txt', 'change_id': 'q', 'operation': 'MODIFY',
+                           'old_text': old, 'new_text': new}]}
+        return agent.get_observation({'content': '```bash\nce-edit '+json.dumps(body)+'\n```'})
+
+    first = edit('before', 'after')
+    assert len(calls) == len(previews) == expected
+    if eligible:
+        assert first['public_feedback_note']['status'] == 'EXECUTED_ONLY'
+        visible = agent.messages[-1]['content']
+        assert 'Controller-initiated public Helm render' in visible
+        assert 'Helm output' in visible and 'pod.automountServiceAccountToken=false' in visible
+        assert first['public_feedback_note']['snapshot'] in visible and 'NOT_RUN' in visible
+        assert len(json.dumps(agent.messages)) < len(json.dumps(previews[0]))
+    else:
+        assert 'automatic_public_feedback' not in first
+        assert first['public_feedback_note']['status'] == 'NOT_CHECKED'
+    model.n_calls += 1
+    second = edit('after', 'corrected')
+    assert second['public_feedback_note']['prior_check_stale'] is eligible
+    assert 'automatic_public_feedback' not in second and len(calls) == expected
+    if eligible:
+        put(tmp_path/'identity.json', {'profile': p})
+        put(tmp_path/'fusion_m5_abstention.json', {'status': 'ABSTAINED', 'execution': 'NOT_RUN',
+                                                    'reason': 'NO_REGISTERED_PUBLIC_SCENARIO'})
+        slot = {'arm': 'RESEARCH', 'id': CID, post.MARKER: post.RESEARCH_OPT_IN}
+        ordinary_batch.require_auto_public_closure(tmp_path, slot)
+        put(calls[0]/START, {'pid': 2})
+        with pytest.raises(ValueError):
+            ordinary_batch.require_auto_public_closure(tmp_path, slot)

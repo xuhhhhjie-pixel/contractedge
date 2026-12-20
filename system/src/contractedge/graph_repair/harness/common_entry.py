@@ -1061,7 +1061,7 @@ def run(args):
         if window:
             env.investigation_budget = lambda: investigation.budget_before_observation(model, live.messages)
         post_edit_public = None
-        if profile.get(post_edit_public_pair.OPTION) == post_edit_public_pair.POLICY:
+        if profile.get(post_edit_public_pair.OPTION) in post_edit_public_pair.AUTOMATIC_POLICIES:
             from contractedge.graph_repair.harness.post_edit_public import PostEditPublic
 
             def automatic_resources():
