@@ -6,7 +6,7 @@ import re
 
 from contractedge.experiments import m1
 from contractedge.retrieval import live_source
-from contractedge.graph_repair.harness import public_observations, rendered_checks
+from contractedge.graph_repair.harness import public_observations, rendered_checks, request_observation
 from contractedge.graph_repair.state import append_jsonl, write_json
 
 FIELD = 'research_public_feedback'
@@ -156,6 +156,7 @@ def rules(version):
 
 
 def validate(profile):
+    request_observation.validate(profile)
     if FIELD not in profile:
         return
     if (profile[FIELD] not in VERSIONS or not profile.get('round_unit') or not profile.get('research_fusion')
@@ -304,8 +305,14 @@ class Feedback:
 
     preview_bytes = 2048  # Includes tags and the wire escaping of the bounded ASCII note.
 
-    def __init__(self, profile, handoff, requirement, out, model):
+    def __init__(self, profile, handoff, requirement, out, model, *, request_context=None):
         validate(profile)
+        self.request_observer = None
+        if request_observation.OPTION in profile:
+            if request_context is None:
+                raise ValueError('No isolated public request context')
+            self.request_observer = request_observation.RequestObservation(
+                profile, handoff, requirement, out, model, *request_context)
         self.case = profile['case']['id']
         self.out, self.model = out, model
         self.route = profile.get('shared_public', {}).get('kind')
@@ -400,6 +407,14 @@ class Feedback:
         note = {'action': record['sequence'], 'snapshot': snapshot, 'scope': self.scope,
                 'status': status, 'failed_fields_by_mode': checks, 'calls_left_including_next': left,
                 'prior_check_stale': self.previous is not None and self.previous != snapshot, 'next': hint}
+        if self.request_observer and edit and build and receipt is None and status == 'COMPILED_ONLY':
+            observation = self.request_observer.observe(record, snapshot, source, left)
+            note['supplemental_request'] = observation
+            if observation['status'] == 'MISMATCH':
+                note['next'] = ('The observed update differs from the declaration. Trace the actual '
+                                'read and update path. Correct the mismatch and preserve matching cases.')
+            elif observation['status'] == 'OBSERVED_MATCH':
+                note['next'] = 'These public inputs matched. Check the remaining requirements on this snapshot.'
         if len(json.dumps(json.dumps(note)).encode()) + 100 > self.preview_bytes:
             raise ValueError('Feedback exceeded the admitted observation allowance')
         if checked:

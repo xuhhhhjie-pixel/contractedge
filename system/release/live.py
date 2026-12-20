@@ -521,6 +521,10 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
                 p[investigation.FIELD] = research_investigation
             if arm == 'RESEARCH' and research_public_feedback is not None:
                 p[public_feedback.FIELD] = research_public_feedback
+                # The normal load_profile below validates both identities after
+                # this method is bound to its round and RESEARCH slot.
+                if research_selection.REQUEST_FIELD in options:
+                    p[research_selection.REQUEST_FIELD] = options[research_selection.REQUEST_FIELD]
             admin_path,scoring = score_binding(admin,cid,config)
             bound[str(admin_path)] = file_sha(admin_path)
             profile_path = batch/f'{tag}.profile.json'

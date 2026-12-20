@@ -108,9 +108,15 @@ def probe_command(probe_id):
 
 def run_method_probes(workspace, output, tools_root, specs, timeout_seconds=1200):
     from contractedge.source.snapshot import compute_snapshot
+    from contractedge.execution import request_delta
     workspace=Path(workspace).resolve(strict=True);out=Path(output).resolve();out.mkdir(parents=True,exist_ok=False)
     record=json.loads((workspace/'workspace.json').read_text());source=Path(record['source_root']).resolve(strict=True)
     inputs=Path(record['inputs_root']).resolve(strict=True);source.relative_to(workspace);inputs.relative_to(workspace)
+    request_run = any(spec['id'] in request_delta.PROBES for spec in specs)
+    if request_run:
+        if len(specs) != 1:
+            raise ValueError('Request observation must run separately')
+        request_delta.validate_workspace(workspace, specs[0])
     before=compute_snapshot(source).snapshot_id
     # Same public runtime primitives used by the frozen public launcher. Adapter
     # is constructed solely from public environment.json, never a scoring adapter.
@@ -134,6 +140,11 @@ def run_method_probes(workspace, output, tools_root, specs, timeout_seconds=1200
                     raise ValueError('Method probe supports only public dependency mounts below /work/.contractedge-deps')
                 (runtime_source/m['target'].removeprefix('/work/')).mkdir(parents=True,exist_ok=True)
                 extracted=safe_extract_archive(archive,tmp/str(i),m['sha256'])
+                if request_run:
+                    # A restrictive host umask also applies to implicit parents
+                    # in module archives. Expose only freshly created mount
+                    # directories within the private disposable runtime.
+                    request_delta.prepare_mount(runtime_source, extracted)
                 if m.get('writable'):
                     for item in [extracted,*extracted.rglob('*')]:
                         if item.is_dir():item.chmod(0o777)
@@ -143,17 +154,26 @@ def run_method_probes(workspace, output, tools_root, specs, timeout_seconds=1200
             for spec in specs:
                 from contractedge.execution.probe_specs import registered_programs
                 registry=registered_programs()
-                if spec['id'] not in registry or spec['program']!=registry[spec['id']][0]:raise ValueError('Unregistered executable probe')
+                request = request_delta.PROBES.get(spec['id'])
+                if request is None and (spec['id'] not in registry or spec['program'] != registry[spec['id']][0]):
+                    raise ValueError('Unregistered executable probe')
                 program=out/spec['id'];program.mkdir();(program/'main.go').write_text(spec['program'])
                 assert hashlib.sha256((program/'main.go').read_bytes()).hexdigest()==spec['sha256']
-                if spec['id'] in {'cloudwatch-tags-v1','cloudwatch-tags-v2'}:
-                    virtual='pkg/resource/metric_alarm/zz_contractedge_public_probe_test.go'
+                if request is not None or spec['id'] in {'cloudwatch-tags-v1','cloudwatch-tags-v2'}:
+                    virtual = (request.VIRTUAL if request is not None else
+                               'pkg/resource/metric_alarm/zz_contractedge_public_probe_test.go')
                     if (source/virtual).exists():raise ValueError('Method-owned probe overlay collides with source')
                     (program/'overlay.json').write_text(json.dumps({'Replace':{
                         '/work/'+virtual:'/method-probe/main.go'}}))
+                if request is not None:
+                    # Non-root inside rootless Docker maps to another UID on the host.
+                    # Only the two public overlay files are exposed below this mount.
+                    program.chmod(0o755)
+                    (program/'main.go').chmod(0o444)
+                    (program/'overlay.json').chmod(0o444)
                 remaining=timeout_seconds-(time.monotonic()-start)
                 if remaining<=0:raise TimeoutError('Method probe deadline exceeded')
-                command=probe_command(spec['id'])
+                command = request_delta.command(request) if request is not None else probe_command(spec['id'])
                 argv=build_candidate_docker_argv(adapter,runtime_source,command,uid=os.getuid(),gid=os.getgid(),
                     readonly_mounts=[*mounts,(program,'/method-probe')],writable_mounts=writable,readonly_source=True)
                 run=run_container_bounded(argv,min(adapter.timeout_seconds,remaining),Path.cwd(),max_stdout_bytes=1024*1024)
@@ -163,7 +183,8 @@ def run_method_probes(workspace, output, tools_root, specs, timeout_seconds=1200
                     'boundary':spec['boundary'],'scenario':spec['scenario'],'status':'PROBE_ERROR','checks':[]}
                 if run.returncode==0 and not run.timed_out and not run.output_limited:
                     try:
-                        value=json.loads(run.stdout)
+                        value=({'probe_id': spec['id'], 'checks': request_delta.from_stdout(request, run.stdout)}
+                               if request is not None else json.loads(run.stdout))
                         checks=value['checks'];ids=[c['id'] for c in checks]
                         partial=value.get('partial_observation',False)
                         if (value['probe_id']!=spec['id'] or type(partial) is not bool
