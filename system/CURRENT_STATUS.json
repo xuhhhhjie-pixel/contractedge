@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-research-common-export-20261215.snapshot.json",
-    "snapshot_id": "develop-system-research-common-export-20261215",
-    "scope": "Use the reviewed research profile with the common shell and scoring environment. Recognize full context admission codes during export.",
+    "snapshot": "docs/development/develop-system-research-helm-inspection-v1-20261220.snapshot.json",
+    "snapshot_id": "develop-system-research-helm-inspection-v1-20261220",
+    "scope": "Opt-in research-only public Helm inspection after an eligible edit. Original controls, explicit tools, budgets, defaults and scoring retained.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

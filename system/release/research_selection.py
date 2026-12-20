@@ -49,6 +49,14 @@ def validate(data):
         raise ValueError('Provide one explicit option record per research case')
     eligible = set(post.CASE_ORDER) | set(public_feedback.rules(data[public_feedback.FIELD]))
     for cid, row in policies.items():
+        if type(row) is dict and row.get(post.OPTION) == post.HELM_POLICY:
+            from benchmark_index import R1_HELM_ROUTES, case_index
+            item = case_index().get(cid, {})
+            if (set(row) != {post.OPTION} or data[investigation.FIELD] != investigation.ADAPTIVE
+                    or data[public_feedback.FIELD] != public_feedback.FOCUSED
+                    or item.get('track') != 'R1' or item.get('route') not in R1_HELM_ROUTES):
+                raise ValueError('Automatic Helm inspection needs an explicit registered R1 research slot')
+            continue
         if (type(row) is not dict or any(k not in OPTIONS or v != OPTIONS[k] for k, v in row.items())
                 or (post.OPTION in row and cid not in eligible)):
             raise ValueError('Invalid or unregistered research option')
@@ -102,3 +110,10 @@ def verify(plan):
         public_feedback.validate(profile)
         if expected:
             post.verify_profile(profile, 'RESEARCH', marker=expected)
+            if options[post.OPTION] == post.HELM_POLICY:
+                from benchmark_index import case_index
+                entry = case_index()[row['id']]
+                if (profile['case']['dataset_release'] != entry['release']
+                        or any(profile['case'][field] != entry[field]
+                               for field in ('source_sha256', 'task_manifest_sha256'))):
+                    raise ValueError('Helm slot differs from the registered public release')

@@ -299,7 +299,7 @@ def require_auto_public_closure(live, case):
     complete = live / 'automatic-public-complete.json'
     if not any(path.exists() or path.is_symlink() for path in (intent, complete)):
         return
-    if profile.get(post_edit_public_pair.OPTION) != post_edit_public_pair.POLICY:
+    if profile.get(post_edit_public_pair.OPTION) not in post_edit_public_pair.AUTOMATIC_POLICIES:
         raise ValueError('Unexpected automatic public validation on this arm')
     root = read(confined(live, intent.name))
     terminal = read(confined(live, complete.name))
