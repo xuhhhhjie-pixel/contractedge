@@ -3,11 +3,14 @@ import json
 from pathlib import Path
 
 from contractedge.dataset.benchmark import file_sha
+from contractedge.execution import request_delta
 from contractedge.graph_repair.harness import investigation, ordinary_batch, public_feedback
 from contractedge.graph_repair.harness import post_edit_public_pair as post
 
 FIELD = 'research_case_options'
-OPTIONS = {post.LOCATOR_FIELD: post.LOCATOR_VERSION, post.OPTION: post.POLICY}
+REQUEST_FIELD = request_delta.OPTION
+OPTIONS = {post.LOCATOR_FIELD: post.LOCATOR_VERSION, post.OPTION: post.POLICY,
+           request_delta.OPTION: request_delta.VERSION}
 FIELDS = {'mode', FIELD, 'units', investigation.FIELD, public_feedback.FIELD, 'resource_wait_policy',
           'calls_per_arm', 'delivery_policy'}
 UNIT_FIELDS = {'planning_unit', 'planning_seed_only', 'case_order', 'arm_order'}
@@ -52,6 +55,9 @@ def validate(data):
         if (type(row) is not dict or any(k not in OPTIONS or v != OPTIONS[k] for k, v in row.items())
                 or (post.OPTION in row and cid not in eligible)):
             raise ValueError('Invalid or unregistered research option')
+        if request_delta.OPTION in row and (
+                cid not in request_delta.ADAPTERS or len(row) != 1 or data[public_feedback.FIELD] != public_feedback.FOCUSED):
+            raise ValueError('Unsupported request observation study')
     return policies
 
 

@@ -958,7 +958,8 @@ def run(args):
             if not checks.calibrate(min(action_end, time.monotonic() + profile['tools']['public_seconds'])):
                 raise common_runtime.ToolStop('Public baseline calibration writer closure is unconfirmed')
             if public_feedback.FIELD in profile:
-                feedback = public_feedback.Feedback(profile, handoff, requirement, out, model)
+                feedback = public_feedback.Feedback(
+                    profile, handoff, requirement, out, model, request_context=(workspace, tools))
                 settings['action_observation_template'] += public_feedback.NOTE_TEMPLATE
                 requirement_note += feedback.guide()
             requirement = checks.task(requirement + requirement_note)

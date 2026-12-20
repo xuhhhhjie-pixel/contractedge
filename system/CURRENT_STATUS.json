@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-research-common-export-20261215.snapshot.json",
-    "snapshot_id": "develop-system-research-common-export-20261215",
-    "scope": "Use the reviewed research profile with the common shell and scoring environment. Recognize full context admission codes during export.",
+    "snapshot": "docs/development/develop-system-research-request-delta-v1-20261220.snapshot.json",
+    "snapshot_id": "develop-system-research-request-delta-v1-20261220",
+    "scope": "Opt-in RESEARCH-only observation of post-edit public SDK requests and simulated state after successful package builds. Default paths, baseline, budgets and independent evaluation retained.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
