@@ -21,6 +21,7 @@ CID = 'RW-CAND-114'
 POLICY = 'post-edit-helm-inspection-v1'
 INPUT_POLICY = 'post-edit-helm-inspection-v2'
 LOG_POLICY = 'post-edit-helm-inspection-v3'
+RECHECK_POLICY = 'post-edit-helm-inspection-v4'
 
 
 def selection(cid=CID):
@@ -135,7 +136,7 @@ def example(tmp_path, *, control='control', control_log=None, trigger_log=None):
 
 
 @pytest.mark.parametrize('mode', ['control', 'nontrigger-control'])
-@pytest.mark.parametrize('version', [POLICY, INPUT_POLICY, LOG_POLICY])
+@pytest.mark.parametrize('version', [POLICY, INPUT_POLICY, LOG_POLICY, RECHECK_POLICY])
 def test_project_same_snapshot_and_preserve_public_pages(tmp_path, mode, version):
     from contractedge.graph_repair.harness import helm_inspection
     import re
@@ -169,7 +170,7 @@ def test_project_same_snapshot_and_preserve_public_pages(tmp_path, mode, version
     'failed', 'snapshot', 'digest', 'different_log', 'secret', 'wrong_case', 'timeout', 'truncated',
     'mixed', 'omitted', 'link', 'warnings', 'extra', 'values', 'profile', 'unexpected', 'broken',
 ])
-@pytest.mark.parametrize('version', [POLICY, INPUT_POLICY, LOG_POLICY])
+@pytest.mark.parametrize('version', [POLICY, INPUT_POLICY, LOG_POLICY, RECHECK_POLICY])
 def test_keep_original_on_missing_evidence(tmp_path, reason, version):
     from contractedge.graph_repair.harness import helm_inspection
     _, rec, result, p, root, directory = example(tmp_path)
@@ -233,7 +234,7 @@ def test_ambiguous_oversize_or_uncovered_streams_are_not_interpreted(tmp_path, p
     assert rec['helm_view'] == 'ORIGINAL_LOG'
 
 
-@pytest.mark.parametrize('version', [POLICY, INPUT_POLICY, LOG_POLICY])
+@pytest.mark.parametrize('version', [POLICY, INPUT_POLICY, LOG_POLICY, RECHECK_POLICY])
 def test_short_complete_log_needs_no_new_view(tmp_path, version):
     from contractedge.graph_repair.harness import helm_inspection
     _, rec, result, p, root, directory = example(tmp_path, control_log='short')
@@ -260,7 +261,7 @@ def test_execution_is_not_success_and_later_edit_invalidates_feedback(tmp_path):
     assert 'standalone ce-public' in later['public_feedback']['note']['next']
 
 
-@pytest.mark.parametrize('version', [None, POLICY, INPUT_POLICY, LOG_POLICY])
+@pytest.mark.parametrize('version', [None, POLICY, INPUT_POLICY, LOG_POLICY, RECHECK_POLICY])
 def test_full_literal_controller_and_score_closure(tmp_path, monkeypatch, version):
     import shutil
     import time
@@ -347,6 +348,31 @@ def test_full_literal_controller_and_score_closure(tmp_path, monkeypatch, versio
     second = edit('after', 'corrected')
     assert second['public_feedback_note']['prior_check_stale'] is eligible
     assert 'automatic_public_feedback' not in second and len(calls) == expected
+    # The new action checks the second edit. It gets one independent raw log,
+    # consumes no extra automatic start, and must remain readable by page.
+    if eligible:
+        model.n_calls += 1
+        explicit = agent.get_observation({'content': '```bash\nce-public\n```'})
+        assert len(calls) == expected+1
+        assert explicit['public_feedback_note']['status'] == 'EXECUTED_ONLY'
+        assert explicit['public_execution_receipt']['snapshot_id'] == second['public_feedback_note']['snapshot']
+        assert first['public_feedback_note']['snapshot'] != second['public_feedback_note']['snapshot']
+        rows = [json.loads(l) for l in (tmp_path/'tools.jsonl').read_text().splitlines()]
+        row = rows[-1]
+        assert row['command'].strip() == 'ce-public'
+        assert 'automatic_public_output' not in row
+        assert explicit['output'] == row['public_log_view'] == row['model_output']
+        assert row['public_log_view'] in agent.messages[-1]['content']
+        key = row['public_log_page']['key']
+        page = env.window.read(f'ce-page {key} 0', checks.previous_source)
+        assert page['output'].startswith('[Public log bytes') and page['returncode'] == 0
+        if version == RECHECK_POLICY:
+            assert row['helm_view'] == 'TWO_RENDERS'
+            assert 'serviceAccount.automount=false' in explicit['output']
+            assert f'ce-page {key} 0' in explicit['output']
+            assert page['output'] != explicit['output']
+        else:
+            assert explicit['output'] == page['output'] and 'helm_view' not in row
     if eligible:
         put(tmp_path/'identity.json', {'profile': p})
         put(tmp_path/'fusion_m5_abstention.json', {'status': 'ABSTAINED', 'execution': 'NOT_RUN',
@@ -370,7 +396,7 @@ def set_inputs(p, root, control, trigger):
     put(root / 'manifest.jsonl', {**row, 'task_manifest_sha256': digest})
 
 
-@pytest.mark.parametrize('policy', [INPUT_POLICY, LOG_POLICY])
+@pytest.mark.parametrize('policy', [INPUT_POLICY, LOG_POLICY, RECHECK_POLICY])
 def test_input_version_requires_bound_research_route(policy):
     data = selection()
     data[research_selection.FIELD][CID] = {post.OPTION: policy}
@@ -621,3 +647,119 @@ def test_omitted_and_unknown_inputs_are_distinct(tmp_path):
 def test_unique_log_keys_and_container_boundaries(tmp_path):
     _, text = _logs_example(tmp_path, 'debug', name='release-notworker')
     assert 'name-suffix=L1' not in text and 'name-suffix=L2' in text
+
+
+def explicit_render(tmp_path):
+    import time
+    from types import SimpleNamespace
+    from contractedge.graph_repair.harness.common_checks import source_tree_sha
+    from contractedge.graph_repair.harness.post_edit_public import PostEditPublic, START
+    from contractedge.source.snapshot import compute_snapshot
+
+    # A correct render exit can coexist with two incorrect token settings.
+    account = {'apiVersion': 'v1', 'kind': 'ServiceAccount',
+               'metadata': {'name': 'unlikely_name'}, 'automountServiceAccountToken': True}
+    trigger = json.dumps(account) + '\n---\n' + json.dumps(render('demo', True, []))
+    trigger += '\n# ' + 'x' * 500  # Put both fields outside the first page and tail.
+    _, raw, _, p, root, directory = example(tmp_path, control='nontrigger-control', trigger_log=trigger)
+    p[post.OPTION] = RECHECK_POLICY
+    p['budget'] = {'calls': 24}
+    set_inputs(p, root, {'serviceAccount': {'create': False}},
+               {'serviceAccount': {'name': 'unlikely_name', 'create': True, 'automount': False}})
+    src = tmp_path/'src'
+    src.mkdir()
+    (src/'x').write_text('revised')
+    snap = compute_snapshot(src).snapshot_id
+    current = source_tree_sha(src)
+    model = SimpleNamespace(profile=p, n_calls=5)
+    exp = PostEditPublic(SimpleNamespace(out=tmp_path, tool_count=2), model, p, None, None)
+    put(directory / START, {'pid': 1})
+    path = directory/'observation.json'
+    put(path, {'schema_version': 'ce.public_observation.v1', 'case_id': CID,
+               'status': 'EXECUTION_PASS', 'process_status': 'EXECUTION_PASS',
+               'snapshot_id': snap, 'source_unchanged_by_public_build': True,
+               'hidden_semantic_evaluation': 'NOT_RUN', 'launcher': {'returncode': 0, 'timed_out': False},
+               'runtime_cleanup': {'status': 'OWNED_CONTAINERS_CLOSED'}})
+    item = {'output': raw['automatic_public_output'], 'returncode': 0,
+            'public_execution_receipt': {'snapshot_id': snap, 'execution_status': 'EXECUTION_PASS',
+                                         'process_status': 'EXECUTION_PASS',
+                                         'independent_semantic_evaluation': 'NOT_RUN'}}
+    exp.record_explicit(directory, item, started=time.monotonic())
+    record = {'command': 'ce-public', 'sequence': 2, 'public_observation': str(path), **deepcopy(item)}
+    public_feedback.Feedback(p, {}, '', tmp_path, model).observe(record, item, current)
+    win = investigation.Window(tmp_path/'journal', adaptive=True)
+    result = win.public(record, current, item, automatic=False)
+    return p, root, directory, src, current, record, result, win
+
+
+def test_explicit_recheck_keeps_both_modes_and_the_original_bytes(tmp_path):
+    from contractedge.graph_repair.harness import helm_inspection
+    p, root, directory, src, current, record, result, win = explicit_render(tmp_path)
+    raw, original = record['output'], deepcopy(result)
+    assert 'automountServiceAccountToken' not in original['output']
+    out = helm_inspection.project_recheck(record, result, p, root, directory, source=current, source_root=src)
+    assert original == result and out == {**original, 'output': record['model_output']}
+    assert record['output'] == raw and record['public_log_view'] == out['output']
+    assert out['public_feedback_note']['status'] == 'EXECUTED_ONLY'
+    assert out['output'].count('token_flag_differs_from_same_named_input') == 2
+    assert 'serviceAccount.automount=false' in out['output'] and 'nontrigger-control' in out['output']
+    assert 'unlikely_name' not in out['output']
+    assert investigation.wire_bytes(out['output']) <= investigation.PUBLIC_WIRE_BYTES
+    win.journal.write_text(json.dumps(record) + '\n')
+    key = record['public_log_page']['key']
+    assert win.read(f'ce-page {key} 0', current)['output'] == original['output']
+    assert win.read(f'ce-page {key} 0', 'edited')['output'] == 'STALE_PAGE_REPEAT_ON_CURRENT_CANDIDATE'
+
+
+@pytest.mark.parametrize('problem', [
+    'missing-start', 'changed-binding', 'raw', 'stream', 'stderr', 'stale', 'wrong-source',
+    'wrong-record', 'wrong-path', 'wrong-note', 'wrong-method', 'failed', 'wrong-page',
+    'wrong-command', 'short', 'changed-task', 'old-policy', 'legacy-arm', 'observation',
+])
+def test_explicit_recheck_keeps_original_page_on_incomplete_evidence(tmp_path, problem):
+    from contractedge.graph_repair.harness import helm_inspection
+    from contractedge.graph_repair.harness.post_edit_public import START
+    p, root, directory, src, current, record, result, _ = explicit_render(tmp_path)
+    if problem == 'missing-start':
+        (directory/START).unlink()
+    elif problem == 'changed-binding':
+        put(directory/'explicit-complete.json', {})
+    elif problem == 'raw':
+        record['output'] += 'extra'
+    elif problem == 'stream':
+        (directory/'raw/trigger.stdout').write_text('changed')
+    elif problem == 'stderr':
+        (directory/'raw/trigger.stderr').write_text('warning')
+    elif problem == 'stale':
+        (src/'x').write_text('changed')
+    elif problem == 'wrong-source':
+        current = 'other'
+    elif problem == 'wrong-record':
+        record['public_execution_receipt']['snapshot_id'] = 'f'*64
+    elif problem == 'wrong-path':
+        record['public_observation'] = 'different'
+    elif problem == 'wrong-note':
+        record['public_feedback']['note']['action'] = 1
+    elif problem == 'wrong-method':
+        p['budget']['calls'] += 1
+    elif problem == 'failed':
+        result['public_execution_receipt']['execution_status'] = 'EXECUTION_FAILED'
+    elif problem == 'wrong-page':
+        record['public_log_page']['sha256'] = 'f'*64
+    elif problem == 'wrong-command':
+        record['command'] += ' extra'
+    elif problem == 'short':
+        del record['public_log_page']
+    elif problem == 'changed-task':
+        (root/'task/t.yaml').write_text('{}')
+    elif problem == 'old-policy':
+        p[post.OPTION] = LOG_POLICY
+    elif problem == 'legacy-arm':
+        p['fusion_pair']['arm'] = 'BASELINE'
+    elif problem == 'observation':
+        put(directory/'observation.json', {})
+    else:
+        pytest.fail(problem)
+    original = deepcopy((record, result))
+    out = helm_inspection.project_recheck(record, result, p, root, directory, source=current, source_root=src)
+    assert out is result and (record, result) == original
