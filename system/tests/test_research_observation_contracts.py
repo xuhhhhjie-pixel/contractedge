@@ -263,3 +263,186 @@ def test_wrong_resource_identity_cannot_prove_correct_public_behavior():
     row, _ = _observation('dialect', 'matching-legacy')
     row['configmap']['apiVersion'] = 'wrong/v2'
     assert obs.issues('dialect', 'matching-legacy', row)
+
+
+# An automatic bridge can exit 0 and still report a failing mode. These tests
+# distinguish the receipt, the public verdict and untrusted diagnostic bytes.
+MATRIX = 'post-edit-public-matrix-v2'
+SKAFFOLD = 'R3-SKAFFOLD-9892'
+PLUGIN_ERROR = ('Failed to render release: Error: invalid argument "/tmp/hidden" for '
+                '"--post-renderer" flag: plugin: {Name:/tmp/hidden Type:postrenderer/v1} not found')
+
+
+def _matrix_test_options(cid=SKAFFOLD):
+    from contractedge.graph_repair.harness import investigation as inv, post_edit_public_pair as post
+    return {'mode': 'research', inv.FIELD: inv.EVIDENCE, fb.FIELD: fb.FOCUSED,
+            'research_case_options': {cid: {post.OPTION: MATRIX}},
+            'units': [{'planning_unit': 1, 'planning_seed_only': 0, 'case_order': [cid],
+                       'arm_order': [{'case': cid, 'arm': 'RESEARCH'}]}]}
+
+
+def _matrix_selection():
+    from pathlib import Path
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'release'))
+    try:
+        import research_selection
+        return research_selection
+    finally:
+        sys.path.pop(0)
+
+
+def _matrix_profile(cid=SKAFFOLD, policy=MATRIX):
+    from contractedge.graph_repair.harness import investigation as inv, post_edit_public_pair as post
+    rule = fb.rules(fb.FOCUSED)[cid]
+    return {post.MARKER: post.RESEARCH_OPT_IN, post.OPTION: policy, inv.FIELD: inv.EVIDENCE, fb.FIELD: fb.FOCUSED,
+            'case': dict(id=cid, task_manifest_sha256=rule.manifest),
+            'shared_public': dict(kind='published-bridge', scenario=rule.scenario),
+            'tools': dict(public_seconds=rule.seconds), 'public_execution_feedback': 'public-execution-receipt-v1',
+            'round_unit': {'number': 1}, 'fusion_pair': {'arm': 'RESEARCH'}, 'research_fusion': {'kind': 'literal'},
+            'research': {'m4': {'kind': 'unregistered'}}, 'budget': {'calls': 250}}
+
+
+def test_matrix_selection_requires_explicit_research_slot():
+    from contractedge.graph_repair.harness import investigation as inv, post_edit_public_pair as post
+    selection = _matrix_selection()
+    for case in fb.rules(fb.FOCUSED):
+        data = _matrix_test_options(case)
+        assert selection.validate(data)[case] == {post.OPTION: MATRIX}
+        data['research_case_options'][case][post.LOCATOR_FIELD] = post.LOCATOR_VERSION
+        assert selection.validate(data)[case][post.LOCATOR_FIELD] == post.LOCATOR_VERSION
+        post.verify_profile(_matrix_profile(case), 'RESEARCH')
+    for change in ({'mode': 'pairs'}, {fb.FIELD: fb.EXTENDED}, {inv.FIELD: inv.VERSION}):
+        with pytest.raises(ValueError):
+            selection.validate({**_matrix_test_options(), **change})
+    for case in ('RW-CAND-114', 'R3-KUBEBUILDER-5708', 'unregistered'):
+        with pytest.raises(ValueError):
+            selection.validate(_matrix_test_options(case))
+    for key in ('unknown', post.LOCATOR_FIELD, 'public_field_observation'):
+        data = _matrix_test_options()
+        data['research_case_options'][SKAFFOLD][key] = 'wrong'
+        with pytest.raises(ValueError):
+            selection.validate(data)
+
+
+def test_matrix_identity_is_checked_again_on_loading():
+    from contractedge.graph_repair.harness import investigation as inv, post_edit_public_pair as post
+    for change in ({'fusion_pair': {'arm': 'ORDINARY'}}, {post.MARKER: post.POLICY}, {fb.FIELD: fb.EXTENDED},
+                   {inv.FIELD: inv.EFFICIENT}, {fb.FIELD: None}, {'tools': {'public_seconds': 1199}},
+                   {'shared_public': {'kind': 'published-bridge', 'scenario': 'unregistered'}},
+                   {'case': {'id': SKAFFOLD, 'task_manifest_sha256': '0'*64}},
+                   {'case': {'id': 'RW-CAND-114', 'task_manifest_sha256': '0'*64}}):
+        with pytest.raises(ValueError):
+            post.verify_profile({**_matrix_profile(), **change}, 'RESEARCH')
+    p = _matrix_profile()
+    del p[fb.FIELD]
+    with pytest.raises(ValueError):
+        post.verify_profile(p, 'RESEARCH')
+
+
+def _matrix_run(root, *, cid=SKAFFOLD, policy=MATRIX, stderr=None, cited=True, explicit=False,
+                bad=True, corrupt=False, exit_code=1, snapshot='current', preview=None):
+    p = _matrix_profile(cid, policy)
+    rule = fb.rules(fb.FOCUSED)[cid]
+    op = rule.operation
+    text = rule.anchors[0]
+    cite = dict(document='task', start_line=1, end_line=1, quote=text)
+    handoff = dict(clear_requirements=[dict(type='change', sources=[cite])]) if cited else {}
+    controller = fb.Feedback(p, handoff, text, root, SimpleNamespace(n_calls=10, profile=p))
+    if preview:
+        controller.preview_bytes = preview
+    observations = {m: _observation(op, m)[0] for m in rule.modes}
+    if bad:
+        if op == 'post_render':
+            observations['trigger'].update(exit_code=exit_code, rendered_b64='',
+                                           stderr_b64=encoded(PLUGIN_ERROR) if stderr is None else stderr)
+        else:
+            observations[rule.modes[0]] = _observation(op, rule.modes[0])[1]
+    path = root/'public-checks'/'9'
+    public(path, cid, _envelope(op, cid, observations))
+    if corrupt:
+        (path/'raw'/'public_execution.json').write_text('{}')
+    record = dict(sequence=9)
+    receipt = dict(snapshot_id=snapshot, execution_status='EXECUTION_PASS',
+                   process_status='EXECUTION_PASS', independent_semantic_evaluation='NOT_RUN')
+    result = dict(public_execution_receipt=receipt)
+    if not explicit:
+        record.update(literal=dict(edits_applied=True, candidate_snapshot='current', before_snapshot='base'))
+        result = dict(automatic_public_feedback=result)
+    controller.observe(record, result, 'b'*64)
+    return record, result
+
+
+def test_matrix_footer_identifies_the_only_failed_mode_and_preserves_receipt(tmp_path):
+    from contractedge.graph_repair.harness import post_edit_public_pair as post
+    old, old_result = _matrix_run(tmp_path/'old', policy=post.POLICY)
+    new, current = _matrix_run(tmp_path/'current')
+    assert current['automatic_public_feedback'] == old_result['automatic_public_feedback']
+    assert current['public_feedback_note'] == old_result['public_feedback_note']
+    assert 'automatic_matrix_summary' not in old_result
+    footer = current['automatic_matrix_summary']
+    assert new['public_feedback']['automatic_matrix_summary'] == footer
+    assert 'MISMATCH' in footer and footer.count('trigger') == 1 and 'render_failed' in footer
+    assert 'postrenderer/v1' in footer and 'post-renderer' in footer and 'not found' in footer
+    assert 'helm3-compat' not in footer and '/tmp/hidden' not in footer
+    assert len(json.dumps(footer)) + len(json.dumps(json.dumps(current['public_feedback_note']))) + 100 <= 2048
+    assert old['public_feedback']['execution'] == new['public_feedback']['execution'] == 'EXECUTION_PASS'
+
+
+@pytest.mark.parametrize('invalid', [
+    {}, 'not-base64!', '', encoded('unknown'), encoded('warning: '+PLUGIN_ERROR),
+    encoded('x'*32769 + '\n' + PLUGIN_ERROR),
+    encoded(PLUGIN_ERROR+'\n'+PLUGIN_ERROR), encoded(PLUGIN_ERROR.replace('Name:/tmp/hidden', 'Name:other')), b64encode(b'\xff').decode(),
+    encoded(PLUGIN_ERROR.replace('postrenderer/v1', 'somethingelse')),
+])
+def test_matrix_does_not_copy_unverified_or_unrelated_log_bytes(tmp_path, invalid):
+    _, result = _matrix_run(tmp_path, stderr=invalid)
+    footer = result['automatic_matrix_summary']
+    assert 'MISMATCH' in footer and 'render_failed' in footer
+    assert 'postrenderer/v1' not in footer and 'hidden' not in footer
+    assert 'unknown' not in footer and 'somethingelse' not in footer
+
+
+@pytest.mark.parametrize('kwargs', [dict(bad=False), dict(cited=False), dict(explicit=True), dict(corrupt=True),
+                                     dict(exit_code=True), dict(exit_code=-1), dict(exit_code=1.0)])
+def test_matrix_no_new_failure_summary_without_eligible_observation(tmp_path, kwargs):
+    record, result = _matrix_run(tmp_path, **kwargs)
+    assert 'automatic_matrix_summary' not in result
+    assert 'automatic_matrix_summary' not in record['public_feedback']
+
+
+def test_matrix_rejects_a_different_snapshot(tmp_path):
+    with pytest.raises(ValueError, match='snapshot'):
+        _matrix_run(tmp_path, snapshot='other')
+
+
+def test_matrix_summary_drops_before_altering_note_or_raising_the_admission_limit(tmp_path):
+    _, result = _matrix_run(tmp_path/'base')
+    cap = len(json.dumps(json.dumps(result['public_feedback_note']))) + 100
+    assert 'automatic_matrix_summary' in result
+    _, limited = _matrix_run(tmp_path/'constrained', preview=cap)
+    assert limited['public_feedback_note'] == result['public_feedback_note']
+    assert 'automatic_matrix_summary' not in limited
+
+
+@pytest.mark.parametrize('cid', sorted(set(fb.rules(fb.FOCUSED)) - set(fb.rules(fb.EXTENDED)) - {SKAFFOLD}))
+def test_matrix_renders_controller_owned_modes_across_observers(tmp_path, cid):
+    _, result = _matrix_run(tmp_path, cid=cid)
+    note = result['public_feedback_note']
+    assert note['status'] == 'MISMATCH'
+    footer = result['automatic_matrix_summary']
+    assert 'MISMATCH' in footer and 'EXECUTION_PASS' in footer
+    assert fb.rules(fb.FOCUSED)[cid].modes[0] in footer
+    assert 'postrenderer/v1' not in footer
+
+def test_multiple_mismatches_do_not_drop_the_second_mode_or_leak_values():
+    rule = fb.rules(fb.FOCUSED)[SKAFFOLD]
+    checks = {mode: [] for mode in rule.modes}
+    checks['trigger'] = ['render_failed']
+    checks['helm3-compat'] = ['resource_inventory']
+    rows = {mode: {'stderr_b64': encoded(PLUGIN_ERROR)} for mode in rule.modes}
+    footer = fb._matrix_summary(rule, checks, rows)
+    assert 'helm3-compat' in footer and 'trigger' in footer and 'no-build-control' not in footer
+    assert footer.count('postrenderer/v1') == 1 and '/tmp/hidden' not in footer
+    rows['trigger'] = {}
+    assert 'postrenderer/v1' not in fb._matrix_summary(rule, checks, rows)

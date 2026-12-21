@@ -74,8 +74,12 @@ def profile():
             'research':{'m4':{'kind':'unregistered'}},pair.MARKER:pair.RESEARCH_OPT_IN,pair.OPTION:pair.POLICY}
 
 
-def feedback(root, grounded=True):
+def feedback(root, grounded=True, *, matrix=False):
     p=profile()
+    if matrix:
+        from contractedge.graph_repair.harness import investigation
+        p.update({pair.OPTION: pair.MATRIX_POLICY, fb.FIELD: fb.FOCUSED,
+                  investigation.FIELD: investigation.ADAPTIVE})
     source={'document':'task','quote':'imagePullSecrets','start_line':1,'end_line':1}
     handoff={'clear_requirements':[{'type':'change','sources':[source]}]} if grounded else {}
     return fb.Feedback(p,handoff,'imagePullSecrets',root,
@@ -219,7 +223,8 @@ def test_explicit_tool_to_agent_and_read_only_delivery(tmp_path,monkeypatch):
 
 
 @pytest.mark.parametrize('cited',[False, True])
-def test_literal_edit_through_automatic_controller(tmp_path,monkeypatch,cited):
+@pytest.mark.parametrize('matrix', [False, True])
+def test_literal_edit_through_automatic_controller(tmp_path,monkeypatch,cited,matrix):
     import time
     from contractedge.graph_repair.agent import ContractGraphAgent
     from contractedge.graph_repair.harness.common_checks import source_tree_sha
@@ -231,7 +236,7 @@ def test_literal_edit_through_automatic_controller(tmp_path,monkeypatch,cited):
     source.mkdir()
     target=source/'code.txt'
     target.write_text('before\n')
-    f=feedback(tmp_path,cited)
+    f=feedback(tmp_path,cited,matrix=matrix)
     p=f.model.profile
     p['model']={'request_seconds':120}
     previews=[]
@@ -252,8 +257,10 @@ def test_literal_edit_through_automatic_controller(tmp_path,monkeypatch,cited):
     env.container_id='fixture'
     monkeypatch.setattr(env,'docker',lambda *a,**kw:None)
     env.public_feedback=f
+    from contractedge.graph_repair.harness.common_runtime import public_execution_template
+    template='{{ output.output }}'+fb.NOTE_TEMPLATE
     agent=ContractGraphAgent(f.model,env,ce_state=tmp_path,ce_variant=SimpleNamespace(any_mechanism=False),
-                             action_observation_template='{{ output.output }}'+fb.NOTE_TEMPLATE)
+                             action_observation_template=public_execution_template(template, p) if matrix else template)
     env.post_edit_public=PostEditPublic(env,f.model,p,lambda:{},agent.quote_automatic_public)
     def edit(old,new):
         patch={'edits':[{'change_id':'edit','path':'code.txt','operation':'MODIFY',
@@ -261,6 +268,19 @@ def test_literal_edit_through_automatic_controller(tmp_path,monkeypatch,cited):
         return agent.get_observation({'content':'```bash\nce-edit '+json.dumps(patch)+'\n```'})
     first=edit('before','after')
     assert first['public_feedback_note']['status']==('MISMATCH' if cited else 'NOT_CHECKED')
+    assert ('automatic_matrix_summary' in first) is (matrix and cited)
+    if matrix and cited:
+        last = agent.messages[-1]['content']
+        assert last.index('EXECUTION_PASS') < last.index('MISMATCH')
+        assert last.endswith(first['automatic_matrix_summary']) and 'list' in last
+        digest = sha256(last.encode()).hexdigest()
+        assert json.loads((tmp_path/'automatic-public-projection.json').read_bytes())['content_sha256'] == digest
+        packet = tmp_path/'provider-attempts'/'05'
+        write(packet/'request.body', {'messages': agent.messages})
+        write(packet/'transport_entry.json', {'body_sha256': sha256((packet/'request.body').read_bytes()).hexdigest()})
+        write(packet/'transport_result.json', {'response_sha256': sha256(b'fixture').hexdigest()})
+        env.post_edit_public.delivery()
+        assert json.loads((tmp_path/'automatic-public-delivery.json').read_bytes())['state'] == 'RESPONSE_RECORDED'
     assert len(previews)==int(cited)
     if cited:
         assert len(json.dumps(agent.messages)) < len(json.dumps(previews[0]))
@@ -268,6 +288,7 @@ def test_literal_edit_through_automatic_controller(tmp_path,monkeypatch,cited):
     second=edit('after','corrected')
     assert second['public_feedback_note']['prior_check_stale'] is cited
     assert second['public_feedback_note']['status']=='NOT_CHECKED'
+    assert 'automatic_matrix_summary' not in second
     assert target.read_text()=='corrected\n'
     assert len(list(tmp_path.glob('public-checks/*/observation.json')))==int(cited)
     assert 'public_feedback_note' not in edit('absent','ignored')

@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-research-helm-log-views-20261222.snapshot.json",
-    "snapshot_id": "develop-system-research-helm-log-views-20261222",
-    "scope": "Optional typed log settings and observed arguments on a verified pair of Helm renders for research only. Preserve prior views, original page access, baseline and scoring.",
+    "snapshot": "docs/development/develop-system-research-matrix-summary-20261222.snapshot.json",
+    "snapshot_id": "develop-system-research-matrix-summary-20261222",
+    "scope": "Opt-in research-only public mode summary on the final automatic receipt. Preserve public rules, legacy feedback, baseline and scoring.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
