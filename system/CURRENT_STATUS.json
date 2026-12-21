@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-research-observed-state-20261222.snapshot.json",
-    "snapshot_id": "develop-system-research-observed-state-20261222",
-    "scope": "Opt-in public production observation of declared vs external state using local read-only response controls. No change to ordinary behavior, old release identities or scoring.",
+    "snapshot": "docs/development/develop-system-research-helm-log-views-20261222.snapshot.json",
+    "snapshot_id": "develop-system-research-helm-log-views-20261222",
+    "scope": "Optional typed log settings and observed arguments on a verified pair of Helm renders for research only. Preserve prior views, original page access, baseline and scoring.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
