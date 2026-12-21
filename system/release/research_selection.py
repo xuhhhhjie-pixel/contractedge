@@ -49,7 +49,7 @@ def validate(data):
         raise ValueError('Provide one explicit option record per research case')
     eligible = set(post.CASE_ORDER) | set(public_feedback.rules(data[public_feedback.FIELD]))
     for cid, row in policies.items():
-        if type(row) is dict and row.get(post.OPTION) == post.HELM_POLICY:
+        if type(row) is dict and row.get(post.OPTION) in post.HELM_POLICIES:
             from benchmark_index import R1_HELM_ROUTES, case_index
             item = case_index().get(cid, {})
             if (set(row) != {post.OPTION} or data[investigation.FIELD] != investigation.ADAPTIVE
@@ -110,7 +110,7 @@ def verify(plan):
         public_feedback.validate(profile)
         if expected:
             post.verify_profile(profile, 'RESEARCH', marker=expected)
-            if options[post.OPTION] == post.HELM_POLICY:
+            if options[post.OPTION] in post.HELM_POLICIES:
                 from benchmark_index import case_index
                 entry = case_index()[row['id']]
                 if (profile['case']['dataset_release'] != entry['release']
