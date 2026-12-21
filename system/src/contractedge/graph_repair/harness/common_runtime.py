@@ -502,7 +502,16 @@ class CommonEnvironment(DockerEnvironment):
             if public and feedback:
                 feedback.observe(record, result, self.candidate_checks.previous_source)
             if public and window and window.adaptive:
-                return window.public(record, self.candidate_checks.previous_source, result, automatic=False)
+                source = self.candidate_checks.previous_source
+                visible = window.public(record, source, result, automatic=False)
+                from contractedge.graph_repair.harness import post_edit_public_pair as post
+                profile = getattr(self.post_edit_public, 'profile', {})
+                if profile.get(post.OPTION) == post.HELM_RECHECK_POLICY and 'public_log_page' in record:
+                    from contractedge.graph_repair.harness import helm_inspection
+                    return helm_inspection.project_recheck(
+                        record, visible, profile, self.runner.public_root, output,
+                        source=source, source_root=self.source, inputs=self.inputs)
+                return visible
             if window and not public:
                 from contractedge.graph_repair.agent import ContractGraphAgent
                 if not ContractGraphAgent._marked(result):
