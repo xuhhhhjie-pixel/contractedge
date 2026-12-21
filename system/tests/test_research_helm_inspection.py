@@ -20,6 +20,7 @@ finally:
 CID = 'RW-CAND-114'
 POLICY = 'post-edit-helm-inspection-v1'
 INPUT_POLICY = 'post-edit-helm-inspection-v2'
+LOG_POLICY = 'post-edit-helm-inspection-v3'
 
 
 def selection(cid=CID):
@@ -134,7 +135,7 @@ def example(tmp_path, *, control='control', control_log=None, trigger_log=None):
 
 
 @pytest.mark.parametrize('mode', ['control', 'nontrigger-control'])
-@pytest.mark.parametrize('version', [POLICY, INPUT_POLICY])
+@pytest.mark.parametrize('version', [POLICY, INPUT_POLICY, LOG_POLICY])
 def test_project_same_snapshot_and_preserve_public_pages(tmp_path, mode, version):
     from contractedge.graph_repair.harness import helm_inspection
     import re
@@ -168,7 +169,7 @@ def test_project_same_snapshot_and_preserve_public_pages(tmp_path, mode, version
     'failed', 'snapshot', 'digest', 'different_log', 'secret', 'wrong_case', 'timeout', 'truncated',
     'mixed', 'omitted', 'link', 'warnings', 'extra', 'values', 'profile', 'unexpected', 'broken',
 ])
-@pytest.mark.parametrize('version', [POLICY, INPUT_POLICY])
+@pytest.mark.parametrize('version', [POLICY, INPUT_POLICY, LOG_POLICY])
 def test_keep_original_on_missing_evidence(tmp_path, reason, version):
     from contractedge.graph_repair.harness import helm_inspection
     _, rec, result, p, root, directory = example(tmp_path)
@@ -232,7 +233,7 @@ def test_ambiguous_oversize_or_uncovered_streams_are_not_interpreted(tmp_path, p
     assert rec['helm_view'] == 'ORIGINAL_LOG'
 
 
-@pytest.mark.parametrize('version', [POLICY, INPUT_POLICY])
+@pytest.mark.parametrize('version', [POLICY, INPUT_POLICY, LOG_POLICY])
 def test_short_complete_log_needs_no_new_view(tmp_path, version):
     from contractedge.graph_repair.harness import helm_inspection
     _, rec, result, p, root, directory = example(tmp_path, control_log='short')
@@ -259,7 +260,7 @@ def test_execution_is_not_success_and_later_edit_invalidates_feedback(tmp_path):
     assert 'standalone ce-public' in later['public_feedback']['note']['next']
 
 
-@pytest.mark.parametrize('version', [None, POLICY, INPUT_POLICY])
+@pytest.mark.parametrize('version', [None, POLICY, INPUT_POLICY, LOG_POLICY])
 def test_full_literal_controller_and_score_closure(tmp_path, monkeypatch, version):
     import shutil
     import time
@@ -369,17 +370,18 @@ def set_inputs(p, root, control, trigger):
     put(root / 'manifest.jsonl', {**row, 'task_manifest_sha256': digest})
 
 
-def test_input_version_requires_bound_research_route():
+@pytest.mark.parametrize('policy', [INPUT_POLICY, LOG_POLICY])
+def test_input_version_requires_bound_research_route(policy):
     data = selection()
-    data[research_selection.FIELD][CID] = {post.OPTION: INPUT_POLICY}
+    data[research_selection.FIELD][CID] = {post.OPTION: policy}
     assert research_selection.validate(data) == data[research_selection.FIELD]
-    p = {**profile(), post.OPTION: INPUT_POLICY}
+    p = {**profile(), post.OPTION: policy}
     post.verify_profile(p, 'RESEARCH')
     for arm in ('ORDINARY', 'CONTROL', 'TREATMENT'):
         with pytest.raises(ValueError):
             post.verify_profile(p, arm)
-    for options in ({post.OPTION: INPUT_POLICY, post.LOCATOR_FIELD: post.LOCATOR_VERSION},
-                    {post.OPTION: INPUT_POLICY + 'x'}):
+    for options in ({post.OPTION: policy, post.LOCATOR_FIELD: post.LOCATOR_VERSION},
+                    {post.OPTION: policy + 'x'}):
         with pytest.raises(ValueError):
             research_selection.validate(dict(data, research_case_options={CID: options}))
     with pytest.raises(ValueError):
@@ -521,3 +523,101 @@ def test_standard_scheduling_render_is_byte_stable(tmp_path):
     p[post.OPTION] = INPUT_POLICY
     reply = helm_inspection.project(rec, result, p, root, directory)
     assert reply == original and rec == prior
+    p[post.OPTION] = LOG_POLICY
+    assert helm_inspection.project(rec, result, p, root, directory) == original and rec == prior
+
+
+def _logs_example(folder, level, *, time_encoding='iso8601', arguments=None, requested=None,
+                  name='release-worker', additional=0):
+    from contractedge.graph_repair.harness import helm_inspection as hi
+    desired = {'logging': {'worker': {'level': 'debug', 'format': 'json', 'timeEncoding': 'iso8601'},
+                           'agents': {'sideCar': {'level': 4}}}} if requested is None else requested
+    base = render('test', True, ['--v=10'])
+    observed = render('test', True, [
+        '--zap-log-level=' + level, '--zap-encoder=json', '--zap-time-encoding=' + time_encoding
+    ] if arguments is None else arguments)
+    for item in (base, observed):
+        pod = item['spec']['template']['spec']
+        pod['containers'][0]['name'] = name
+        for index in range(additional):
+            pod['containers'].append({'name': 'worker-' + str(index), 'args': ['--zap-log-level=info'] * 12})
+        pod['containers'].append({'name': 'private-side-car', 'args': ['--v=4']})
+    control = '# ' + 'x' * 5600 + '\n' + json.dumps(base)
+    _, rec, result, p, root, directory = example(folder, control_log=control, trigger_log=json.dumps(observed))
+    set_inputs(p, root, {}, desired)
+    versions = []
+    for v in [INPUT_POLICY, LOG_POLICY]:
+        r = deepcopy(rec)
+        reply = hi.project(r, result, {**p, post.OPTION: v}, root, directory)
+        assert reply['public_execution_receipt'] == result['public_execution_receipt']
+        assert r['public_log_page'] == rec['public_log_page'] and r['helm_view'] == 'TWO_RENDERS'
+        assert investigation.wire_bytes(reply['output']) <= investigation.PUBLIC_WIRE_BYTES
+        versions.append(reply['output'].replace(r['public_log_page']['key'], 'PAGE_KEY'))
+    return versions
+
+
+def test_distinguish_same_count_and_length_without_exposing_names(tmp_path):
+    old_a, a = _logs_example(tmp_path/'a', 'debug')
+    old_b, b = _logs_example(tmp_path/'b', 'error')
+    assert old_a == old_b and 'debug' not in old_a
+    assert a != b and '--zap-log-level=debug' in a and '--zap-log-level=error' in b
+    for view in [a, b]:
+        for token in ('--zap-* count=3', 'L1 level=debug format=json timeEncoding=iso8601', 'L2 level=4',
+                      'container[0] name-suffix=L1', 'container[1] name-suffix=L2', '--v=10', '--v=4',
+                      'ce-page PAGE_KEY', '--zap-time-encoding=iso8601', 'No behavior verdict'):
+            assert token in view
+        assert all(word not in view for word in ('private', 'worker', 'agents', 'sideCar', 'PASS', 'MISMATCH'))
+
+
+@pytest.mark.parametrize('entry', ['--zap-output=do-not-print', '--zap-log-level=debug;do-not-print',
+                                   '--zap-encoder=json\ndo-not-print', '--zap-log-level=do-not-print'])
+def test_input_and_argv_text_never_echo_arbitrary_fields(tmp_path, entry):
+    requested = {'logging': {'private': {'level': 'do-not-print', 'format': 'debug\nfake', 'timeEncoding': False}}}
+    prior, view = _logs_example(tmp_path, '', arguments=[entry, 'do-not-print'], requested=requested)
+    assert 'do-not-print' not in view and 'private' not in view
+    assert 'fake' not in view and 'debug' not in view and 'False' not in view
+    assert '--zap-* count=1' in view
+    assert 'L1 level=other format=other timeEncoding=other' in view
+    assert 'name-suffix=L1' not in view
+
+
+@pytest.mark.parametrize('requested', [
+    {'logging': {'enabled': True}}, {'logging': {}}, {'logging': [{'level': 'debug'}]},
+    {'logging': {str(i): {'level': 'debug'} for i in range(12)}},
+    {'meta': {'logging': {'level': 'debug'}}},
+])
+def test_no_actionable_log_input_reuses_prior_feedback(tmp_path, requested):
+    prior, current = _logs_example(tmp_path, 'debug', requested=requested)
+    assert prior == current
+
+
+def test_ambiguous_names_and_repeated_flags_remain_observations(tmp_path):
+    requested = {'logging': {'worker': {'level': 'info'}, 'other': {'worker': {'level': 'error'}}}}
+    _, text = _logs_example(tmp_path, '', arguments=['--zap-log-level=debug', '--zap-log-level=error'],
+                            requested=requested)
+    assert 'name-suffix=L' not in text
+    assert '--zap-log-level=debug --zap-log-level=error' in text
+    assert 'L1 level=info' in text and 'L2 level=error' in text
+    assert 'PASS' not in text
+
+
+def test_budget_discards_log_details_without_displacing_original_summary(tmp_path):
+    previous, extra = _logs_example(tmp_path/'a', 'debug')
+    assert len(extra) > len(previous)
+    # Twelve flags in each of ten additional rows alone take over 2,500
+    # bytes. Ordinary paged output and both previous sections still fit.
+    old, current = _logs_example(tmp_path/'b', 'debug', additional=5)
+    assert old == current and current.count('--zap-* count=12') == 10
+    assert 'ce-page PAGE_KEY' in current and 'logging=set' in current
+
+
+def test_omitted_and_unknown_inputs_are_distinct(tmp_path):
+    _, view = _logs_example(tmp_path, 'debug', requested={'logging': {'worker': {'level': 0, 'format': ''}}})
+    assert 'L1 level=0 format=other' in view
+    assert view.count('logging=absent') == 1
+    assert 'name-suffix=L1' in view
+
+
+def test_unique_log_keys_and_container_boundaries(tmp_path):
+    _, text = _logs_example(tmp_path, 'debug', name='release-notworker')
+    assert 'name-suffix=L1' not in text and 'name-suffix=L2' in text
