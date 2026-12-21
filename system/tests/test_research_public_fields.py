@@ -399,6 +399,8 @@ def test_unstarted_field_probe_does_not_consume_its_opportunity(tmp_path, monkey
         (source / 'file.go').write_text('package example\n// ' + str(i))
         note, closed = checker.observe(i+1, float('inf'))
         assert closed and json.loads(note)['status'] == ('EXECUTION_FAILED' if i < 2 else 'EXECUTION_PASS')
+        assert json.loads(note)['public_field_checks_left'] == (2, 2, 1, 0, 0)[i]
+        assert ('public_field_notice' in json.loads(note)) == (i >= 3)
     assert records == [{'fields': spec}] * 4 + [{}]
 
 
@@ -439,3 +441,88 @@ def test_sample_input_is_the_original_pair_for_the_first_mismatch_only():
     data[1]['disable'] = ['general']
     data[3]['present'] = False
     assert 'sample_input' not in fo.evaluate(spec, data)
+
+
+@pytest.mark.parametrize('fields_enabled', [False, True])
+def test_restored_initial_source_keeps_public_build_and_field_slot(tmp_path, monkeypatch, fields_enabled):
+    from contractedge.dataset.benchmark import file_sha
+    from contractedge.execution import field_observation as fo
+    from contractedge.graph_repair.harness import common_checks, research_fusion
+    from contractedge.source.snapshot import compute_snapshot
+
+    p, spec, task, handoff = cited(monkeypatch, DB)
+    source = tmp_path / 'source'
+    source.mkdir()
+    first, second = source / 'one.go', source / 'two.go'
+    original = 'package example\n'
+    first.write_text(original)
+    second.write_text(original)
+    env = tmp_path / 'environment.json'
+    env.write_text('{}')
+    calls = []
+
+    def observe(workspace, output, **kwargs):
+        current = compute_snapshot(source).snapshot_id
+        calls.append((current, kwargs))
+        values = rows()
+        if len(calls) == 1:
+            values[0]['enable'] = ['error', 'slowquery']
+        return proof_fixture(output, spec, current, values, fields=bool(kwargs))
+
+    checker = common_checks.PublishedBuildChecks(
+        source=source, workspace=tmp_path, out=tmp_path, runner=SimpleNamespace(observe=observe),
+        environment=env, environment_sha256=file_sha(env), scenario=spec.scenario)
+    if fields_enabled:
+        checker.fields = spec
+        checker.field_budget = lambda: (20, 50000, 3500)
+    monkeypatch.setattr(fo, 'admission', lambda path, n, *args: 'ADMITTED' if n < 2 else 'FIELD_LIMIT')
+    fused = research_fusion.FusedChecks(tmp_path / 'profile', p['research'], handoff,
+                                       source, None, None, tmp_path, published_build=checker)
+    assert fused.calibrate(float('inf')) and not calls
+    initial = compute_snapshot(source).snapshot_id
+
+    def check(n, status, skipped=None):
+        snapshot = compute_snapshot(source).snapshot_id
+        content, closed = fused.observe(n * 10, float('inf'))
+        assert closed and len(calls) == n
+        observation = json.loads(content)
+        build = observation['public_build']
+        assert build['status'] == 'EXECUTION_PASS' and build['public_snapshot_id'] == snapshot
+        probe = fields_enabled and status != 'UNKNOWN'
+        assert calls[-1] == (snapshot, {'fields': spec} if probe else {})
+        assert observation['m6_coverage'] == (status if probe else 'UNKNOWN')
+        if probe:
+            assert build['public_fields']['snapshot_id'] == snapshot
+        else:
+            assert 'public_fields' not in build and build['scope'] == 'PUBLISHED_BUILD_ONLY'
+        assert build.get('public_fields_skipped') == (skipped if fields_enabled else None)
+        if fields_enabled:
+            assert build['public_field_checks_left'] == (1, 1, 0, 0)[n - 1]
+            notice = build.get('public_field_notice', '')
+            if n == 1:
+                assert not notice
+            elif n == 2:
+                assert 'initial source' in notice and 'no field check' in notice
+            else:
+                assert 'this run' in notice and 'ce-public' in notice and 'cannot' in notice
+        else:
+            assert 'public_field_checks_left' not in build and 'public_field_notice' not in build
+
+    first.write_text(original + '// first attempt\n')
+    check(1, 'MISMATCH')
+    first.write_text(original)
+    assert compute_snapshot(source).snapshot_id == initial
+    check(2, 'UNKNOWN', 'RESTORED_INITIAL_SOURCE')
+    assert checker.field_attempts == int(fields_enabled)
+    assert fused.observe(21, float('inf')) == (None, True) and len(calls) == 2
+    second.write_text(original + '// another edit\n')
+    check(3, 'OBSERVED_MATCH')
+    second.write_text(original + '// final edit\n')
+    check(4, 'UNKNOWN', 'FIELD_LIMIT')
+    assert checker.field_attempts == 2 * int(fields_enabled)
+    events = [json.loads(line) for line in (checker.out / 'actions.jsonl').read_text().splitlines()]
+    assert events[1]['status'] == 'EXECUTED' and events[2]['status'] == 'UNCHANGED'
+    if fields_enabled:
+        assert events[1]['field_admission'] == 'RESTORED_INITIAL_SOURCE'
+    else:
+        assert all('field_admission' not in event for event in events)
