@@ -93,7 +93,7 @@ def _values(root, profile, inputs):
         if len(docs) > 1:
             raise ValueError('Ambiguous public values')
         values.append(docs[0][1] if docs else {})
-        if profile[post.OPTION] == post.HELM_INPUT_POLICY:
+        if profile[post.OPTION] in (post.HELM_INPUT_POLICY, post.HELM_LOG_POLICY):
             summaries.append(_input_line(values[-1], inputs, filename, raw))
     return values, summaries
 
@@ -229,7 +229,73 @@ def _streams(folder, case_id):
     return [(name, _read(folder / (name + '.stdout'))) for name in names]
 
 
-def _view(streams, values, raw, key, summaries):
+# The compact view discloses a small, fixed vocabulary only. It never
+# interpolates arbitrary user strings, command arguments or resource names.
+_LOG_KEYS = ('level', 'format', 'timeEncoding')
+_LOG_WORDS = frozenset(('debug', 'info', 'warn', 'error', 'dpanic', 'panic', 'fatal',
+                        'console', 'json', 'iso8601', 'rfc3339', 'rfc3339nano', 'epoch', 'millis', 'nano'))
+_LOG_FLAGS = frozenset(('--zap-log-level', '--zap-encoder', '--zap-time-encoding', '--zap-level'))
+
+
+def _log_value(value):
+    if type(value) is int and 0 <= value <= 99:
+        return str(value)
+    return value if type(value) is str and value in _LOG_WORDS else 'other'
+
+
+def _log_groups(obj, path=()):
+    if type(obj) is not dict:
+        return
+    fields = [f'{key}={_log_value(obj[key])}' for key in _LOG_KEYS if key in obj]
+    if fields:
+        yield path, ' '.join(fields)
+    if len(path) < 2:
+        for name, child in obj.items():
+            if type(name) is str and re.fullmatch('[A-Za-z][a-zA-Z0-9_-]{0,47}', name):
+                yield from _log_groups(child, (*path, name))
+
+
+def _log_lines(values, pods):
+    """Compare observable arguments with the public inputs, without inferring a flag mapping."""
+    groups, labels = [], {}
+    for value in values:
+        group = {}
+        for path, text in _log_groups(value.get('logging')):
+            group[path] = text
+            if path not in labels:
+                if len(labels) >= 8:
+                    return []
+                labels[path] = f'L{len(labels)+1}'
+        groups.append(group)
+    if not labels:
+        return []
+    out = ['Selected log settings. L = group in public input order across both renders. '
+           'Name suffixes are lexical hints only. Other values are masked.']
+    suffixes = {key: re.sub('([a-z0-9])([A-Z])', r'\1-\2', path[-1]).replace('_', '-').lower()
+                for path, key in labels.items() if path}
+    for (title, containers), value, group in zip(pods, values, groups, strict=True):
+        out.append(f"{title} logging={_field(value, 'logging')}")
+        out.extend(f'{labels[path]} {text}' for path, text in group.items())
+        for number, index, container in containers:
+            fields = []
+            name = container.get('name')
+            if type(name) is str and re.fullmatch('[a-z0-9][-a-z0-9]{0,62}', name):
+                matches = [key for key, tail in suffixes.items() if name == tail or name.endswith('-' + tail)]
+                if len(matches) == 1:
+                    fields.append('name-suffix=' + matches[0])
+            for arg in container.get('args') or ():
+                flag, eq, val = arg.partition('=')
+                if eq and flag in _LOG_FLAGS:
+                    fields.append(flag + '=' + _log_value(val))
+                    if len(fields) > 12:
+                        return []
+            if fields:
+                out.append(f'#{number} container[{index}] ' + ' '.join(fields))
+    return out
+
+
+
+def _view(streams, values, raw, key, summaries, *, log_settings=False):
     keys = {k for k, _ in _items(values)}
     stop = len(raw) - len(investigation.tail_text(raw, investigation.PUBLIC_TAIL).encode())
     lines = ['Helm output, selected fields only. Same # = same resource identity. Compare both inputs to the task. No behavior verdict.',
@@ -237,8 +303,12 @@ def _view(streams, values, raw, key, summaries):
     start = 0
     numbers = {}
     detailed = lines.copy()
+    show_logs = log_settings and any('logging' in v for v in values)
+    pods = []
     for i, ((name, data), value) in enumerate(zip(streams, values, strict=True)):
         identities, rows, details = set(), [], []
+        containers = []
+        pods.append((name, containers))
         mode = list(_items(value))
         for offset, doc in _documents(data):
             identity = _identity(doc)
@@ -251,6 +321,9 @@ def _view(streams, values, raw, key, summaries):
                 at = f'@{position}' if position < stop else 'in tail of page 0'
                 number = numbers.setdefault(identity, len(numbers) + 1)
                 rows.append(f"{identity[1]} #{number} {at} " + ' '.join(fields))
+                if show_logs and identity[1] in POD_KINDS:
+                    pod = doc['spec'] if identity[1] == 'Pod' else doc['spec']['template']['spec']
+                    containers.extend((number, j, item) for j, item in enumerate(pod['containers']))
                 if summaries:
                     differs = _token_differs(doc, identity[1], value)
                     details.append(rows[-1] + (' token_flag_differs_from_same_named_input' if differs else ''))
@@ -273,6 +346,13 @@ def _view(streams, values, raw, key, summaries):
     if summaries:
         expanded = '\n'.join(detailed)
         if investigation.wire_bytes(expanded) <= investigation.PUBLIC_WIRE_BYTES:
+            if show_logs:
+                # Retain the entire V2 view if details would crowd out a resource or page reference.
+                extra = _log_lines(values, pods)
+                if extra:
+                    extended = expanded + '\n' + '\n'.join(extra)
+                    if investigation.wire_bytes(extended) <= investigation.PUBLIC_WIRE_BYTES:
+                        return extended
             return expanded
     return view
 
@@ -295,7 +375,8 @@ def project(record, result, profile, root, directory, *, inputs=None):
                 or page['key'] != f"{record['sequence']}-{digest[:16]}" or page['bytes'] != len(raw)):
             raise ValueError('Public render streams differ from journal')
         values, summaries = _values(root, profile, inputs)
-        view = _view(streams, values, raw, page['key'], summaries)
+        view = _view(streams, values, raw, page['key'], summaries,
+                     log_settings=profile[post.OPTION] == post.HELM_LOG_POLICY)
     except (KeyError, TypeError, ValueError, AttributeError, OSError, OverflowError, RecursionError, yaml.YAMLError):
         record['helm_view'] = 'ORIGINAL_LOG'
         return result
