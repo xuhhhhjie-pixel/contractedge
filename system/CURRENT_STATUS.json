@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/experiment-paired-research-field-check-balance-20261221.snapshot.json",
-    "snapshot_id": "experiment-paired-research-field-check-balance-20261221",
-    "scope": "Keep optional public field checks for changed repair candidates. Rebuild a full restore without charging a field slot. Show remaining checks after admission. Preserve ordinary behavior, limits and scoring.",
+    "snapshot": "docs/development/experiment-paired-research-evidence-recovery-20261221.snapshot.json",
+    "snapshot_id": "experiment-paired-research-evidence-recovery-20261221",
+    "scope": "Optional grounded production behavior observations and bounded, source-verified recovery for repeated pre-edit research investigations. Preserve ordinary behavior and independent scoring.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

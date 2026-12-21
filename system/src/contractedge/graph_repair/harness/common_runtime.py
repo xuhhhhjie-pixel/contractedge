@@ -90,12 +90,16 @@ class CommonEnvironment(DockerEnvironment):
             version = profile[investigation.FIELD]
             self.window = investigation.Window(out / 'tools.jsonl', efficient=version == investigation.EFFICIENT,
                                                adaptive=version in investigation.ADAPTIVE_VERSIONS)
-            if version == investigation.RECOVERY:
+            if version in investigation.RECOVERIES:
                 from contractedge.graph_repair.harness.source_recovery import Recovery
                 if (not isinstance(recovery_task, str) or not recovery_task.strip() or source_reader is None
                         or source_writable or candidate_checks is None or literal_policy is None):
                     raise ValueError('Recovery requires a public task, read-only shell, M2 and checked literal edits')
-                self.recovery = Recovery(recovery_task)
+                if version == investigation.EVIDENCE:
+                    from contractedge.graph_repair.harness.evidence_recovery import EvidenceRecovery
+                    self.recovery = EvidenceRecovery(recovery_task)
+                else:
+                    self.recovery = Recovery(recovery_task)
         self.literal_policy = literal_policy
         if literal_policy is not None and (source_writable or candidate_checks is None):
             raise ValueError('Literal actions require a read-only Shell and checked candidate boundary')
