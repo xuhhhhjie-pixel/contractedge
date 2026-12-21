@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-research-evidence-recovery-20261221.snapshot.json",
-    "snapshot_id": "develop-system-research-evidence-recovery-20261221",
-    "scope": "Optional grounded production behavior observations and bounded, source-verified recovery for repeated pre-edit research investigations. Preserve ordinary behavior and independent scoring.",
+    "snapshot": "docs/development/develop-system-research-observed-state-20261222.snapshot.json",
+    "snapshot_id": "develop-system-research-observed-state-20261222",
+    "scope": "Opt-in public production observation of declared vs external state using local read-only response controls. No change to ordinary behavior, old release identities or scoring.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
