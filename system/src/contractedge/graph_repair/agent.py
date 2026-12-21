@@ -281,6 +281,10 @@ class ContractGraphAgent(DefaultAgent):
             self.env.public_feedback.project(self.messages[-1]['content'], result['public_feedback_note'])
         if 'automatic_public_feedback' in result:
             text = self.render_automatic_public(result['automatic_public_feedback'])
+            # Include the optional controller summary in the actual delivery digest.
+            if ('automatic_matrix_summary' in result
+                    and getattr(self.env.public_feedback, 'matrix_summary', False)):
+                text += result['automatic_matrix_summary']
             self.env.post_edit_public.rendered_feedback(text)
             self.add_message('user', text)
         return result
