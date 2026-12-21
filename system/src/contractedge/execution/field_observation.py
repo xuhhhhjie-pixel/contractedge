@@ -41,6 +41,7 @@ class Spec:
     version: str = VERSION
     vendored: bool = False
     fixture: tuple = ()
+    inherit_build_cgo: bool = False
 
     @property
     def digest(self):
@@ -137,6 +138,13 @@ def _completion(row, expected):
     return expected, {key: row[key] for key in expected}
 
 
+def _observed_flags(row, expected):
+    # Python booleans compare equal to 0/1. The public wire format requires actual booleans.
+    if set(row) != {'id', *expected} or any(type(row[k]) is not bool for k in expected):
+        raise ValueError('Unrecognized public flag observation')
+    return expected, {k: row[k] for k in expected}
+
+
 def variants():
     """Separate eligibility and inputs from the earlier offline control experiments."""
     from dataclasses import replace
@@ -161,7 +169,19 @@ def variants():
          [('configured', 'vParquet5'), ('explicit-default', 'vParquet4'), ('implicit-default', 'vParquet4')]},
         _completion, version=TRANSITIONS, vendored=True,
         fixture=('inputs/declared-artifacts/input.yaml', 'c149cf6503c538eda52eb06fb37e5b8c87e49778264502596998be33456486b8'))
-    return {item.case: item for item in (labels, block)}
+    lock = Spec(
+        'R4-ACK-S3-2965', 'public-production-package-build', 'pkg/resource/bucket',
+        'a60fe94eb7dffd7abf45dea393c48c4ecb855ddf5c8872df4fb3212372987af1',
+        'dd12956b24ac0cae00bea00c54fdb5147ddabfc301d100e0c0d3abdb001bd35c',
+        '8592ba4d2cd8b617712eaf92623d56961bf9bfda7272c7fadf34f712dcd79057',
+        '7d45bec7c16f1c5984dc25cc3a104d4e0429ab969905a8b5bde766e005948886',
+        ('Object Lock was requested', 'artificial difference', 'enabled observation'),
+        'Simulated bucket reads and flag differences only, no external service or reconciliation',
+        field_programs.OBSERVED_LOCK,
+        {mode: {'enabled': response, 'difference': request != response}
+         for mode, (request, response) in field_programs.LOCK_INPUTS.items()},
+        _observed_flags, version=TRANSITIONS, inherit_build_cgo=True)
+    return {item.case: item for item in (labels, block, lock)}
 
 
 def registered(case, version):
@@ -249,6 +269,9 @@ def evaluate(spec, rows):
             result['sample_input'] = {'mode': key, 'ignored': ignored,
                                       'live': {'zone': 'east', 'track': 'old', 'minAvailable': '20%'},
                                       'target': {'zone': zone, 'track': track, 'minAvailable': '40%'}}
+        elif spec.compare is _observed_flags:
+            request, response = field_programs.LOCK_INPUTS[key]
+            result['sample_input'] = {'mode': key, 'requested': request, 'external_enabled': response}
         elif spec.compare is _completion:
             if key == 'implicit-default':
                 result['sample_input'] = {'mode': key, 'explicit_versions_supplied': False}
@@ -326,13 +349,16 @@ def augment(spec, driver, source, mounts, config, command):
     mode = (['-mod=vendor'] if spec.vendored else ['-mod=readonly', '-modfile=/tmp/candidate.go.mod'])
     setup = ('export GOWORK=off GOMEMLIMIT=5GiB GOCACHE=/work/.cache/gocache' if spec.vendored
              else 'export GOMODCACHE=/work/.contractedge-deps/gomod')
+    # Match the registered build. Switching CGO modes here would invalidate
+    # cached dependencies and could select a different set of Go source files.
+    cgo = '' if spec.inherit_build_cgo else ' CGO_ENABLED=0'
     probe = ['go', 'test', '-p=2', '-vet=off', '-buildvcs=false',
              *mode, '-overlay=' + MOUNT + '/overlay.json',
              '-count=1', '-timeout=30s', '-run=^TestContractEdgePublicFields$', '-v', './' + spec.package]
     body = ('"$@" || exit $?\n'
             'printf "\\nCE_OBSERVATION_AFTER_BUILD\\n"\n'
-            'export GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off GOMAXPROCS=2 '
-            'CGO_ENABLED=0\n' + setup + '\n'
+            'export GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off GOMAXPROCS=2'
+            + cgo + '\n' + setup + '\n'
             'rc=0\n'
             'timeout -k 3s 120s ' + ' '.join(probe) + ' 2>&1 || rc=$?\n'
             'printf "\\nCE_OBSERVATION_EXIT=%d\\n" "$rc"\n')
