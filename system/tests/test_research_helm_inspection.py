@@ -19,6 +19,7 @@ finally:
 
 CID = 'RW-CAND-114'
 POLICY = 'post-edit-helm-inspection-v1'
+INPUT_POLICY = 'post-edit-helm-inspection-v2'
 
 
 def selection(cid=CID):
@@ -133,10 +134,12 @@ def example(tmp_path, *, control='control', control_log=None, trigger_log=None):
 
 
 @pytest.mark.parametrize('mode', ['control', 'nontrigger-control'])
-def test_project_same_snapshot_and_preserve_public_pages(tmp_path, mode):
+@pytest.mark.parametrize('version', [POLICY, INPUT_POLICY])
+def test_project_same_snapshot_and_preserve_public_pages(tmp_path, mode, version):
     from contractedge.graph_repair.harness import helm_inspection
     import re
     win, rec, result, p, root, directory = example(tmp_path, control=mode)
+    p[post.OPTION] = version
     before = deepcopy(result)
     reply = helm_inspection.project(rec, result, p, root, directory)
     assert result == before and reply['public_execution_receipt'] == before['public_execution_receipt']
@@ -165,9 +168,11 @@ def test_project_same_snapshot_and_preserve_public_pages(tmp_path, mode):
     'failed', 'snapshot', 'digest', 'different_log', 'secret', 'wrong_case', 'timeout', 'truncated',
     'mixed', 'omitted', 'link', 'warnings', 'extra', 'values', 'profile', 'unexpected', 'broken',
 ])
-def test_keep_original_on_missing_evidence(tmp_path, reason):
+@pytest.mark.parametrize('version', [POLICY, INPUT_POLICY])
+def test_keep_original_on_missing_evidence(tmp_path, reason, version):
     from contractedge.graph_repair.harness import helm_inspection
     _, rec, result, p, root, directory = example(tmp_path)
+    p[post.OPTION] = version
     raw = directory/'raw'
     path = raw/'public_execution.json'
     data = json.loads(path.read_bytes())
@@ -227,9 +232,11 @@ def test_ambiguous_oversize_or_uncovered_streams_are_not_interpreted(tmp_path, p
     assert rec['helm_view'] == 'ORIGINAL_LOG'
 
 
-def test_short_complete_log_needs_no_new_view(tmp_path):
+@pytest.mark.parametrize('version', [POLICY, INPUT_POLICY])
+def test_short_complete_log_needs_no_new_view(tmp_path, version):
     from contractedge.graph_repair.harness import helm_inspection
     _, rec, result, p, root, directory = example(tmp_path, control_log='short')
+    p[post.OPTION] = version
     assert 'public_log_page' not in rec
     assert helm_inspection.project(rec, result, p, root, directory) is result
 
@@ -252,8 +259,8 @@ def test_execution_is_not_success_and_later_edit_invalidates_feedback(tmp_path):
     assert 'standalone ce-public' in later['public_feedback']['note']['next']
 
 
-@pytest.mark.parametrize('eligible,expected', [(False, 0), (True, 1)])
-def test_full_literal_controller_and_score_closure(tmp_path, monkeypatch, eligible, expected):
+@pytest.mark.parametrize('version', [None, POLICY, INPUT_POLICY])
+def test_full_literal_controller_and_score_closure(tmp_path, monkeypatch, version):
     import shutil
     import time
     from types import SimpleNamespace
@@ -265,8 +272,14 @@ def test_full_literal_controller_and_score_closure(tmp_path, monkeypatch, eligib
     from contractedge.source.snapshot import compute_snapshot
 
     _, _, _, p, root, directory = example(tmp_path)
+    eligible = version is not None
+    expected = int(eligible)
     if not eligible:
         del p[post.OPTION], p[post.MARKER]
+    elif version != POLICY:
+        p[post.OPTION] = version
+        set_inputs(p, root, {}, {'serviceAccount': {'automount': False}})
+        (root / 'trigger-values.yaml').write_bytes((root / 'task/t.yaml').read_bytes())
     p.update(budget={'calls': 24}, model={'request_seconds': 120},
              resources={'memory_bytes': 1 << 30, 'cpus': 1, 'pids': 128})
     p['tools']['shell_seconds'] = 120
@@ -321,6 +334,8 @@ def test_full_literal_controller_and_score_closure(tmp_path, monkeypatch, eligib
         assert first['public_feedback_note']['status'] == 'EXECUTED_ONLY'
         visible = agent.messages[-1]['content']
         assert 'Controller-initiated public Helm render' in visible
+        assert ('serviceAccount.automount=false' in visible) == (version != POLICY)
+        assert ('/inputs/trigger-values.yaml' in visible) == (version != POLICY)
         assert 'Helm output' in visible and 'pod.automountServiceAccountToken=false' in visible
         assert first['public_feedback_note']['snapshot'] in visible and 'NOT_RUN' in visible
         assert len(json.dumps(agent.messages)) < len(json.dumps(previews[0]))
@@ -340,3 +355,169 @@ def test_full_literal_controller_and_score_closure(tmp_path, monkeypatch, eligib
         put(calls[0]/START, {'pid': 2})
         with pytest.raises(ValueError):
             ordinary_batch.require_auto_public_closure(tmp_path, slot)
+
+
+def set_inputs(p, root, control, trigger):
+    """Bind test inputs exactly like the public manifest. Neither side is a grading oracle."""
+    folder = root / 'task'
+    manifest = json.loads((folder / 'manifest.json').read_bytes())
+    for name, data in [('c.yaml', control), ('t.yaml', trigger)]:
+        manifest['file_sha256'][name] = put(folder / name, data)
+    digest = put(folder / 'manifest.json', manifest)
+    p['case']['task_manifest_sha256'] = digest
+    row = json.loads((root / 'manifest.jsonl').read_bytes())
+    put(root / 'manifest.jsonl', {**row, 'task_manifest_sha256': digest})
+
+
+def test_input_version_requires_bound_research_route():
+    data = selection()
+    data[research_selection.FIELD][CID] = {post.OPTION: INPUT_POLICY}
+    assert research_selection.validate(data) == data[research_selection.FIELD]
+    p = {**profile(), post.OPTION: INPUT_POLICY}
+    post.verify_profile(p, 'RESEARCH')
+    for arm in ('ORDINARY', 'CONTROL', 'TREATMENT'):
+        with pytest.raises(ValueError):
+            post.verify_profile(p, arm)
+    for options in ({post.OPTION: INPUT_POLICY, post.LOCATOR_FIELD: post.LOCATOR_VERSION},
+                    {post.OPTION: INPUT_POLICY + 'x'}):
+        with pytest.raises(ValueError):
+            research_selection.validate(dict(data, research_case_options={CID: options}))
+    with pytest.raises(ValueError):
+        research_selection.validate(dict(data, mode='pairs'))
+    with pytest.raises(ValueError):
+        post.verify_profile({**p, post.MARKER: post.LOCATOR_PAIR}, 'RESEARCH')
+
+
+@pytest.mark.parametrize('mode', ['control', 'nontrigger-control'])
+def test_equal_outputs_can_both_differ_from_their_input(tmp_path, mode):
+    from contractedge.graph_repair.harness import helm_inspection
+    account = {'apiVersion': 'v1', 'kind': 'ServiceAccount',
+               'metadata': {'name': 'not-for-display'}, 'automountServiceAccountToken': True}
+    trigger = json.dumps(account) + '\n---\n' + json.dumps(render('demo', True, []))
+    _, rec, result, p, root, directory = example(tmp_path, control=mode, trigger_log=trigger)
+    control = {'serviceAccount': {'create': False, 'automount': True}}
+    changed = {'serviceAccount': {'create': True, 'automount': False,
+                                  'name': 'not-for-display', 'extra': 'untrusted_text'},
+               'config': {'sessionSecret': 'no-print', 'automount': True}}
+    set_inputs(p, root, control, changed)
+    baseline = deepcopy(rec)
+    original = helm_inspection.project(baseline, result, p, root, directory)
+    assert 'serviceAccount.automount=' not in original['output']
+    p[post.OPTION] = INPUT_POLICY
+    new = helm_inspection.project(rec, result, p, root, directory)
+    assert new['public_execution_receipt'] == original['public_execution_receipt']
+    assert rec['automatic_public_output'] == baseline['automatic_public_output']
+    assert rec['public_log_page'] == baseline['public_log_page']
+    first, second = new['output'].split('\ntrigger (')
+    assert 'serviceAccount.create=false' in first and 'serviceAccount.automount=true' in first
+    assert 'serviceAccount.create=true' in second and 'serviceAccount.automount=false' in second
+    assert second.count('automountServiceAccountToken=true') == 2
+    assert all(v not in new['output'] for v in ('not-for-display', 'untrusted_text', 'no-print',
+                                                'sessionSecret', 'PASS', 'FAIL'))
+    assert investigation.wire_bytes(new['output']) <= investigation.PUBLIC_WIRE_BYTES
+    assert rec['helm_view'] == 'TWO_RENDERS'
+    assert rec['public_log_view'] == new['output']
+
+
+@pytest.mark.parametrize('supplied,expected', [(False, 'false'), (True, 'true'), ('false', 'set'),
+                                               (None, 'null'), (0, 'set'), ({}, 'empty')])
+def test_account_input_not_coerced_or_sourced_from_nested_lookalike(tmp_path, supplied, expected):
+    from contractedge.graph_repair.harness import helm_inspection
+    _, rec, result, p, root, directory = example(tmp_path)
+    p[post.OPTION] = INPUT_POLICY
+    set_inputs(p, root, {}, {'serviceAccount': {'automount': supplied},
+                             'other': {'serviceAccount': {'automount': 'private-name'}}})
+    view = helm_inspection.project(rec, result, p, root, directory)['output']
+    before, after = view.split('\ntrigger (')
+    assert 'serviceAccount.automount=' not in before
+    assert ('serviceAccount.automount=' + expected) in after
+    assert 'private-name' not in view and after.count('serviceAccount.automount=') == 1
+
+
+def test_input_fragments_never_displace_output_or_raw_pages(tmp_path, monkeypatch):
+    from contractedge.graph_repair.harness import helm_inspection
+    _, rec, result, p, root, directory = example(tmp_path)
+    set_inputs(p, root, {}, {'serviceAccount': {'automount': False}})
+    prev = helm_inspection.project(deepcopy(rec), result, p, root, directory)
+    p[post.OPTION] = INPUT_POLICY
+    monkeypatch.setattr(investigation, 'PUBLIC_WIRE_BYTES', investigation.wire_bytes(prev['output']))
+    assert helm_inspection.project(rec, result, p, root, directory) == prev
+    assert rec['helm_view'] == 'TWO_RENDERS'
+    assert 'ce-page' in rec['public_log_view']
+
+
+def test_changed_public_parameters_cannot_be_mixed_with_render_output(tmp_path):
+    from contractedge.graph_repair.harness import helm_inspection
+    _, rec, result, p, root, directory = example(tmp_path)
+    p[post.OPTION] = INPUT_POLICY
+    set_inputs(p, root, {}, {'serviceAccount': {'automount': True}})
+    put(root / 'task/t.yaml', {'serviceAccount': {'automount': False}})
+    assert helm_inspection.project(rec, result, p, root, directory) == result
+    assert rec['helm_view'] == 'ORIGINAL_LOG'
+
+
+def test_public_annotation_location_without_names_or_values(tmp_path):
+    from contractedge.graph_repair.harness import helm_inspection
+    _, rec, result, p, root, directory = example(tmp_path)
+    p[post.OPTION] = INPUT_POLICY
+    set_inputs(p, root, {}, {'deployment': {'annotations': {'untrusted-key': 'untrusted-value'}}})
+    view = helm_inspection.project(rec, result, p, root, directory)['output']
+    first, second = view.split('\ntrigger (')
+    assert 'deployment.annotations=' not in first and 'deployment.annotations=set' in second
+    assert 'metadata.annotations=absent' in second and 'untrusted-' not in view
+
+
+@pytest.mark.parametrize('option,create,name,observed,other,expected', [
+    ('automount', True, 'unlikely_name', True, {}, 2),
+    ('automountServiceAccountToken', True, 'unlikely_name', True, {}, 2),
+    ('automount', True, 'different', True, {}, 0),
+    ('automount', False, 'unlikely_name', True, {}, 0),
+    ('automount', True, 'unlikely_name', False, {}, 0),
+    ('automount', True, 'unlikely_name', 'true', {}, 0),
+    ('automount', True, 'unlikely_name', True, {'automountServiceAccountToken': True}, 0),
+    ('automount', True, 'unlikely_name', True, {'automount': 'false'}, 0),
+])
+def test_token_difference_is_a_typed_same_name_comparison(tmp_path, option, create, name, observed, other, expected):
+    from contractedge.graph_repair.harness import helm_inspection
+    account = {'apiVersion': 'v1', 'kind': 'ServiceAccount', 'metadata': {'name': 'unlikely_name'},
+               'automountServiceAccountToken': observed}
+    rendered = json.dumps(account) + '\n---\n' + json.dumps(render('pod', observed, []))
+    _, rec, result, p, root, directory = example(tmp_path, trigger_log=rendered)
+    p[post.OPTION] = INPUT_POLICY
+    set_inputs(p, root, {}, {'serviceAccount': {'create': create, 'name': name, option: False, **other}})
+    view = helm_inspection.project(rec, result, p, root, directory)['output']
+    assert view.count('token_flag_differs') == expected
+    assert 'unlikely_name' not in view and 'FAIL' not in view and 'PASS' not in view
+
+
+@pytest.mark.parametrize('mount', ['same', 'wrong', 'absent', 'symlink'])
+def test_show_only_available_inputs_with_verified_bytes(tmp_path, mount):
+    from contractedge.graph_repair.harness import helm_inspection
+    _, rec, result, p, root, directory = example(tmp_path)
+    p[post.OPTION] = INPUT_POLICY
+    set_inputs(p, root, {}, {'logging': {'component': 'never-project-me'}})
+    mounted = tmp_path / 'mounted'
+    mounted.mkdir()
+    dst = mounted / 'trigger-values.yaml'
+    if mount == 'symlink':
+        dst.symlink_to(root / 'task/t.yaml')
+    elif mount == 'wrong':
+        dst.write_bytes(b'{}')
+    elif mount == 'same':
+        dst.write_bytes((root / 'task/t.yaml').read_bytes())
+    view = helm_inspection.project(rec, result, p, root, directory, inputs=mounted)['output']
+    assert ('/inputs/trigger-values.yaml' in view) == (mount == 'same')
+    assert '/inputs/control-values.yaml' not in view
+    assert 'never-project-me' not in view and str(tmp_path) not in view
+
+
+def test_standard_scheduling_render_is_byte_stable(tmp_path):
+    from contractedge.graph_repair.harness import helm_inspection
+    _, rec, result, p, root, directory = example(tmp_path)
+    set_inputs(p, root, {'nodeSelector': {}}, {'nodeSelector': {'zone': 'hidden'}})
+    prior = deepcopy(rec)
+    original = helm_inspection.project(prior, result, p, root, directory)
+    assert prior['helm_view'] == 'TWO_RENDERS'
+    p[post.OPTION] = INPUT_POLICY
+    reply = helm_inspection.project(rec, result, p, root, directory)
+    assert reply == original and rec == prior
