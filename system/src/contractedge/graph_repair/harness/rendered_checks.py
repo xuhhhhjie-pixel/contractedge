@@ -77,7 +77,24 @@ def _release(docs):
     return []
 
 
-def yaml_issues(operation, mode, text):
+MARKED_KEY = 'resource.identity_key_with_BOM'
+
+
+def _marked_identity(doc):
+    """A complete resource with one misplaced mark. Do not repair or strip the YAML."""
+    meta = doc.get('metadata')
+    if (not isinstance(meta, dict) or not isinstance(meta.get('name'), str)
+            or not meta['name'] or not isinstance(meta.get('namespace', ''), str)):
+        return False
+    for required, other in (('apiVersion', 'kind'), ('kind', 'apiVersion')):
+        marked = doc.get('\ufeff' + required)
+        if (required not in doc and isinstance(marked, str) and marked
+                and isinstance(doc.get(other), str) and doc[other]):
+            return True
+    return False
+
+
+def yaml_issues(operation, mode, text, *, report_marked_keys=False):
     docs = _documents(text)
     if operation == 'release':
         if mode == 'trigger':
@@ -91,6 +108,8 @@ def yaml_issues(operation, mode, text):
     if len(docs) != 1:
         return ['rendered_object_count']
     doc = docs[0]
+    if report_marked_keys and operation in ('bom', 'annotation') and _marked_identity(doc):
+        return [MARKED_KEY]
     if operation == 'bom':
         if _identity(doc) != ('v1', 'ConfigMap', 'benchmark', 'ce-ytt-utf8-bom'):
             return ['ConfigMap.identity']
@@ -128,7 +147,7 @@ def _affinity(mode, row):
     return failures
 
 
-def issues(operation, mode, row):
+def issues(operation, mode, row, *, report_marked_keys=False):
     if operation == 'affinity':
         return _affinity(mode, row)
     code = row['exit_code']
@@ -142,8 +161,10 @@ def issues(operation, mode, row):
         if len(row['files']) != 1:
             return ['rendered_file_count']
         data = row['files'][0]['yaml_b64']
-        return yaml_issues(operation, mode, b64decode(data, validate=True).decode('utf-8'))
-    return yaml_issues(operation, mode, row['stdout'])
+        text = b64decode(data, validate=True).decode('utf-8')
+    else:
+        text = row['stdout']
+    return yaml_issues(operation, mode, text, report_marked_keys=report_marked_keys)
 
 
 def observations(operation, case, matrix):
