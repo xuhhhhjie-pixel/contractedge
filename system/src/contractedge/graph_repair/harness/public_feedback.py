@@ -1,6 +1,7 @@
 """Public observation rules. Never infer a behavior verdict from a process exit."""
 from base64 import b64decode
 from dataclasses import dataclass
+from functools import partial
 from hashlib import sha256
 import json
 import re
@@ -225,12 +226,16 @@ def _issues(operation, mode, row):
     return [key for key, val, want in zip(fields, values, expected[mode]) if val != want]
 
 
-def check(case, rows):
+def check(case, rows, *, report_marked_keys=False):
     rule = FOCUSED_RULES[case]
     if type(rows) is not dict or set(rows) != set(rule.modes):
         raise ValueError('Public matrix scenarios differ')
-    assess = (_issues if case in RULES else rendered_checks.issues
-              if case in EXTENDED_RULES else public_observations.issues)
+    if case in RULES:
+        assess = _issues
+    elif case in EXTENDED_RULES:
+        assess = partial(rendered_checks.issues, report_marked_keys=report_marked_keys)
+    else:
+        assess = public_observations.issues
     return {mode: assess(rule.operation, mode, rows[mode]) for mode in rule.modes}
 
 
@@ -246,7 +251,7 @@ def evaluate(case, directory, snapshot):
     return observation[0] if observation is not None else None
 
 
-def _assess(case, directory, snapshot):
+def _assess(case, directory, snapshot, *, report_marked_keys=False):
     """Use only the exact finished public scenario. A partial stream carries no assertions."""
     try:
         rule = FOCUSED_RULES[case]
@@ -274,7 +279,7 @@ def _assess(case, directory, snapshot):
         matrix = _document(raw / (rule.scenario + '.stdout'))
         parser = rendered_checks if case in EXTENDED_RULES else public_observations
         rows = parser.observations(rule.operation, case, matrix)
-        findings = check(case, rows)
+        findings = check(case, rows, report_marked_keys=report_marked_keys)
         # Observer errors do not distinguish infrastructure faults from defects.
         if any('public_observer_error' in fields for fields in findings.values()):
             return None
@@ -311,7 +316,9 @@ def _matrix_summary(rule, checks, rows):
         if not checks[mode]:
             continue
         line = '- ' + mode
-        if checks[mode] == ['render_failed']:
+        if checks[mode] == [rendered_checks.MARKED_KEY]:
+            line += ' (a required resource key starts with U+FEFF in the decoded YAML)'
+        elif checks[mode] == ['render_failed']:
             line += ' (render_failed)'
             if rule.operation == 'post_render' and _post_renderer_reported_missing(rows[mode]):
                 line += '. Public stderr reports that the post-renderer plugin (postrenderer/v1) was not found.'
@@ -431,11 +438,11 @@ class Feedback:
                 checks = fields.get('differences')
             elif self.selected:
                 path = self.out / 'public-checks' / str(record['sequence'])
-                observation = _assess(self.case, path, snapshot)
+                automatic = self.matrix_summary and bool(edit) and 'automatic_public_feedback' in result
+                observation = _assess(self.case, path, snapshot, report_marked_keys=automatic)
                 if observation is not None:
                     checks, rows = observation
-                    if (self.matrix_summary and edit and 'automatic_public_feedback' in result
-                            and any(checks.values())):
+                    if automatic and any(checks.values()):
                         summary = _matrix_summary(self.rule, checks, rows)
                 status = ('UNOBSERVED' if checks is None else
                           'OBSERVED_MATCH' if not any(checks.values()) else 'MISMATCH')
