@@ -910,7 +910,7 @@ def run(args):
         fields = {f.name for f in dataclasses.fields(AgentConfig)}
         settings = {k: v for k, v in config['agent'].items() if k in fields}
         settings.update(step_limit=0, cost_limit=0)
-        recovery_task = requirement if profile.get(investigation.FIELD) == investigation.RECOVERY else None
+        recovery_task = requirement if profile.get(investigation.FIELD) in investigation.RECOVERIES else None
         checks = None
         if public_build:
             from contractedge.graph_repair.harness.common_checks import PublishedBuildChecks
@@ -956,7 +956,7 @@ def run(args):
                     checks.field_budget = lambda: (*investigation.budget_before_observation(model, live.messages),
                                                    model.deadline - time.monotonic())
                 write_json(out / 'public-field-selection.json', {
-                    'version': field_observation.VERSION,
+                    'version': profile[field_observation.OPTION],
                     'status': 'SELECTED' if checks.fields else 'ABSTAINED',
                     'reason': ('VERIFIED_PUBLIC_M1_CITATION' if checks.fields else 'MISSING_PUBLIC_M1_CITATION'),
                     'case': profile['case']['id'], 'program_sha256': checks.fields.digest if checks.fields else None,
@@ -1045,6 +1045,8 @@ def run(args):
             ce_initial_retrieval=initial_retrieval, **settings)
         if window:
             env.investigation_budget = lambda: investigation.budget_before_observation(model, live.messages)
+            if version == investigation.EVIDENCE:
+                env.recovery.usage = lambda: investigation.usage_pressure(model)
         post_edit_public = None
         if profile.get(post_edit_public_pair.OPTION) in post_edit_public_pair.AUTOMATIC_POLICIES:
             from contractedge.graph_repair.harness.post_edit_public import PostEditPublic

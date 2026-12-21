@@ -52,9 +52,10 @@ def validate(data):
     eligible = set(post.CASE_ORDER) | set(public_feedback.rules(data[public_feedback.FIELD]))
     for cid, row in policies.items():
         if type(row) is dict and field_observation.OPTION in row:
-            if (row != {field_observation.OPTION: field_observation.VERSION}
+            if (set(row) != {field_observation.OPTION}
+                    or field_observation.registered(cid, row[field_observation.OPTION]) is None
                     or data[investigation.FIELD] not in investigation.ADAPTIVE_VERSIONS
-                    or data[public_feedback.FIELD] != public_feedback.FOCUSED or cid not in field_observation.LIVE_CASES):
+                    or data[public_feedback.FIELD] != public_feedback.FOCUSED):
                 raise ValueError('Field observations require a dedicated registered research build')
             continue
         if type(row) is dict and row.get(post.OPTION) in post.HELM_POLICIES:
