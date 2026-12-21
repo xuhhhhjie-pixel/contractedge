@@ -66,7 +66,8 @@ ARMS = ('BASELINE', 'RESEARCH')
 # Research-method keys. Only an ordered RESEARCH slot may carry them.
 RESEARCH_KEYS = ('research', 'research_fusion', 'm2', 'm2_prefer', 'initial_retrieval', 'supplied_source',
                  'm2_usage_task', 'research_investigation', 'research_public_feedback',
-                 'post_edit_public_validation', 'post_edit_public_pair', 'public_dependency_locator')
+                 'post_edit_public_validation', 'post_edit_public_pair', 'public_dependency_locator',
+                 'research_public_fields')
 # Go method image and its shell policy (common_runtime.GO_METHOD_IMAGE /
 # GO_SHELL_ENVIRONMENT). Both arms of an ordered round must use it.
 GO_METHOD_IMAGE = 'sha256:a688600ca24f8a4d3ca77f95b0dd40704a9fc787c826660eb7ba0b641b8b175d'

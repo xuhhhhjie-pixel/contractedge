@@ -3,11 +3,13 @@ import json
 from pathlib import Path
 
 from contractedge.dataset.benchmark import file_sha
+from contractedge.execution import field_observation
 from contractedge.graph_repair.harness import investigation, ordinary_batch, public_feedback, rerun_standard
 from contractedge.graph_repair.harness import post_edit_public_pair as post
 
 FIELD = 'research_case_options'
-OPTIONS = {post.LOCATOR_FIELD: post.LOCATOR_VERSION, post.OPTION: post.POLICY}
+OPTIONS = {post.LOCATOR_FIELD: post.LOCATOR_VERSION, post.OPTION: post.POLICY,
+           field_observation.OPTION: field_observation.VERSION}
 FIELDS = {'mode', FIELD, 'units', investigation.FIELD, public_feedback.FIELD, 'resource_wait_policy',
           'calls_per_arm', 'delivery_policy', rerun_standard.FIELD}
 UNIT_FIELDS = {'planning_unit', 'planning_seed_only', 'case_order', 'arm_order'}
@@ -49,10 +51,16 @@ def validate(data):
         raise ValueError('Provide one explicit option record per research case')
     eligible = set(post.CASE_ORDER) | set(public_feedback.rules(data[public_feedback.FIELD]))
     for cid, row in policies.items():
+        if type(row) is dict and field_observation.OPTION in row:
+            if (row != {field_observation.OPTION: field_observation.VERSION}
+                    or data[investigation.FIELD] not in investigation.ADAPTIVE_VERSIONS
+                    or data[public_feedback.FIELD] != public_feedback.FOCUSED or cid not in field_observation.LIVE_CASES):
+                raise ValueError('Field observations require a dedicated registered research build')
+            continue
         if type(row) is dict and row.get(post.OPTION) in post.HELM_POLICIES:
             from benchmark_index import R1_HELM_ROUTES, case_index
             item = case_index().get(cid, {})
-            if (set(row) != {post.OPTION} or data[investigation.FIELD] != investigation.ADAPTIVE
+            if (set(row) != {post.OPTION} or data[investigation.FIELD] not in investigation.ADAPTIVE_VERSIONS
                     or data[public_feedback.FIELD] != public_feedback.FOCUSED
                     or item.get('track') != 'R1' or item.get('route') not in R1_HELM_ROUTES):
                 raise ValueError('Automatic Helm inspection needs an explicit registered R1 research slot')
