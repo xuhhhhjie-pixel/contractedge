@@ -18,6 +18,7 @@ PREFIX = 'CE_PUBLIC_FIELDS '
 MOUNT = '/opt/ce-observation'
 VIRTUAL = 'zz_ce_public_fields_test.go'
 MAX_WIRE = 1392
+ATTEMPT_LIMIT = 2
 # Keep unconfirmed offline probes available for qualification, never implicitly enable them in Live.
 LIVE_CASES = frozenset({'R4-PROVIDER-AWS-2339'})
 
@@ -313,7 +314,7 @@ def admission(path, attempts, calls, space, remaining):
     import os
     import shutil
 
-    if attempts >= 2:
+    if attempts >= ATTEMPT_LIMIT:
         return 'FIELD_LIMIT'
     if calls < 2 or space < 16000:
         return 'INSUFFICIENT_FOLLOW_UP'
