@@ -246,7 +246,7 @@ class ContractGraphAgent(DefaultAgent):
         from contractedge.graph_repair.harness import post_edit_public_pair as post
         profile = getattr(getattr(self.env, 'post_edit_public', None), 'profile', {})
         label = ('Controller-initiated public Helm render:\n'
-                 if profile.get(post.OPTION) == post.HELM_POLICY else FEEDBACK_LABEL)
+                 if profile.get(post.OPTION) in post.HELM_POLICIES else FEEDBACK_LABEL)
         return label + self.render_template(self.config.action_observation_template, output=output)
 
     def quote_automatic_public(self, edit, snapshot):

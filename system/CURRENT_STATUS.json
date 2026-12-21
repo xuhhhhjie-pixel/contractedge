@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/experiment-paired-research-helm-inspection-v1-20261220.snapshot.json",
-    "snapshot_id": "experiment-paired-research-helm-inspection-v1-20261220",
-    "scope": "Opt-in research-only public Helm inspection after an eligible edit. Original controls, explicit tools, budgets, defaults and scoring retained.",
+    "snapshot": "docs/development/experiment-paired-research-helm-inspection-v2-20261221.snapshot.json",
+    "snapshot_id": "experiment-paired-research-helm-inspection-v2-20261221",
+    "scope": "Opt-in research-only Helm input and output comparison on verified renders. Existing versions, explicit actions, scores and budgets preserved.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

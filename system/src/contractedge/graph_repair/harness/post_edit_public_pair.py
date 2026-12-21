@@ -11,7 +11,9 @@ MODE = 'post-edit-public-pair'
 SCHEMA = 'contractedge.post_edit_public_pair.v1'
 POLICY = 'post-edit-public-validation-v1'
 HELM_POLICY = 'post-edit-helm-inspection-v1'
-AUTOMATIC_POLICIES = (POLICY, HELM_POLICY)
+HELM_INPUT_POLICY = 'post-edit-helm-inspection-v2'
+HELM_POLICIES = (HELM_POLICY, HELM_INPUT_POLICY)
+AUTOMATIC_POLICIES = (POLICY, *HELM_POLICIES)
 MARKER = 'post_edit_public_pair'
 OPTION = 'post_edit_public_validation'
 LOCATOR_FIELD = 'public_dependency_locator'
@@ -107,7 +109,7 @@ def paired_call_limit(profile):
 def verify_profile(profile, arm, *, qualification=False, marker=None):
     policy = policy_for(profile)
     research_opt_in = policy == RESEARCH_OPT_IN
-    helm = research_opt_in and profile.get(OPTION) == HELM_POLICY
+    helm = research_opt_in and profile.get(OPTION) in HELM_POLICIES
     order = CASE_ORDER if research_opt_in else registered_case_order(policy)
     if helm:
         from contractedge.graph_repair.harness import helm_inspection
@@ -124,7 +126,7 @@ def verify_profile(profile, arm, *, qualification=False, marker=None):
         if policy == PRODUCT_READ_PAIR and arm == 'TREATMENT':
             expected[READ_PRESENTATION_FIELD] = READ_PRESENTATION_VERSION
     elif arm == 'TREATMENT' or policy == LOCATOR_PAIR or research_opt_in:
-        expected[OPTION] = HELM_POLICY if helm else POLICY
+        expected[OPTION] = profile[OPTION] if helm else POLICY
     if arm == 'TREATMENT' and policy == LOCATOR_PAIR:
         expected[LOCATOR_FIELD] = LOCATOR_VERSION
     if research_opt_in and LOCATOR_FIELD in profile:
@@ -207,7 +209,7 @@ def verify_paid_freeze(profile, profile_path, out, freeze_path, authorization):
                     or authorization['max_calls'] != profile['budget']['calls']):
                 raise ValueError('Product follow-up authorization differs from the frozen request limit')
     allowed_modes = ('pairs', 'research') if research_opt_in else (MODE,)
-    if profile.get(OPTION) == HELM_POLICY and frozen['mode'] != 'research':
+    if profile.get(OPTION) in HELM_POLICIES and frozen['mode'] != 'research':
         raise ValueError('Automatic Helm inspection requires a research-only selection')
     if frozen['mode'] == 'research':
         # The serial release has one independently approved research slot per case.

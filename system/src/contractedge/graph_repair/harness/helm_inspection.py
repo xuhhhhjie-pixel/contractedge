@@ -20,7 +20,7 @@ def verify_profile(profile):
     case = profile['case']
     route = profile.get('shared_public', {})
     seconds = profile.get('tools', {}).get('public_seconds')
-    if (profile.get(post.OPTION) != post.HELM_POLICY or profile.get(post.MARKER) != post.RESEARCH_OPT_IN
+    if (profile.get(post.OPTION) not in post.HELM_POLICIES or profile.get(post.MARKER) != post.RESEARCH_OPT_IN
             or profile.get(investigation.FIELD) != investigation.ADAPTIVE
             or profile.get(public_feedback.FIELD) != public_feedback.FOCUSED
             or post.LOCATOR_FIELD in profile
@@ -77,21 +77,25 @@ def _items(obj):
             yield from _items(element)
 
 
-def _values(root, profile):
+def _values(root, profile, inputs):
     case = profile['case']
     row, directory, task, manifest = public_task(root, case['id'])
     if (any(row[k] != case[k] for k in ('task_manifest_sha256', 'source_sha256'))
             or file_sha(checked_public_file(directory, manifest, 'environment.json'))
             != profile['shared_public']['environment_sha256']):
         raise ValueError('Public values do not belong to this frozen Helm profile')
-    values = []
-    for name in ('nontrigger_values', 'trigger_values'):
+    values, summaries = [], []
+    for name, filename in (('nontrigger_values', 'control-values.yaml'),
+                           ('trigger_values', 'trigger-values.yaml')):
         path = checked_public_file(directory, manifest, task['inputs'][name])
-        docs = list(_documents(_read(path)))
+        raw = _read(path)
+        docs = list(_documents(raw))
         if len(docs) > 1:
             raise ValueError('Ambiguous public values')
         values.append(docs[0][1] if docs else {})
-    return values
+        if profile[post.OPTION] == post.HELM_INPUT_POLICY:
+            summaries.append(_input_line(values[-1], inputs, filename, raw))
+    return values, summaries
 
 
 def _field(obj, key):
@@ -105,6 +109,50 @@ def _field(obj, key):
     if type(value) in (dict, list, str) and not value:
         return 'empty'
     return 'set'
+
+
+def _input_line(values, inputs, filename, raw):
+    """Show only fixed, supported paths from this input, never raw keys, names or strings."""
+    facts = []
+    for section, keys in (
+            ('deployment', ('annotations',)),
+            ('serviceAccount', ('create', 'automount', 'automountServiceAccountToken', 'annotations'))):
+        group = values.get(section)
+        if type(group) is dict:
+            facts.extend(f'{section}.{key}={_field(group, key)}' for key in keys if key in group)
+    if 'logging' in values:
+        facts.append('logging=' + _field(values, 'logging'))
+    if not facts:
+        return ''
+    location = ''
+    try:
+        if inputs is not None and not inputs.is_symlink() and _read(inputs / filename) == raw:
+            location = ' /inputs/' + filename
+    except (ValueError, OSError):
+        # A missing, mismatched or unsafe mount cannot supply a path hint.
+        pass
+    return 'Public input' + location + ': ' + ' '.join(facts)
+
+
+def _token_differs(doc, kind, values):
+    # Evidence only. Never infer a default, choose between aliases or grade a workload.
+    account = values.get('serviceAccount')
+    if type(account) is not dict or account.get('create') is not True:
+        return False
+    name = account.get('name')
+    flags = [account[k] for k in ('automount', 'automountServiceAccountToken') if k in account]
+    if type(name) is not str or not name or len(flags) != 1 or type(flags[0]) is not bool:
+        return False
+    if kind == 'ServiceAccount' and doc['metadata']['name'] == name:
+        actual = doc.get('automountServiceAccountToken')
+    elif kind in POD_KINDS:
+        pod = doc['spec'] if kind == 'Pod' else doc['spec']['template']['spec']
+        if pod.get('serviceAccountName') != name:
+            return False
+        actual = pod.get('automountServiceAccountToken')
+    else:
+        return False
+    return type(actual) is bool and actual != flags[0]
 
 
 def _fields(doc, kind, keys, mode):
@@ -181,15 +229,16 @@ def _streams(folder, case_id):
     return [(name, _read(folder / (name + '.stdout'))) for name in names]
 
 
-def _view(streams, values, raw, key):
+def _view(streams, values, raw, key, summaries):
     keys = {k for k, _ in _items(values)}
     stop = len(raw) - len(investigation.tail_text(raw, investigation.PUBLIC_TAIL).encode())
     lines = ['Helm output, selected fields only. Same # = same resource identity. Compare both inputs to the task. No behavior verdict.',
              f'Original log: ce-page {key} 0. Replace 0 with an @ byte offset below.']
     start = 0
     numbers = {}
-    for (name, data), value in zip(streams, values, strict=True):
-        identities, rows = set(), []
+    detailed = lines.copy()
+    for i, ((name, data), value) in enumerate(zip(streams, values, strict=True)):
+        identities, rows, details = set(), [], []
         mode = list(_items(value))
         for offset, doc in _documents(data):
             identity = _identity(doc)
@@ -202,22 +251,36 @@ def _view(streams, values, raw, key):
                 at = f'@{position}' if position < stop else 'in tail of page 0'
                 number = numbers.setdefault(identity, len(numbers) + 1)
                 rows.append(f"{identity[1]} #{number} {at} " + ' '.join(fields))
+                if summaries:
+                    differs = _token_differs(doc, identity[1], value)
+                    details.append(rows[-1] + (' token_flag_differs_from_same_named_input' if differs else ''))
         if not identities or not rows:
             raise ValueError('No covered objects in a render')
-        lines.append(f"{name} ({len(identities)} objects, "
-                     f"ServiceAccount count={sum(t[1] == 'ServiceAccount' for t in identities)})")
+        accounts = sum(t[1] == 'ServiceAccount' for t in identities)
+        heading = f"{name} ({len(identities)} objects, ServiceAccount count={accounts})"
+        lines.append(heading)
         lines.extend(rows)
+        if summaries:
+            detailed.append(heading)
+            if summaries[i]:
+                detailed.append(summaries[i])
+            detailed.extend(details)
         start += len(data)
     view = '\n'.join(lines)
     if investigation.wire_bytes(view) > investigation.PUBLIC_WIRE_BYTES:
         raise ValueError('Use original public paging instead')
+    # Keep every original observation and byte offset when the extra facts do not fit.
+    if summaries:
+        expanded = '\n'.join(detailed)
+        if investigation.wire_bytes(expanded) <= investigation.PUBLIC_WIRE_BYTES:
+            return expanded
     return view
 
 
-def project(record, result, profile, root, directory):
+def project(record, result, profile, root, directory, *, inputs=None):
     """Project only a successful, verified, *paged* automatic action. Keep raw data addressable."""
     page = record.get('public_log_page')
-    if page is None or profile.get(post.OPTION) != post.HELM_POLICY:
+    if page is None or profile.get(post.OPTION) not in post.HELM_POLICIES:
         return result
     receipt = result['public_execution_receipt']
     if (result.get('returncode') != 0 or receipt['execution_status'] != 'EXECUTION_PASS' or receipt['process_status'] != 'EXECUTION_PASS'
@@ -231,7 +294,8 @@ def project(record, result, profile, root, directory):
         if (raw != record['automatic_public_output'].encode() or page['sha256'] != digest
                 or page['key'] != f"{record['sequence']}-{digest[:16]}" or page['bytes'] != len(raw)):
             raise ValueError('Public render streams differ from journal')
-        view = _view(streams, _values(root, profile), raw, page['key'])
+        values, summaries = _values(root, profile, inputs)
+        view = _view(streams, values, raw, page['key'], summaries)
     except (KeyError, TypeError, ValueError, AttributeError, OSError, OverflowError, RecursionError, yaml.YAMLError):
         record['helm_view'] = 'ORIGINAL_LOG'
         return result

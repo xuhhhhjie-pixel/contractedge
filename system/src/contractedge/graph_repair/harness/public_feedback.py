@@ -314,7 +314,7 @@ class Feedback:
         self.selected = bool(self.rule and not self.block_auto)
         self.previous = None
         from contractedge.graph_repair.harness import post_edit_public_pair as post
-        self.helm_inspection = profile.get(post.OPTION) == post.HELM_POLICY
+        self.helm_inspection = profile.get(post.OPTION) in post.HELM_POLICIES
         self.focused = profile[FIELD] == FOCUSED
         self.scope = ('MISSING_CITATION' if self.block_auto else 'PUBLIC_MATRIX' if self.selected
                       else 'BUILD_ONLY' if self.route == 'published-build' else 'EXECUTION_ONLY')
