@@ -1,6 +1,6 @@
 {
   "adopted_system_commit": "d72a0d63465558a94fb9a79a11b0d011e1938e16",
-  "implementation_sha256": "1b490d2b30ee91e8b0894dbb9d2e4057e8075ab943af5aaf3726b10721f26221",
+  "implementation_sha256": "4d81f097b5391fa88b3c3d24faffa6d1a6ca690f4d18f937eccc20b11791b8da",
   "dataset_commit": "c23f3baab3e1e59371912b6f783ddbbc37e969e4",
   "m1_projection": "verified-coordinates-v1",
   "m3": "literal-c",
@@ -33,5 +33,6 @@
   "research_helm_input_evidence": "post-edit-helm-inspection-v2 / opt-in per case on registered R1 Helm routes, default off",
   "research_recovery": "investigation-window-v7 and investigation-window-v8 / explicit ordered research only, default off",
   "research_public_fields": "public-fields-v1 and public-fields-v2 / registered public production packages only, default off",
-  "research_helm_log_details": "post-edit-helm-inspection-v3 / opt-in on registered R1 Helm routes, default off"
+  "research_helm_log_details": "post-edit-helm-inspection-v3 / opt-in on registered R1 Helm routes, default off",
+  "research_public_matrix_summary": "post-edit-public-matrix-v2 / explicit research only, default off"
 }

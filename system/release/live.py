@@ -538,7 +538,7 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
                 p[investigation.FIELD] = research_investigation
             if arm == 'RESEARCH' and research_public_feedback is not None:
                 p[public_feedback.FIELD] = research_public_feedback
-            if research_serial and arm == 'RESEARCH' and automatic in post_edit_public_pair.HELM_POLICIES:
+            if research_serial and arm == 'RESEARCH' and automatic in post_edit_public_pair.SERIAL_POLICIES:
                 p[post_edit_public_pair.OPTION] = automatic
             if research_serial and arm == 'RESEARCH' and field_observation.OPTION in options:
                 p[field_observation.OPTION] = options[field_observation.OPTION]

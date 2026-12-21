@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/experiment-paired-research-helm-log-views-20261222.snapshot.json",
-    "snapshot_id": "experiment-paired-research-helm-log-views-20261222",
-    "scope": "Optional typed log settings and observed arguments on a verified pair of Helm renders for research only. Preserve prior views, original page access, baseline and scoring.",
+    "snapshot": "docs/development/experiment-paired-research-rendered-keys-20261222.snapshot.json",
+    "snapshot_id": "experiment-paired-research-rendered-keys-20261222",
+    "scope": "Opt-in research-only diagnostics for a decoded mark in a rendered identity key. Preserve historical profiles, baseline and scoring.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
