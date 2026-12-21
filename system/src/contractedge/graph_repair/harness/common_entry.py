@@ -20,7 +20,7 @@ import yaml
 
 from contractedge.dataset.benchmark import checked_public_file, confined, editable_policy, file_sha, public_task
 from contractedge.execution.public import BenchmarkPublicRunner
-from contractedge.execution import frozen_scratch, kubebuilder_product, published_helm, published_native
+from contractedge.execution import field_observation, frozen_scratch, kubebuilder_product, published_helm, published_native
 from contractedge.graph_repair.harness import bridge_checks, investigation, post_edit_public_pair, public_feedback
 from contractedge.graph_repair import agent, m2 as m2_prompt
 from contractedge.graph_repair.config import variant
@@ -910,6 +910,7 @@ def run(args):
         fields = {f.name for f in dataclasses.fields(AgentConfig)}
         settings = {k: v for k, v in config['agent'].items() if k in fields}
         settings.update(step_limit=0, cost_limit=0)
+        recovery_task = requirement if profile.get(investigation.FIELD) == investigation.RECOVERY else None
         checks = None
         if public_build:
             from contractedge.graph_repair.harness.common_checks import PublishedBuildChecks
@@ -946,6 +947,20 @@ def run(args):
                 })
                 if not runner.kubebuilder_product:
                     requirement_note += '\n\nRegistered chart observation abstained: required public citations were not verified.'
+            if field_observation.OPTION in profile:
+                if checks is None:
+                    raise ValueError('Field observations require an active public build')
+                checks.fields = field_observation.select(profile, handoff, requirement)
+                if checks.fields:
+                    # Called only on a change, after the Live agent has been initialized.
+                    checks.field_budget = lambda: (*investigation.budget_before_observation(model, live.messages),
+                                                   model.deadline - time.monotonic())
+                write_json(out / 'public-field-selection.json', {
+                    'version': field_observation.VERSION,
+                    'status': 'SELECTED' if checks.fields else 'ABSTAINED',
+                    'reason': ('VERIFIED_PUBLIC_M1_CITATION' if checks.fields else 'MISSING_PUBLIC_M1_CITATION'),
+                    'case': profile['case']['id'], 'program_sha256': checks.fields.digest if checks.fields else None,
+                })
             if checks is not None:
                 requirement_note += checks.task('', policy)
             checks = research_fusion.FusedChecks(args.profile.resolve(), research, handoff, source, modules, helm, out,
@@ -997,7 +1012,7 @@ def run(args):
         window = investigation.FIELD in profile
         if window:
             version = profile[investigation.FIELD]
-            if version == investigation.ADAPTIVE:
+            if version in investigation.ADAPTIVE_VERSIONS:
                 requirement += investigation.ADAPTIVE_GUIDE
                 # Avoid repeating the same generic advice after every tool action.
                 settings['action_observation_template'] = settings['action_observation_template'].replace(
@@ -1022,6 +1037,7 @@ def run(args):
             workspace=workspace, out=out, shell_env=config['config']['environment']['env'],
             profile=profile, action_deadline=action_end, final_deadline=end, candidate_checks=checks, source_reader=source_reader,
             source_writable=usage_task is None and not fusion, literal_policy=policy if fusion else None,
+            recovery_task=recovery_task,
         )
         env.public_feedback = feedback
         platform_info = env.start()

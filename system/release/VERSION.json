@@ -1,6 +1,6 @@
 {
   "adopted_system_commit": "d72a0d63465558a94fb9a79a11b0d011e1938e16",
-  "implementation_sha256": "f3ff6515450bbf6e736a5dc406ef60eef82195bef51ef448921e31a883e3e0dd",
+  "implementation_sha256": "22cc9631e59a1ce818ee1ce8d05ca619e7aef0aed6ad590e1e385dbfbca7e7fb",
   "dataset_commit": "c23f3baab3e1e59371912b6f783ddbbc37e969e4",
   "m1_projection": "verified-coordinates-v1",
   "m3": "literal-c",
@@ -28,5 +28,7 @@
   "offline_gt_metric": "patch_line_prf_v1",
   "ordinary_result_export": "contractedge.ordinary_arm_result.v2",
   "research_helm_inspection": "post-edit-helm-inspection-v1 / opt-in per case on registered R1 Helm routes, default off",
-  "research_helm_input_evidence": "post-edit-helm-inspection-v2 / opt-in per case on registered R1 Helm routes, default off"
+  "research_helm_input_evidence": "post-edit-helm-inspection-v2 / opt-in per case on registered R1 Helm routes, default off",
+  "research_recovery": "investigation-window-v7 / explicit ordered research only, default off",
+  "research_public_fields": "public-fields-v1 / registered public production packages only, default off"
 }

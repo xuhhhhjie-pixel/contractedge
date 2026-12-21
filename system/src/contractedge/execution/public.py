@@ -368,7 +368,7 @@ class BenchmarkPublicRunner:
         return {'patch_path': str(patch), 'patch_sha256': file_sha(patch),
                 'patch_bytes': patch.stat().st_size, 'tool': result}
 
-    def observe(self, workspace: Path, output: Path) -> dict:
+    def observe(self, workspace: Path, output: Path, *, fields=None) -> dict:
         observe_started = time.monotonic()
         workspace_record = json.loads((workspace / 'workspace.json').read_text())
         from contractedge.dataset.benchmark import public_task, checked_public_file
@@ -377,8 +377,18 @@ class BenchmarkPublicRunner:
         # Raw collection can be used independently (including fixture tests).
         # Without a pinned public manifest it supplies no comparable environment
         # identity, and the promotion guard must remain UNCOMPARABLE.
+        if fields is not None:
+            from contractedge.execution import field_observation
+            pinned = field_observation.verified_spec(
+                workspace_record, fields.manifest, Path(workspace_record['inputs_root']))
+            if (self.kubebuilder_product or workspace_record.get('public_helm_run') or fields != pinned
+                    or self.tools_root != field_observation.tool_root()
+                    or not (self.public_root / 'manifest.jsonl').is_file()):
+                raise ValueError('Unregistered field observation route')
         if (self.public_root/'manifest.jsonl').is_file():
-            _,task_directory,task,task_manifest=public_task(self.public_root,workspace_record['case_id'])
+            row,task_directory,task,task_manifest=public_task(self.public_root,workspace_record['case_id'])
+            if fields is not None and (task.get('public_self_check_runner') or row['task_manifest_sha256'] != fields.manifest):
+                raise ValueError('Field observer requires the registered generic build route')
             dedicated = task.get('public_self_check_runner')
             if dedicated:
                 from contractedge.execution.published_native import native_runner_path
@@ -391,6 +401,7 @@ class BenchmarkPublicRunner:
                 'environment_sha256':file_sha(contract_file),
                 **({'dedicated_tool_manifest_sha256':file_sha(manifest_path)} if dedicated else {}),
                 'public_tools':{name:file_sha(self.tools_root/name) for name in ('launch_public_case.py','run_public_case.py')},
+                **({'public_fields': field_observation.binding(fields)} if fields is not None else {}),
                 **({'product_check': 'kubebuilder-helm-product-v1'} if self.kubebuilder_product else {}),
                 'method_probes':[{k:s[k] for k in ('id','sha256')} for s in self._method_probe_specs.get(str(workspace.resolve()),[])]},
                 sort_keys=True).encode()).hexdigest()
@@ -408,12 +419,16 @@ class BenchmarkPublicRunner:
             shutil.copytree(Path(workspace_record['inputs_root']), runtime / 'inputs',
                             copy_function=_link_or_copy, symlinks=False)
             clone_record = {**workspace_record, 'source_root': str(runtime_source), 'inputs_root': str(runtime / 'inputs')}
+            if fields is not None:
+                clone_record['research_field_binding'] = field_observation.binding(fields)
             (runtime / 'workspace.json').write_text(json.dumps(clone_record) + '\n')
             command = [sys.executable, str(self.tools_root / 'launch_public_case.py'),
                        '--public-root', str(self.public_root), '--workspace', str(runtime),
                        '--output', str(output / 'raw'), '--lock-root', str(self.lock_root), '--execute']
             if self.kubebuilder_product:
                 command.append('--kubebuilder-product')
+            if fields is not None:
+                command.extend(['--tools-root', str(field_observation.runner().parent)])
             try:
                 result = run_tool(command, output / 'launcher', self.timeout_seconds)
             finally:

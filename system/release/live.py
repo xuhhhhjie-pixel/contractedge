@@ -14,7 +14,7 @@ from uuid import uuid4
 from minisweagent.agents.default import AgentConfig, DefaultAgent
 from contractedge.dataset.benchmark import checked_public_file, editable_policy, file_sha, public_task
 from contractedge.experiments import conditional_capacity, m1
-from contractedge.execution import kubebuilder_product
+from contractedge.execution import field_observation, kubebuilder_product
 from contractedge.execution import frozen_scratch, live_supervision
 from contractedge.graph_repair.config import variant
 from contractedge.graph_repair.harness import bridge_checks, common_entry, common_model, common_paid, common_runtime, investigation, public_feedback, ordinary_batch, post_edit_public_pair
@@ -523,6 +523,8 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
                 p[public_feedback.FIELD] = research_public_feedback
             if research_serial and arm == 'RESEARCH' and automatic in post_edit_public_pair.HELM_POLICIES:
                 p[post_edit_public_pair.OPTION] = automatic
+            if research_serial and arm == 'RESEARCH' and field_observation.OPTION in options:
+                p[field_observation.OPTION] = options[field_observation.OPTION]
             admin_path,scoring = score_binding(admin,cid,config)
             bound[str(admin_path)] = file_sha(admin_path)
             profile_path = batch/f'{tag}.profile.json'

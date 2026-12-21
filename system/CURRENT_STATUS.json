@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-research-helm-inspection-v2-20261221.snapshot.json",
-    "snapshot_id": "develop-system-research-helm-inspection-v2-20261221",
-    "scope": "Opt-in research-only Helm input and output comparison on verified renders. Existing versions, explicit actions, scores and budgets preserved.",
+    "snapshot": "docs/development/develop-system-research-live-recovery-20261221.snapshot.json",
+    "snapshot_id": "develop-system-research-live-recovery-20261221",
+    "scope": "Opt-in research-only recovery from repeated investigation and bounded field observations after public builds. Ordinary behavior, deadlines and scoring preserved.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
