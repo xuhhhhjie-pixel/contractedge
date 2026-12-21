@@ -165,8 +165,7 @@ class FusedChecks:
         self.selection = {'status': 'ABSTAINED', 'source_sha256': self.initial_source,
                           'reason': 'NO_REGISTERED_PUBLIC_SCENARIO'}
         if getattr(published_build, 'fields', None):
-            from contractedge.execution import field_observation
-            self.selection.update(status='REGISTERED_PUBLIC_CHECK', check_id=field_observation.VERSION,
+            self.selection.update(status='REGISTERED_PUBLIC_CHECK', check_id=published_build.fields.version,
                                   check_sha256=published_build.fields.digest, reason='VERIFIED_PUBLIC_M1_CITATION')
         if product_selected:
             from contractedge.execution import kubebuilder_product

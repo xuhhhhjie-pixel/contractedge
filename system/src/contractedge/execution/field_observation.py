@@ -14,6 +14,7 @@ from contractedge.execution import field_programs
 
 OPTION = 'research_public_fields'
 VERSION = 'public-fields-v1'
+TRANSITIONS = 'public-fields-v2'
 PREFIX = 'CE_PUBLIC_FIELDS '
 MOUNT = '/opt/ce-observation'
 VIRTUAL = 'zz_ce_public_fields_test.go'
@@ -37,6 +38,9 @@ class Spec:
     program: str
     modes: dict
     compare: object
+    version: str = VERSION
+    vendored: bool = False
+    fixture: tuple = ()
 
     @property
     def digest(self):
@@ -52,7 +56,7 @@ def tool_root():
 
 
 def binding(spec):
-    return {'version': VERSION, 'case': spec.case, 'manifest': spec.manifest,
+    return {'version': spec.version, 'case': spec.case, 'manifest': spec.manifest,
             'program_sha256': spec.digest, 'runner_sha256': file_sha(runner()),
             'projection_sha256': file_sha(Path(__file__))}
 
@@ -126,14 +130,56 @@ def catalog():
     return {spec.case: spec for spec in specs}
 
 
+def _completion(row, expected):
+    if (set(row) != {'id', *expected} or any(type(row[k]) is not str
+            or row[k] not in ('vParquet3', 'vParquet4', 'vParquet5') for k in expected)):
+        raise ValueError('Unrecognized completed block observation')
+    return expected, {key: row[key] for key in expected}
+
+
+def variants():
+    """Separate eligibility and inputs from the earlier offline control experiments."""
+    from dataclasses import replace
+
+    labels = replace(
+        catalog()['RW-ARGO-CD-27136'], program=field_programs.LABELS, version=TRANSITIONS,
+        anchors=('spec.selector', 'desired sibling fields', 'ignored fields'),
+        scope='Offline normalization with one explicit ignored selector label and a changing sibling',
+        modes={mode: {'zone': 'east' if ignored == 'zone' else zone,
+                      'track': 'old' if ignored == 'track' else track, 'minAvailable': '40%'}
+               for mode, (ignored, zone, track) in field_programs.LABEL_INPUTS.items()})
+    block = Spec(
+        'RW-TEMPO-6509', 'public-live-store-package-build', 'modules/livestore',
+        '180f14867f91efc185db778ca43d937d3e2321d525fae231004d6ab7555157c5',
+        '7e965d75752d6bb8f057f29fe00b0414f679648457637b9bd7c2c2581e604bbb',
+        '86077982620f7e0d7342e6f3872c1f1149344e92eb536b953a4b833f68f900b7',
+        '7e89b83a6fc47fed81615f1d8985acb2a1bb0bcdd7b7b49d508469904bbcb606',
+        ('block encoding version', 'newly completed blocks', 'default configuration'),
+        'Local completed and persisted block metadata with configured and default encodings, no ingestion service',
+        field_programs.COMPLETED_BLOCKS,
+        {mode: {'completed': value, 'persisted': value} for mode, value in
+         [('configured', 'vParquet5'), ('explicit-default', 'vParquet4'), ('implicit-default', 'vParquet4')]},
+        _completion, version=TRANSITIONS, vendored=True,
+        fixture=('inputs/declared-artifacts/input.yaml', 'c149cf6503c538eda52eb06fb37e5b8c87e49778264502596998be33456486b8'))
+    return {item.case: item for item in (labels, block)}
+
+
+def registered(case, version):
+    if version == VERSION and case in LIVE_CASES:
+        return catalog().get(case)
+    if version == TRANSITIONS:
+        return variants().get(case)
+    return None
+
+
 def validate(profile):
     if OPTION not in profile:
         return None
     from contractedge.graph_repair.harness import investigation
 
     case = profile.get('case', {})
-    spec = catalog().get(case.get('id'))
-    if (not spec or spec.case not in LIVE_CASES or profile[OPTION] != VERSION or not profile.get('research_fusion')
+    spec = registered(case.get('id'), profile[OPTION])
+    if (not spec or not profile.get('research_fusion')
             or profile.get(investigation.FIELD) not in investigation.ADAPTIVE_VERSIONS
             or profile.get('research_public_feedback') != 'public-feedback-v3'
             or profile.get('public_execution_feedback') != 'public-execution-receipt-v1'
@@ -158,14 +204,23 @@ def select(profile, handoff, task):
     if sha256(task.encode()).hexdigest() != spec.requirement:
         raise ValueError('Public field observation task mismatch')
     docs = {'task': {'text': task, 'first_line': 1}}
+    covered = set()
+    has_change = False
     for item in handoff.get('clear_requirements', []):
-        if item.get('type') != 'change':
+        role = item.get('type')
+        if role not in ('change', 'preserve'):
             continue
         for src in item.get('sources', []):
-            if (isinstance(src, dict) and src.get('document') == 'task' and m1._quoted(src, docs)
-                    and any(word in src['quote'] for word in spec.anchors)):
-                return spec
-    return None
+            if not (isinstance(src, dict) and src.get('document') == 'task' and m1._quoted(src, docs)):
+                continue
+            hits = {word for word in spec.anchors if word in src['quote']}
+            if role == 'change' and hits:
+                if spec.version == VERSION:
+                    return spec
+                has_change = True
+            covered.update(hits)
+    # V2 must ground both the subject of the edit and the behavior to preserve.
+    return spec if spec.version == TRANSITIONS and has_change and covered.issuperset(spec.anchors) else None
 
 
 def evaluate(spec, rows):
@@ -187,6 +242,19 @@ def evaluate(spec, rows):
         key = next(iter(differences))
         current, desired = spec.modes[key]
         result['sample_input'] = {'mode': key, 'current': list(current), 'desired': list(desired)}
+    if differences and spec.version == TRANSITIONS:
+        key = next(iter(differences))
+        if spec.compare is _selector:
+            ignored, zone, track = field_programs.LABEL_INPUTS[key]
+            result['sample_input'] = {'mode': key, 'ignored': ignored,
+                                      'live': {'zone': 'east', 'track': 'old', 'minAvailable': '20%'},
+                                      'target': {'zone': zone, 'track': track, 'minAvailable': '40%'}}
+        elif spec.compare is _completion:
+            if key == 'implicit-default':
+                result['sample_input'] = {'mode': key, 'explicit_versions_supplied': False}
+            else:
+                value = spec.modes[key]['completed']
+                result['sample_input'] = {'mode': key, 'block_config.version': value, 'wal.version': value}
     return result
 
 
@@ -209,13 +277,18 @@ def summarize(spec, output, success):
     return {'status': 'UNOBSERVED', 'reason': 'NO_COMPLETE_FIELD_OBSERVATION'}
 
 
-def verified_spec(workspace, manifest, inputs):
-    spec = catalog().get(workspace['case_id'])
+def verified_spec(workspace, manifest, inputs, version=VERSION):
+    spec = (catalog() if version == VERSION else variants() if version == TRANSITIONS else {}).get(workspace['case_id'])
     env = inputs / 'environment.json'
     if (spec is None or workspace['source_sha256'] != spec.source
             or manifest != spec.manifest or workspace['private_materials_loaded'] is not False
             or env.is_symlink() or file_sha(env) != spec.environment):
         raise ValueError('Unregistered public field input')
+    if spec.fixture:
+        relative, digest = spec.fixture
+        sample = inputs / relative
+        if (sample.resolve() != sample or not sample.is_file() or file_sha(sample) != digest):
+            raise ValueError('Missing or mismatched public field sample')
     return spec
 
 
@@ -250,13 +323,16 @@ def augment(spec, driver, source, mounts, config, command):
     mounts.append((driver, MOUNT))
     # All executable arguments are controller constants. Keep the original command,
     # same wall deadline, process isolation, Go cache and locked module file.
+    mode = (['-mod=vendor'] if spec.vendored else ['-mod=readonly', '-modfile=/tmp/candidate.go.mod'])
+    setup = ('export GOWORK=off GOMEMLIMIT=5GiB GOCACHE=/work/.cache/gocache' if spec.vendored
+             else 'export GOMODCACHE=/work/.contractedge-deps/gomod')
     probe = ['go', 'test', '-p=2', '-vet=off', '-buildvcs=false',
-             '-mod=readonly', '-modfile=/tmp/candidate.go.mod', '-overlay=' + MOUNT + '/overlay.json',
+             *mode, '-overlay=' + MOUNT + '/overlay.json',
              '-count=1', '-timeout=30s', '-run=^TestContractEdgePublicFields$', '-v', './' + spec.package]
     body = ('"$@" || exit $?\n'
             'printf "\\nCE_OBSERVATION_AFTER_BUILD\\n"\n'
             'export GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off GOMAXPROCS=2 '
-            'GOMODCACHE=/work/.contractedge-deps/gomod CGO_ENABLED=0\n'
+            'CGO_ENABLED=0\n' + setup + '\n'
             'rc=0\n'
             'timeout -k 3s 120s ' + ' '.join(probe) + ' 2>&1 || rc=$?\n'
             'printf "\\nCE_OBSERVATION_EXIT=%d\\n" "$rc"\n')
@@ -268,7 +344,7 @@ def split_output(spec, text, success):
     raw, sep, payload = text.partition(START)
     body, tail, code = payload.rpartition(END)
     normal = (success and bool(sep and tail) and START not in payload and END not in body and code == '0\n')
-    return raw, {'version': VERSION, 'case': spec.case, 'scope': spec.scope,
+    return raw, {'version': spec.version, 'case': spec.case, 'scope': spec.scope,
                  'program_sha256': spec.digest, 'stream_sha256': sha256(text.encode()).hexdigest(),
                  'capture_started': bool(sep), 'capture_finished': normal, 'hidden_semantic_evaluation': 'NOT_RUN',
                  **summarize(spec, body, normal)}

@@ -82,7 +82,7 @@ func TestContractEdgePublicFields(t *testing.T) {
 """.replace('__INPUTS__', _arguments())
 
 
-SELECTORS = r"""package controller
+_SELECTORS = r"""package controller
 
 import (
 	"encoding/json"
@@ -104,7 +104,7 @@ func TestContractEdgePublicFields(t *testing.T) {
 		}}
 	}
 	rows := []map[string]any{}
-	for _, tc := range []struct{ id, ignore string }{{"ignore-zone", "zone"}, {"ignore-track", "track"}, {"no-ignore", ""}} {
+	for _, tc := range []__INPUTS__ {
 		var rules []ceApplication.ResourceIgnoreDifferences
 		if tc.ignore != "" {
 			rules = []ceApplication.ResourceIgnoreDifferences{{Group: "policy", Kind: "PodDisruptionBudget", JSONPointers: []string{"/spec/selector/matchLabels/" + tc.ignore}}}
@@ -115,7 +115,7 @@ func TestContractEdgePublicFields(t *testing.T) {
 		}
 		c := comparisonResult{diffConfig: cfg}
 		c.reconciliationResult.Live = []*unstructured.Unstructured{fixture("east", "old", "20%")}
-		c.reconciliationResult.Target = []*unstructured.Unstructured{fixture("west", "new", "40%")}
+		c.reconciliationResult.Target = []*unstructured.Unstructured{__TARGET__}
 		got, err := normalizeTargetResources(&c)
 		if err != nil || len(got) != 1 || got[0] == nil {
 			t.Fatalf("no unique target: %v", err)
@@ -131,6 +131,113 @@ func TestContractEdgePublicFields(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	fmt.Printf("CE_PUBLIC_FIELDS %s\n", body)
+}
+"""
+
+# Retain the original offline probe byte for byte. The live observation uses only
+# explicit ignore rules, and varies whether the ignored field already agrees.
+SELECTORS = _SELECTORS.replace(
+    '__INPUTS__', 'struct{ id, ignore string }{{"ignore-zone", "zone"}, {"ignore-track", "track"}, {"no-ignore", ""}}'
+).replace('__TARGET__', 'fixture("west", "new", "40%")')
+
+LABEL_INPUTS = {
+    'ignore-zone': ('zone', 'west', 'new'),
+    'ignore-track': ('track', 'west', 'new'),
+    'zone-equal': ('zone', 'east', 'new'),
+    'track-equal': ('track', 'west', 'old'),
+}
+LABELS = _SELECTORS.replace(
+    '__INPUTS__', 'struct{ id, ignore, zone, track string }{\n' + ''.join(
+        '\t\t{' + ', '.join(json.dumps(s) for s in (name, *inputs)) + '},\n'
+        for name, inputs in LABEL_INPUTS.items()) + '\t}'
+).replace('__TARGET__', 'fixture(tc.zone, tc.track, "40%")')
+
+# Both explicit pairs follow the public declared input. The unset branch exercises
+# the production default constructor on the same one-span input.
+COMPLETED_BLOCKS = r"""package livestore
+
+import (
+	"context"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"testing"
+	"time"
+
+	"github.com/go-kit/log"
+	"github.com/grafana/dskit/kv/consul"
+	"github.com/grafana/dskit/ring"
+	"github.com/grafana/tempo/modules/overrides"
+	"github.com/grafana/tempo/pkg/tempopb"
+	resource "github.com/grafana/tempo/pkg/tempopb/resource/v1"
+	trace "github.com/grafana/tempo/pkg/tempopb/trace/v1"
+	"github.com/grafana/tempo/tempodb/backend"
+	"github.com/grafana/tempo/tempodb/wal"
+	"github.com/prometheus/client_golang/prometheus"
+)
+
+// Exercise the local block completion path. No service, Kafka or cluster is started.
+func TestContractEdgePublicFields(t *testing.T) {
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	log := log.NewNopLogger()
+	rows := []map[string]string{}
+	for _, tc := range []struct{ id, declared string }{
+		{"configured", "vParquet5"},
+		{"explicit-default", "vParquet4"},
+		{"implicit-default", ""},
+	} {
+		var cfg Config
+		cfg.RegisterFlagsAndApplyDefaults("", flag.NewFlagSet("", flag.ContinueOnError))
+		if tc.declared != "" {
+			cfg.WAL.Version, cfg.BlockConfig.Version = tc.declared, tc.declared
+		}
+		cfg.WAL.Filepath = t.TempDir()
+		cfg.ShutdownMarkerDir = cfg.WAL.Filepath
+		cfg.Ring.KVStore.Mock, _ = consul.NewInMemoryClient(ring.GetCodec(), log, nil)
+		cfg.PartitionRing.KVStore.Mock, _ = consul.NewInMemoryClient(ring.GetPartitionRingCodec(), log, nil)
+		cfg.Ring.InstanceID, cfg.Ring.InstanceAddr = "local-0", "127.0.0.1"
+		reg := prometheus.NewRegistry()
+		limits, err := overrides.NewOverrides(overrides.Config{}, nil, reg)
+		must(err)
+		s, err := New(cfg, limits, log, reg, true)
+		must(err)
+		defer s.stopAllBackgroundProcesses()
+		s.wal, err = wal.New(&s.cfg.WAL)
+		must(err)
+		instance, err := s.getOrCreateInstance(tc.id)
+		must(err)
+		start := uint32(time.Now().Unix())
+		id := []byte("0123456789abcdef")
+		tr := &tempopb.Trace{ResourceSpans: []*trace.ResourceSpans{{
+			Resource: &resource.Resource{},
+			ScopeSpans: []*trace.ScopeSpans{{Spans: []*trace.Span{{
+				TraceId: id, SpanId: []byte("abcdefgh"), Name: "sample",
+				StartTimeUnixNano: uint64(start) * 1e9, EndTimeUnixNano: uint64(start)*1e9 + 1,
+			}}}},
+		}}}
+		must(instance.headBlock.AppendTrace(id, tr, start, start, false))
+		blockID, err := instance.cutBlocks(true)
+		must(err)
+		ctx := context.Background()
+		must(instance.completeBlock(ctx, blockID))
+		block := instance.completeBlocks[blockID]
+		if block == nil || len(instance.completeBlocks) != 1 {
+			t.Fatal("missing unique completed block")
+		}
+		meta, err := backend.NewReader(s.wal.LocalBackend()).BlockMeta(ctx, blockID, tc.id)
+		must(err)
+		rows = append(rows, map[string]string{
+			"id": tc.id, "completed": block.BlockMeta().Version, "persisted": meta.Version,
+		})
+	}
+	body, err := json.Marshal(rows)
+	must(err)
 	fmt.Printf("CE_PUBLIC_FIELDS %s\n", body)
 }
 """
