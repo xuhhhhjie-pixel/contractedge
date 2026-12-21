@@ -320,3 +320,108 @@ func TestContractEdgePublicFields(t *testing.T) {
 	fmt.Printf("CE_PUBLIC_FIELDS %s\n", data)
 }
 """
+
+
+# Omission is represented by an unset declaration or an absent external configuration.
+# Both the overlay and the mismatch note use this same bounded matrix of public inputs.
+LOCK_INPUTS = {
+    'requested-absent': (True, False),
+    'unrequested-absent': (False, False),
+    'requested-enabled': (True, True),
+}
+
+
+def _flag_arguments():
+    rows = [{'ID': mode, 'Requested': request, 'External': response}
+            for mode, (request, response) in LOCK_INPUTS.items()]
+    return json.dumps(json.dumps(rows, separators=(',', ':')))
+
+
+OBSERVED_LOCK = r"""package bucket
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"testing"
+
+	ceBucket "github.com/aws-controllers-k8s/s3-controller/apis/v1alpha1"
+	ceAWS "github.com/aws/aws-sdk-go-v2/aws"
+	ceS3 "github.com/aws/aws-sdk-go-v2/service/s3"
+)
+
+type ceBucketResponse struct {
+	enabled bool
+	reads   int
+}
+
+func (client *ceBucketResponse) Do(r *http.Request) (*http.Response, error) {
+	if r.Method != http.MethodGet {
+		return nil, fmt.Errorf("expected local read")
+	}
+	status := http.StatusOK
+	body := "<Result/>"
+	switch {
+	case r.URL.Query().Has("object-lock"):
+		client.reads++
+		if client.enabled {
+			body = "<ObjectLockConfiguration><ObjectLockEnabled>Enabled</ObjectLockEnabled></ObjectLockConfiguration>"
+		} else {
+			status = http.StatusNotFound
+			body = "<Error><Code>ObjectLockConfigurationNotFoundError</Code><Message>no configuration</Message></Error>"
+		}
+	case r.URL.Query().Has("acl"):
+		body = "<AccessControlPolicy><Owner><ID>sample</ID></Owner><AccessControlList/></AccessControlPolicy>"
+	case r.URL.Query().Has("requestPayment"):
+		body = "<RequestPaymentConfiguration><Payer>BucketOwner</Payer></RequestPaymentConfiguration>"
+	}
+	return &http.Response{
+		Request: r, StatusCode: status, Status: fmt.Sprintf("%d %s", status, http.StatusText(status)),
+		Header: http.Header{"Content-Type": {"application/xml"}},
+		Body:   io.NopCloser(strings.NewReader(body)), ContentLength: int64(len(body)),
+	}, nil
+}
+
+func TestContractEdgePublicFields(t *testing.T) {
+	rows := []map[string]any{}
+	var inputs []struct {
+		ID        string
+		Requested bool
+		External  bool
+	}
+	if err := json.Unmarshal([]byte(__PINNED_FLAGS__), &inputs); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range inputs {
+		responder := &ceBucketResponse{enabled: tc.External}
+		api := ceS3.New(ceS3.Options{Region: "us-east-1", Credentials: ceAWS.AnonymousCredentials{}, HTTPClient: responder})
+		rm := &resourceManager{sdkapi: api}
+		desired := &ceBucket.Bucket{}
+		desired.Spec.Name = ceAWS.String("example-bucket")
+		if tc.Requested {
+			desired.Spec.ObjectLockEnabledForBucket = ceAWS.Bool(true)
+		}
+		observed := desired.DeepCopy()
+		if err := rm.addPutFieldsToSpec(context.Background(), &resource{ko: desired.DeepCopy()}, observed); err != nil {
+			t.Fatal(err)
+		}
+		if responder.reads < 1 {
+			t.Fatal("no Object Lock read was observed")
+		}
+		diff := newResourceDelta(&resource{ko: desired.DeepCopy()}, &resource{ko: observed.DeepCopy()})
+		flag := observed.Spec.ObjectLockEnabledForBucket
+		rows = append(rows, map[string]any{
+			"id": tc.ID, "enabled": flag != nil && *flag,
+			"difference": diff.DifferentAt("Spec.ObjectLockEnabledForBucket"),
+		})
+	}
+	data, err := json.Marshal(rows)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fmt.Printf("CE_PUBLIC_FIELDS %s\n", data)
+}
+""".replace('__PINNED_FLAGS__', _flag_arguments())
