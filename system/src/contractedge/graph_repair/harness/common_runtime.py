@@ -375,11 +375,11 @@ class CommonEnvironment(DockerEnvironment):
                                                           automatic, automatic=True)
                             from contractedge.graph_repair.harness import post_edit_public_pair as post
                             profile = getattr(self.post_edit_public, 'profile', {})
-                            if profile.get(post.OPTION) == post.HELM_POLICY:
+                            if profile.get(post.OPTION) in post.HELM_POLICIES:
                                 from contractedge.graph_repair.harness import helm_inspection
                                 automatic = helm_inspection.project(
                                     record, automatic, profile, self.runner.public_root,
-                                    self.out / 'public-checks' / str(self.tool_count))
+                                    self.out / 'public-checks' / str(self.tool_count), inputs=self.inputs)
                             result['automatic_public_feedback'] = automatic
                             record['automatic_public_observation'] = str(
                                 self.out / 'public-checks' / str(self.tool_count) / 'observation.json')
