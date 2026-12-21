@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-research-rendered-keys-20261222.snapshot.json",
-    "snapshot_id": "develop-system-research-rendered-keys-20261222",
-    "scope": "Opt-in research-only diagnostics for a decoded mark in a rendered identity key. Preserve historical profiles, baseline and scoring.",
+    "snapshot": "docs/development/develop-system-research-helm-recheck-20261222.snapshot.json",
+    "snapshot_id": "develop-system-research-helm-recheck-20261222",
+    "scope": "Opt-in research-only two-render summaries on explicit Helm checks. Preserve historical profiles, baseline and scoring.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

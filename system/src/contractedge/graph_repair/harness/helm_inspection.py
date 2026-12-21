@@ -93,7 +93,7 @@ def _values(root, profile, inputs):
         if len(docs) > 1:
             raise ValueError('Ambiguous public values')
         values.append(docs[0][1] if docs else {})
-        if profile[post.OPTION] in (post.HELM_INPUT_POLICY, post.HELM_LOG_POLICY):
+        if profile[post.OPTION] in (post.HELM_INPUT_POLICY, post.HELM_LOG_POLICY, post.HELM_RECHECK_POLICY):
             summaries.append(_input_line(values[-1], inputs, filename, raw))
     return values, summaries
 
@@ -357,6 +357,18 @@ def _view(streams, values, raw, key, summaries, *, log_settings=False):
     return view
 
 
+def _bound_view(record, page, profile, root, directory, inputs, output):
+    streams = _streams(directory / 'raw', profile['case']['id'])
+    raw = b''.join(data for _, data in streams)
+    digest = sha256(raw).hexdigest()
+    if (raw != record[output].encode() or page['sha256'] != digest
+            or page['key'] != f"{record['sequence']}-{digest[:16]}" or page['bytes'] != len(raw)):
+        raise ValueError('Public render streams differ from journal')
+    values, summaries = _values(root, profile, inputs)
+    return _view(streams, values, raw, page['key'], summaries,
+                 log_settings=profile[post.OPTION] in (post.HELM_LOG_POLICY, post.HELM_RECHECK_POLICY))
+
+
 def project(record, result, profile, root, directory, *, inputs=None):
     """Project only a successful, verified, *paged* automatic action. Keep raw data addressable."""
     page = record.get('public_log_page')
@@ -368,18 +380,65 @@ def project(record, result, profile, root, directory, *, inputs=None):
             or receipt['snapshot_id'] != record['literal']['candidate_snapshot']):
         return result
     try:
-        streams = _streams(directory / 'raw', profile['case']['id'])
-        raw = b''.join(data for _, data in streams)
-        digest = sha256(raw).hexdigest()
-        if (raw != record['automatic_public_output'].encode() or page['sha256'] != digest
-                or page['key'] != f"{record['sequence']}-{digest[:16]}" or page['bytes'] != len(raw)):
-            raise ValueError('Public render streams differ from journal')
-        values, summaries = _values(root, profile, inputs)
-        view = _view(streams, values, raw, page['key'], summaries,
-                     log_settings=profile[post.OPTION] == post.HELM_LOG_POLICY)
+        view = _bound_view(record, page, profile, root, directory, inputs, 'automatic_public_output')
     except (KeyError, TypeError, ValueError, AttributeError, OSError, OverflowError, RecursionError, yaml.YAMLError):
         record['helm_view'] = 'ORIGINAL_LOG'
         return result
     record['helm_view'] = 'TWO_RENDERS'
     record['public_log_view'] = view
+    return {**result, 'output': view}
+
+
+def project_recheck(record, result, profile, root, directory, *, source, source_root, inputs=None):
+    """Use the current explicit check's own streams. Keep its original first page on uncertainty."""
+    if profile.get(post.OPTION) != post.HELM_RECHECK_POLICY or 'public_log_page' not in record:
+        return result
+    from contractedge.graph_repair.harness.post_edit_public import START
+    from contractedge.source.snapshot import compute_snapshot
+
+    try:
+        verify_profile(profile)
+        receipt = result['public_execution_receipt']
+        snapshot = receipt['snapshot_id']
+        page = record['public_log_page']
+        feedback = record['public_feedback']
+        note = feedback['note']
+        if (record['command'].strip() != 'ce-public' or 'literal' in record
+                or 'automatic_public_output' in record
+                or type(result['returncode']) is not int or result['returncode'] != 0
+                or record['public_execution_receipt'] != receipt
+                or receipt['execution_status'] != 'EXECUTION_PASS' or receipt['process_status'] != 'EXECUTION_PASS'
+                or receipt['independent_semantic_evaluation'] != 'NOT_RUN'
+                or note != result['public_feedback_note'] or note['action'] != record['sequence']
+                or note['status'] != 'EXECUTED_ONLY' or note['snapshot'] != snapshot
+                or not re.fullmatch('[0-9a-f]{64}', source)
+                or page['source'] != source or feedback['source_sha256'] != source
+                or directory.is_symlink() or record['public_observation'] != str(directory / 'observation.json')):
+            return result
+        # record_explicit ran while the original launcher result was in hand.
+        # Recheck the snapshot after the writer's pause/resume transition.
+        data = _read(directory / 'observation.json')
+        binding = json.loads(_read(directory / 'explicit-complete.json'))
+        expected = {
+            'check_identity': sha256(json.dumps(profile, sort_keys=True).encode()).hexdigest(),
+            'snapshot_id': snapshot, 'observation_sha256': sha256(data).hexdigest(),
+            'start_sha256': sha256(_read(directory / START)).hexdigest(),
+        }
+        if (type(binding) is not dict or not isinstance(binding.get('utc'), str)
+                or binding != {**expected, 'utc': binding['utc']}):
+            return result
+        observation = json.loads(data)
+        if (observation['schema_version'] != 'ce.public_observation.v1'
+                or observation['case_id'] != profile['case']['id'] or observation['snapshot_id'] != snapshot
+                or observation['launcher']['timed_out'] is not False or observation['launcher']['returncode'] != 0
+                or observation['status'] != 'EXECUTION_PASS' or observation['process_status'] != 'EXECUTION_PASS'
+                or observation['source_unchanged_by_public_build'] is not True
+                or observation['runtime_cleanup']['status'] != 'OWNED_CONTAINERS_CLOSED'
+                or observation['hidden_semantic_evaluation'] != 'NOT_RUN'
+                or compute_snapshot(source_root).snapshot_id != snapshot):
+            return result
+        view = _bound_view(record, page, profile, root, directory, inputs, 'output')
+    except (KeyError, TypeError, ValueError, AttributeError, OSError, OverflowError, RecursionError, yaml.YAMLError):
+        return result
+    record.update(helm_view='TWO_RENDERS', model_output=view, public_log_view=view)
     return {**result, 'output': view}
