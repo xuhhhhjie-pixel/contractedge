@@ -164,6 +164,10 @@ class FusedChecks:
         spec = research['m4']
         self.selection = {'status': 'ABSTAINED', 'source_sha256': self.initial_source,
                           'reason': 'NO_REGISTERED_PUBLIC_SCENARIO'}
+        if getattr(published_build, 'fields', None):
+            from contractedge.execution import field_observation
+            self.selection.update(status='REGISTERED_PUBLIC_CHECK', check_id=field_observation.VERSION,
+                                  check_sha256=published_build.fields.digest, reason='VERIFIED_PUBLIC_M1_CITATION')
         if product_selected:
             from contractedge.execution import kubebuilder_product
             self.selection.update(status='REGISTERED_PUBLIC_CHECK', check_id=kubebuilder_product.VERSION,
@@ -242,7 +246,8 @@ class FusedChecks:
                 if build['source_sha256'] != source or self.previous_source != source:
                     raise ValueError('Published build feedback belongs to a stale candidate')
                 m4 = self.abstention() if self.selection['status'] == 'ABSTAINED' else self.selection
-                coverage = build.get('product_check', {}).get('status', 'UNKNOWN')
+                product = build.get('public_fields', build.get('product_check', {}))
+                coverage = product.get('status', 'UNKNOWN')
                 event = {'source_sha256': source, 'public_build': build, 'm4': m4,
                          'm6_coverage': coverage,
                          'stale_from_previous': previous if changed else None}
