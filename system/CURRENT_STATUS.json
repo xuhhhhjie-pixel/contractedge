@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/experiment-paired-research-live-recovery-20261221.snapshot.json",
-    "snapshot_id": "experiment-paired-research-live-recovery-20261221",
-    "scope": "Opt-in research-only recovery from repeated investigation and bounded field observations after public builds. Ordinary behavior, deadlines and scoring preserved.",
+    "snapshot": "docs/development/experiment-paired-research-field-check-balance-20261221.snapshot.json",
+    "snapshot_id": "experiment-paired-research-field-check-balance-20261221",
+    "scope": "Keep optional public field checks for changed repair candidates. Rebuild a full restore without charging a field slot. Show remaining checks after admission. Preserve ordinary behavior, limits and scoring.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

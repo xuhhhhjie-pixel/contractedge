@@ -165,7 +165,7 @@ class PublishedBuildChecks:
         self.out = out / 'candidate-checks'
         self.out.mkdir()
         (self.out / 'actions.jsonl').touch(exist_ok=False)
-        self.previous_source = source_tree_sha(source)
+        self.initial_source = self.previous_source = source_tree_sha(source)
         write_json(self.out / 'registration.json', {
             'kind': 'published-build', 'initial_source_sha256': self.previous_source,
             'environment_sha256': environment_sha256, 'scenario': scenario,
@@ -220,6 +220,9 @@ class PublishedBuildChecks:
         if getattr(self, 'fields', None):
             from contractedge.execution import field_observation
             reason = field_observation.admission(self.out, self.field_attempts, *self.field_budget())
+            # A complete rollback still needs a fresh build, but is not a repair candidate.
+            if reason == 'ADMITTED' and source_sha == self.initial_source:
+                reason = 'RESTORED_INITIAL_SOURCE'
             event['field_admission'] = reason
             if reason == 'ADMITTED':
                 self.field_attempts += 1
@@ -268,6 +271,15 @@ class PublishedBuildChecks:
             event['field_admission'] = 'BUILD_FAILED_BEFORE_PROBE'
         elif getattr(self, 'fields', None) and not active:
             projected['public_fields_skipped'] = reason
+        if getattr(self, 'fields', None):
+            # Use the reconciled counter, including builds that failed before the probe.
+            left = field_observation.ATTEMPT_LIMIT - self.field_attempts
+            projected['public_field_checks_left'] = left
+            if left == 0:
+                projected['public_field_notice'] = (
+                    'No field checks remain in this run. Edits, waiting and ce-public cannot restore them.')
+            elif reason == 'RESTORED_INITIAL_SOURCE':
+                projected['public_field_notice'] = 'Restored the initial source. This build used no field check.'
         if getattr(self.runner, 'kubebuilder_product', False) and closed:
             from contractedge.execution import kubebuilder_product
             if raw.is_file():
