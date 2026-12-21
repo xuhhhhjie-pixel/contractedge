@@ -61,7 +61,8 @@ class CommonEnvironment(DockerEnvironment):
     """Use the upstream Live shell executor, with controller-owned lifecycle."""
 
     def __init__(self, *, image, source, inputs, runner, workspace, out, shell_env, profile,
-                 action_deadline, final_deadline, candidate_checks=None, source_reader=None, source_writable=True, literal_policy=None):
+                 action_deadline, final_deadline, candidate_checks=None, source_reader=None, source_writable=True, literal_policy=None,
+                 recovery_task=None):
         self.name = 'ce-common-' + uuid.uuid4().hex
         self.source, self.inputs = source, inputs
         self.runner, self.workspace, self.out = runner, workspace, out
@@ -83,10 +84,17 @@ class CommonEnvironment(DockerEnvironment):
         self.present_m2_reads = (profile.get(live_source.READ_PRESENTATION_FIELD) == live_source.READ_PRESENTATION_VERSION)
         investigation.validate(profile)
         self.window = None
+        self.recovery = None
         if investigation.FIELD in profile:
             version = profile[investigation.FIELD]
             self.window = investigation.Window(out / 'tools.jsonl', efficient=version == investigation.EFFICIENT,
-                                               adaptive=version == investigation.ADAPTIVE)
+                                               adaptive=version in investigation.ADAPTIVE_VERSIONS)
+            if version == investigation.RECOVERY:
+                from contractedge.graph_repair.harness.source_recovery import Recovery
+                if (not isinstance(recovery_task, str) or not recovery_task.strip() or source_reader is None
+                        or source_writable or candidate_checks is None or literal_policy is None):
+                    raise ValueError('Recovery requires a public task, read-only shell, M2 and checked literal edits')
+                self.recovery = Recovery(recovery_task)
         self.literal_policy = literal_policy
         if literal_policy is not None and (source_writable or candidate_checks is None):
             raise ValueError('Literal actions require a read-only Shell and checked candidate boundary')
@@ -289,6 +297,10 @@ class CommonEnvironment(DockerEnvironment):
         if record['output'] != visible:
             record['model_output'] = visible
         note = self.window.note(record, *budget)
+        if getattr(self, 'recovery', None):
+            note += self.recovery.observe(
+                record, shell=shell, source=self.candidate_checks.previous_source,
+                reader=self.source_reader, refs=self.window.refs, budget=budget)
         record['investigation_budget'] = note
         return {**result, 'output': visible, 'investigation_budget': note}
 
@@ -362,6 +374,8 @@ class CommonEnvironment(DockerEnvironment):
                 if verdict['edits_applied']:
                     if window and verdict['candidate_snapshot'] != verdict['before_snapshot']:
                         window.edited()
+                        if getattr(self, 'recovery', None):
+                            self.recovery.edited()
                     self.observe_candidate(record, result, deadline=min(
                         self.action_deadline, time.monotonic() + self.public_seconds))
                     if self.post_edit_public is not None and feedback and feedback.block_auto:

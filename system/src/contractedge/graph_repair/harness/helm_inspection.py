@@ -21,7 +21,7 @@ def verify_profile(profile):
     route = profile.get('shared_public', {})
     seconds = profile.get('tools', {}).get('public_seconds')
     if (profile.get(post.OPTION) not in post.HELM_POLICIES or profile.get(post.MARKER) != post.RESEARCH_OPT_IN
-            or profile.get(investigation.FIELD) != investigation.ADAPTIVE
+            or profile.get(investigation.FIELD) not in investigation.ADAPTIVE_VERSIONS
             or profile.get(public_feedback.FIELD) != public_feedback.FOCUSED
             or post.LOCATOR_FIELD in profile
             or not case.get('id') or case.get('dataset_release') not in ('r1-v4.2', 'r1-v4.3')

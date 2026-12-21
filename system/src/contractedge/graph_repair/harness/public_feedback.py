@@ -5,6 +5,7 @@ import json
 import re
 
 from contractedge.experiments import m1
+from contractedge.execution import field_observation
 from contractedge.retrieval import live_source
 from contractedge.graph_repair.harness import public_observations, rendered_checks
 from contractedge.graph_repair.state import append_jsonl, write_json
@@ -156,6 +157,7 @@ def rules(version):
 
 
 def validate(profile):
+    field_observation.validate(profile)
     if FIELD not in profile:
         return
     if (profile[FIELD] not in VERSIONS or not profile.get('round_unit') or not profile.get('research_fusion')
@@ -306,6 +308,7 @@ class Feedback:
 
     def __init__(self, profile, handoff, requirement, out, model):
         validate(profile)
+        self.field_spec = field_observation.select(profile, handoff, requirement)
         self.case = profile['case']['id']
         self.out, self.model = out, model
         self.route = profile.get('shared_public', {}).get('kind')
@@ -318,6 +321,8 @@ class Feedback:
         self.focused = profile[FIELD] == FOCUSED
         self.scope = ('MISSING_CITATION' if self.block_auto else 'PUBLIC_MATRIX' if self.selected
                       else 'BUILD_ONLY' if self.route == 'published-build' else 'EXECUTION_ONLY')
+        if self.field_spec:
+            self.scope = 'PUBLIC_FIELDS'
         write_json(out / 'public-feedback-selection.json', {
             'version': profile[FIELD], 'case': self.case, 'scope': self.scope,
             'task_manifest_sha256': profile['case']['task_manifest_sha256']})
@@ -325,6 +330,9 @@ class Feedback:
     def guide(self):
         if not self.route:
             return ''
+        if getattr(self, 'field_spec', None):
+            return ('\n\nCompare observed and expected fields on this edit only. Preserve matching cases. '
+                    'A successful build or a missing observation cannot confirm the requested behavior.')
         focus = 'Check ' + self.rule.focus + '.' if self.selected else (
             'No extra behavior assertions are selected. Check the task against the diff.')
         if self.focused:
@@ -362,7 +370,18 @@ class Feedback:
             execution = build['status']
         if execution == 'EXECUTION_PASS':
             checked = True
-            if self.selected:
+            fields = build.get('public_fields') if build else None
+            if fields is not None:
+                spec = getattr(self, 'field_spec', None)
+                if (not spec or receipt or build.get('scope') != 'PUBLISHED_BUILD_AND_FIELDS'
+                        or fields.get('case') != self.case or fields.get('version') != field_observation.VERSION
+                        or fields.get('program_sha256') != spec.digest or fields.get('snapshot_id') != snapshot
+                        or fields.get('hidden_semantic_evaluation') != 'NOT_RUN'
+                        or fields.get('status') not in {'MISMATCH', 'OBSERVED_MATCH', 'UNOBSERVED'}):
+                    raise ValueError('Unbound public field observation')
+                status = fields['status']
+                checks = fields.get('differences')
+            elif self.selected:
                 path = self.out / 'public-checks' / str(record['sequence'])
                 checks = evaluate(self.case, path, snapshot)
                 status = ('UNOBSERVED' if checks is None else
@@ -409,6 +428,12 @@ class Feedback:
         note = {'action': record['sequence'], 'snapshot': snapshot, 'scope': self.scope,
                 'status': status, 'failed_fields_by_mode': checks, 'calls_left_including_next': left,
                 'prior_check_stale': self.previous is not None and self.previous != snapshot, 'next': hint}
+        if getattr(self, 'field_spec', None) and status == 'COMPILED_ONLY':
+            note['scope'] = 'BUILD_ONLY'
+        if status == 'MISMATCH' and build and 'sample_input' in build.get('public_fields', {}):
+            richer = {**note, 'sample_input': build['public_fields']['sample_input']}
+            if len(json.dumps(json.dumps(richer)).encode()) + 100 <= self.preview_bytes:
+                note = richer
         if len(json.dumps(json.dumps(note)).encode()) + 100 > self.preview_bytes:
             raise ValueError('Feedback exceeded the admitted observation allowance')
         if checked:

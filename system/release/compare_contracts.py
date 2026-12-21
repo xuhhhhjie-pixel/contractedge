@@ -81,7 +81,7 @@ def export(plan, slot_name, score, membership, template_sha256, implementation):
     }
     choices = ('initial_retrieval', 'm2', 'm2_prefer', 'research', 'public_dependency_locator',
                'post_edit_public_validation', 'post_edit_public_pair', 'public_product_check',
-               'm2_read_presentation', 'research_investigation', 'research_public_feedback')
+               'm2_read_presentation', 'research_investigation', 'research_public_feedback', 'research_public_fields')
     return {'role': role, 'case_id': slot['id'], 'common': common,
             'pair_key_sha256': pair_key(common),
             'method': {key: profile[key] for key in choices if key in profile}}

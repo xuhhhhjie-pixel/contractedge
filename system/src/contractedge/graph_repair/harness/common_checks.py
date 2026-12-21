@@ -160,6 +160,8 @@ class PublishedBuildChecks:
         self.environment_sha256 = environment_sha256
         self.scenario = scenario
         self.bind_receipts = bind_receipts
+        self.fields = None
+        self.field_attempts = 0
         self.out = out / 'candidate-checks'
         self.out.mkdir()
         (self.out / 'actions.jsonl').touch(exist_ok=False)
@@ -182,6 +184,13 @@ class PublishedBuildChecks:
                 f'Allowed implementation paths: {allowed}.\n'
                 f'Forbidden paths: {forbidden}.\n'
                 'Do not create or modify files in forbidden paths, including test files.')
+        if getattr(self, 'fields', None):
+            text = text.replace(
+                f'only the registered production package build (`{self.scenario}`). '
+                'A successful build confirms compilation only.',
+                f'the registered production package build (`{self.scenario}`). '
+                'Up to two changed candidates may additionally be observed after compilation. '
+                f'{self.fields.scope}. Standalone ce-public still checks compilation only.')
         if getattr(getattr(self, 'runner', None), 'kubebuilder_product', False):
             text = text.replace(
                 f'only the registered production package build (`{self.scenario}`). '
@@ -207,7 +216,16 @@ class PublishedBuildChecks:
         snapshot = compute_snapshot(self.source).snapshot_id
         output = self.out / str(sequence)
         self.runner.timeout_seconds = remaining(deadline)
-        result = self.runner.observe(self.workspace, output)
+        active = None
+        if getattr(self, 'fields', None):
+            from contractedge.execution import field_observation
+            reason = field_observation.admission(self.out, self.field_attempts, *self.field_budget())
+            event['field_admission'] = reason
+            if reason == 'ADMITTED':
+                self.field_attempts += 1
+                active = self.fields
+        kwargs = {'fields': active} if active else {}
+        result = self.runner.observe(self.workspace, output, **kwargs)
         self.previous_source = source_sha
         closed = result['runtime_cleanup']['status'] == 'OWNED_CONTAINERS_CLOSED'
         if result['snapshot_id'] != snapshot or source_tree_sha(self.source) != source_sha:
@@ -240,6 +258,16 @@ class PublishedBuildChecks:
                     excerpt = stream.read(4001)
                 projected['stderr_excerpt'] = excerpt[:4000].decode(errors='replace')
                 projected['stderr_truncated'] = len(excerpt) > 4000
+        if active and closed and result['status'] == 'EXECUTION_PASS':
+            proof = field_observation.project(active, output, result, snapshot)
+            projected.update(scope='PUBLISHED_BUILD_AND_FIELDS', public_fields=proof,
+                             behavior_assertions='PUBLIC_FIELDS_ONLY' if proof['status'] != 'UNOBSERVED' else 'NOT_RUN')
+        elif (active and closed and result['status'] == 'EXECUTION_FAILED' and raw.is_file()
+              and field_observation.compilation_failed_before_probe(active, output, receipt)):
+            self.field_attempts -= 1
+            event['field_admission'] = 'BUILD_FAILED_BEFORE_PROBE'
+        elif getattr(self, 'fields', None) and not active:
+            projected['public_fields_skipped'] = reason
         if getattr(self.runner, 'kubebuilder_product', False) and closed:
             from contractedge.execution import kubebuilder_product
             if raw.is_file():
