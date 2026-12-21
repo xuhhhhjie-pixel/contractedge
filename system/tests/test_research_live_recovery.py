@@ -27,7 +27,7 @@ def environment(tmp_path, monkeypatch, version=VERSION):
          'budget': {'calls': 250}, 'round_unit': {'number': 1}}
     checks = SimpleNamespace(previous_source=SOURCE, observe=lambda *a: (None, True))
     end = time.monotonic() + 300
-    extra = {'recovery_task': TASK} if version == VERSION else {}
+    extra = {'recovery_task': TASK} if version in inv.RECOVERIES else {}
     env = CommonEnvironment(image='fixture', source=tmp_path, inputs=tmp_path, runner=None, workspace=None,
                             out=tmp_path, shell_env={}, profile=p, action_deadline=end,
                             final_deadline=end, candidate_checks=checks, source_writable=False,

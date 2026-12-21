@@ -380,7 +380,7 @@ class BenchmarkPublicRunner:
         if fields is not None:
             from contractedge.execution import field_observation
             pinned = field_observation.verified_spec(
-                workspace_record, fields.manifest, Path(workspace_record['inputs_root']))
+                workspace_record, fields.manifest, Path(workspace_record['inputs_root']), fields.version)
             if (self.kubebuilder_product or workspace_record.get('public_helm_run') or fields != pinned
                     or self.tools_root != field_observation.tool_root()
                     or not (self.public_root / 'manifest.jsonl').is_file()):

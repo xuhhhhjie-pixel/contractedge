@@ -1,6 +1,6 @@
 {
   "adopted_system_commit": "d72a0d63465558a94fb9a79a11b0d011e1938e16",
-  "implementation_sha256": "4ffe6649cd0298f62935fce2e1bfeb852f1318bdecfd3b27f925a9f200ca6630",
+  "implementation_sha256": "1f10711ec6e47c92de07d4abafdadc8c36011e660d93dc4a58577fd057144988",
   "dataset_commit": "c23f3baab3e1e59371912b6f783ddbbc37e969e4",
   "m1_projection": "verified-coordinates-v1",
   "m3": "literal-c",
@@ -31,6 +31,6 @@
   "baseline_rerun_standard": "baseline-rerun-v3-20261216 / explicit opt-in for funded single baseline slots, ordered baseline rounds and, since 2026-12-18, the RESEARCH arm of ordered research rounds; 250 calls, 10M tokens, model-window context, 300 s shell timeout that keeps the loop running; method container under docker-init; Go and Python caches redirected to the per-run cache directory; git-ignored ELF shared objects quarantined at seal; ordered Go slots require pinned-go-tools-v1 in both arms",
   "research_helm_inspection": "post-edit-helm-inspection-v1 / opt-in per case on registered R1 Helm routes, default off",
   "research_helm_input_evidence": "post-edit-helm-inspection-v2 / opt-in per case on registered R1 Helm routes, default off",
-  "research_recovery": "investigation-window-v7 / explicit ordered research only, default off",
-  "research_public_fields": "public-fields-v1 / registered public production packages only, default off"
+  "research_recovery": "investigation-window-v7 and investigation-window-v8 / explicit ordered research only, default off",
+  "research_public_fields": "public-fields-v1 and public-fields-v2 / registered public production packages only, default off"
 }

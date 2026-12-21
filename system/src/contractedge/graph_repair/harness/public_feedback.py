@@ -374,7 +374,7 @@ class Feedback:
             if fields is not None:
                 spec = getattr(self, 'field_spec', None)
                 if (not spec or receipt or build.get('scope') != 'PUBLISHED_BUILD_AND_FIELDS'
-                        or fields.get('case') != self.case or fields.get('version') != field_observation.VERSION
+                        or fields.get('case') != self.case or fields.get('version') != spec.version
                         or fields.get('program_sha256') != spec.digest or fields.get('snapshot_id') != snapshot
                         or fields.get('hidden_semantic_evaluation') != 'NOT_RUN'
                         or fields.get('status') not in {'MISMATCH', 'OBSERVED_MATCH', 'UNOBSERVED'}):
@@ -430,6 +430,16 @@ class Feedback:
                 'prior_check_stale': self.previous is not None and self.previous != snapshot, 'next': hint}
         if getattr(self, 'field_spec', None) and status == 'COMPILED_ONLY':
             note['scope'] = 'BUILD_ONLY'
+        if build and getattr(self, 'field_spec', None) and self.field_spec.version == field_observation.TRANSITIONS:
+            # Use the reconciled counter, not the number of edits or requests.
+            balance = build.get('public_field_checks_left')
+            if type(balance) is not int or not 0 <= balance <= field_observation.ATTEMPT_LIMIT:
+                raise ValueError('Missing or invalid field observation balance')
+            note['public_field_checks_left'] = balance
+            if 'public_fields_skipped' in build:
+                note['public_fields_skipped'] = build['public_fields_skipped']
+            if status == 'MISMATCH' and left >= 3 and balance == 0:
+                note['next'] = 'Trace the mismatch in the diff. Preserve controls. Later builds check compilation only.'
         if status == 'MISMATCH' and build and 'sample_input' in build.get('public_fields', {}):
             richer = {**note, 'sample_input': build['public_fields']['sample_input']}
             if len(json.dumps(json.dumps(richer)).encode()) + 100 <= self.preview_bytes:

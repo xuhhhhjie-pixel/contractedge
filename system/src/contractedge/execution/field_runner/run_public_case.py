@@ -21,7 +21,7 @@ def main():
     if (source != work / 'source' or inputs != work / 'inputs' or doc.get('public_helm_run')):
         raise ValueError('Field observations require an isolated production copy')
     binding = doc['research_field_binding']
-    spec = fo.verified_spec(doc, binding['manifest'], inputs)
+    spec = fo.verified_spec(doc, binding['manifest'], inputs, binding['version'])
     if binding != fo.binding(spec):
         raise ValueError('Unregistered public observer identity')
     # Use only the same pinned public execution helpers as the shared build.
