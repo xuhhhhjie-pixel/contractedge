@@ -164,6 +164,9 @@ class FusedChecks:
         spec = research['m4']
         self.selection = {'status': 'ABSTAINED', 'source_sha256': self.initial_source,
                           'reason': 'NO_REGISTERED_PUBLIC_SCENARIO'}
+        if getattr(published_build, 'fields', None):
+            self.selection.update(status='REGISTERED_PUBLIC_CHECK', check_id=published_build.fields.version,
+                                  check_sha256=published_build.fields.digest, reason='VERIFIED_PUBLIC_M1_CITATION')
         if product_selected:
             from contractedge.execution import kubebuilder_product
             self.selection.update(status='REGISTERED_PUBLIC_CHECK', check_id=kubebuilder_product.VERSION,
@@ -242,7 +245,8 @@ class FusedChecks:
                 if build['source_sha256'] != source or self.previous_source != source:
                     raise ValueError('Published build feedback belongs to a stale candidate')
                 m4 = self.abstention() if self.selection['status'] == 'ABSTAINED' else self.selection
-                coverage = build.get('product_check', {}).get('status', 'UNKNOWN')
+                product = build.get('public_fields', build.get('product_check', {}))
+                coverage = product.get('status', 'UNKNOWN')
                 event = {'source_sha256': source, 'public_build': build, 'm4': m4,
                          'm6_coverage': coverage,
                          'stale_from_previous': previous if changed else None}
@@ -323,9 +327,20 @@ def validate_profile(profile):
                                   and profile['budget']['calls'] == 24)
     calls = post_edit_public_pair.paired_call_limit(profile) if paired or local_bridge_qualification else 12
     cap = '7.20' if paired or local_bridge_qualification else '3.60'
-    if (profile['model'] != MODEL or profile['request_capacity'] != RESEARCH_CAPACITY
-            or profile['budget'] != {'calls': calls, 'tokens': 1600000, 'wall_seconds': 3600, 'finalization_seconds': 180}
-            or profile['pricing']['limit_cny'] != cap or not profile.get('m2', {}).get('m2_retrieval')
+    from contractedge.graph_repair.harness import rerun_standard
+    if rerun_standard.enabled(profile):
+        # The shared rerun standard replaces the December 24-call limits for
+        # both arms; the method checks below are unchanged.
+        rerun_standard.validate(profile)
+        if not paired or profile['fusion_pair']['arm'] != 'RESEARCH':
+            raise ValueError('The rerun standard admits research fusion only in an ordered RESEARCH slot')
+        limits_differ = False
+    else:
+        limits_differ = (profile['model'] != MODEL or profile['request_capacity'] != RESEARCH_CAPACITY
+                         or profile['budget'] != {'calls': calls, 'tokens': 1600000, 'wall_seconds': 3600,
+                                                  'finalization_seconds': 180}
+                         or profile['pricing']['limit_cny'] != cap)
+    if (limits_differ or not profile.get('m2', {}).get('m2_retrieval')
             or not profile.get('initial_retrieval') or not profile.get('m2_prefer')
             or {'ordinary_batch', 'action_budget_diagnostic', 'm2_usage_task', 'supplied_source'} & profile.keys()):
         raise ValueError('Research fusion must use its single shared registered budget and method')

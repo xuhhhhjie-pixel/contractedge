@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-research-common-export-20261215.snapshot.json",
-    "snapshot_id": "develop-system-research-common-export-20261215",
-    "scope": "Use the reviewed research profile with the common shell and scoring environment. Recognize full context admission codes during export.",
+    "snapshot": "docs/development/develop-system-research150-v1-20261222.snapshot.json",
+    "snapshot_id": "develop-system-research150-v1-20261222",
+    "scope": "Integrated opt-in research150-v1 with shared paired rerun limits, published Helm V2 and explicit research resource registrations. No official experiment.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

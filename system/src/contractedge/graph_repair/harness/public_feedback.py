@@ -1,10 +1,13 @@
 """Public observation rules. Never infer a behavior verdict from a process exit."""
+from base64 import b64decode
 from dataclasses import dataclass
+from functools import partial
 from hashlib import sha256
 import json
 import re
 
 from contractedge.experiments import m1
+from contractedge.execution import field_observation
 from contractedge.retrieval import live_source
 from contractedge.graph_repair.harness import public_observations, rendered_checks
 from contractedge.graph_repair.state import append_jsonl, write_json
@@ -156,6 +159,7 @@ def rules(version):
 
 
 def validate(profile):
+    field_observation.validate(profile)
     if FIELD not in profile:
         return
     if (profile[FIELD] not in VERSIONS or not profile.get('round_unit') or not profile.get('research_fusion')
@@ -222,12 +226,16 @@ def _issues(operation, mode, row):
     return [key for key, val, want in zip(fields, values, expected[mode]) if val != want]
 
 
-def check(case, rows):
+def check(case, rows, *, report_marked_keys=False):
     rule = FOCUSED_RULES[case]
     if type(rows) is not dict or set(rows) != set(rule.modes):
         raise ValueError('Public matrix scenarios differ')
-    assess = (_issues if case in RULES else rendered_checks.issues
-              if case in EXTENDED_RULES else public_observations.issues)
+    if case in RULES:
+        assess = _issues
+    elif case in EXTENDED_RULES:
+        assess = partial(rendered_checks.issues, report_marked_keys=report_marked_keys)
+    else:
+        assess = public_observations.issues
     return {mode: assess(rule.operation, mode, rows[mode]) for mode in rule.modes}
 
 
@@ -238,6 +246,12 @@ def _document(path):
 
 
 def evaluate(case, directory, snapshot):
+    """Keep the public return type independent of any optional model-facing view."""
+    observation = _assess(case, directory, snapshot)
+    return observation[0] if observation is not None else None
+
+
+def _assess(case, directory, snapshot, *, report_marked_keys=False):
     """Use only the exact finished public scenario. A partial stream carries no assertions."""
     try:
         rule = FOCUSED_RULES[case]
@@ -264,13 +278,52 @@ def evaluate(case, directory, snapshot):
             return None
         matrix = _document(raw / (rule.scenario + '.stdout'))
         parser = rendered_checks if case in EXTENDED_RULES else public_observations
-        findings = check(case, parser.observations(rule.operation, case, matrix))
+        rows = parser.observations(rule.operation, case, matrix)
+        findings = check(case, rows, report_marked_keys=report_marked_keys)
         # Observer errors do not distinguish infrastructure faults from defects.
         if any('public_observer_error' in fields for fields in findings.values()):
             return None
-        return findings
+        return findings, rows
     except (AttributeError, KeyError, IndexError, TypeError, ValueError, RecursionError, OverflowError, OSError):
         return None
+
+
+def _post_renderer_reported_missing(row):
+    """Treat the public log as data. Never re-emit paths, commands or arbitrary messages."""
+    encoded = row.get('stderr_b64')
+    max_bytes = 32 * 1024
+    if type(encoded) is not str or len(encoded) > 4 * ((max_bytes + 2) // 3):
+        return False
+    try:
+        raw = b64decode(encoded, validate=True)
+        if len(raw) > max_bytes:
+            return False
+        lines = raw.decode('utf-8').splitlines()
+    except ValueError:
+        return False
+    errors = [line for line in lines if line.startswith('Failed to render release:')]
+    return len(errors) == 1 and re.fullmatch(
+        r'Failed to render release: Error: invalid argument "([a-zA-Z0-9_./-]{1,256})" '
+        r'for "--post-renderer" flag: plugin: \{Name:\1 Type:postrenderer/v1\} not found',
+        errors[0]) is not None
+
+
+def _matrix_summary(rule, checks, rows):
+    """Name only failing registered modes. A diagnostic cannot change their classification."""
+    lines = ['\nEXECUTION_PASS confirms that the public runner completed.'
+             ' Public behavior MISMATCH on this snapshot.']
+    for mode in rule.modes:
+        if not checks[mode]:
+            continue
+        line = '- ' + mode
+        if checks[mode] == [rendered_checks.MARKED_KEY]:
+            line += ' (a required resource key starts with U+FEFF in the decoded YAML)'
+        elif checks[mode] == ['render_failed']:
+            line += ' (render_failed)'
+            if rule.operation == 'post_render' and _post_renderer_reported_missing(rows[mode]):
+                line += '. Public stderr reports that the post-renderer plugin (postrenderer/v1) was not found.'
+        lines.append(line)
+    return '\n'.join(lines)
 
 
 NOTE_TEMPLATE = """
@@ -306,6 +359,7 @@ class Feedback:
 
     def __init__(self, profile, handoff, requirement, out, model):
         validate(profile)
+        self.field_spec = field_observation.select(profile, handoff, requirement)
         self.case = profile['case']['id']
         self.out, self.model = out, model
         self.route = profile.get('shared_public', {}).get('kind')
@@ -313,9 +367,16 @@ class Feedback:
         self.block_auto = bool(self.rule and not grounded(self.case, handoff, requirement))
         self.selected = bool(self.rule and not self.block_auto)
         self.previous = None
+        from contractedge.graph_repair.harness import post_edit_public_pair as post
+        self.helm_inspection = profile.get(post.OPTION) in post.HELM_POLICIES
+        self.matrix_summary = profile.get(post.OPTION) == post.MATRIX_POLICY
+        if self.matrix_summary:
+            post.verify_profile(profile, 'RESEARCH')
         self.focused = profile[FIELD] == FOCUSED
         self.scope = ('MISSING_CITATION' if self.block_auto else 'PUBLIC_MATRIX' if self.selected
                       else 'BUILD_ONLY' if self.route == 'published-build' else 'EXECUTION_ONLY')
+        if self.field_spec:
+            self.scope = 'PUBLIC_FIELDS'
         write_json(out / 'public-feedback-selection.json', {
             'version': profile[FIELD], 'case': self.case, 'scope': self.scope,
             'task_manifest_sha256': profile['case']['task_manifest_sha256']})
@@ -323,6 +384,9 @@ class Feedback:
     def guide(self):
         if not self.route:
             return ''
+        if getattr(self, 'field_spec', None):
+            return ('\n\nCompare observed and expected fields on this edit only. Preserve matching cases. '
+                    'A successful build or a missing observation cannot confirm the requested behavior.')
         focus = 'Check ' + self.rule.focus + '.' if self.selected else (
             'No extra behavior assertions are selected. Check the task against the diff.')
         if self.focused:
@@ -348,6 +412,7 @@ class Feedback:
         snapshot = edit['candidate_snapshot'] if edit else receipt['snapshot_id']
         checked = False
         checks = None
+        summary = None
         status = 'NOT_CHECKED'
         execution = None
         if receipt:
@@ -360,9 +425,25 @@ class Feedback:
             execution = build['status']
         if execution == 'EXECUTION_PASS':
             checked = True
-            if self.selected:
+            fields = build.get('public_fields') if build else None
+            if fields is not None:
+                spec = getattr(self, 'field_spec', None)
+                if (not spec or receipt or build.get('scope') != 'PUBLISHED_BUILD_AND_FIELDS'
+                        or fields.get('case') != self.case or fields.get('version') != spec.version
+                        or fields.get('program_sha256') != spec.digest or fields.get('snapshot_id') != snapshot
+                        or fields.get('hidden_semantic_evaluation') != 'NOT_RUN'
+                        or fields.get('status') not in {'MISMATCH', 'OBSERVED_MATCH', 'UNOBSERVED'}):
+                    raise ValueError('Unbound public field observation')
+                status = fields['status']
+                checks = fields.get('differences')
+            elif self.selected:
                 path = self.out / 'public-checks' / str(record['sequence'])
-                checks = evaluate(self.case, path, snapshot)
+                automatic = self.matrix_summary and bool(edit) and 'automatic_public_feedback' in result
+                observation = _assess(self.case, path, snapshot, report_marked_keys=automatic)
+                if observation is not None:
+                    checks, rows = observation
+                    if automatic and any(checks.values()):
+                        summary = _matrix_summary(self.rule, checks, rows)
                 status = ('UNOBSERVED' if checks is None else
                           'OBSERVED_MATCH' if not any(checks.values()) else 'MISMATCH')
             else:
@@ -395,17 +476,51 @@ class Feedback:
                 hint = 'Compile only. Trace the changed path and the unchanged case in the diff.'
             elif status == 'UNOBSERVED':
                 hint = 'No reliable observation. Check the public log and current diff.'
+        if self.helm_inspection and edit:
+            if status == 'EXECUTED_ONLY':
+                hint = ('Both public renders ran. Check the changed and preserved fields in each output '
+                        'against the task. Rendering alone does not verify them.')
+            elif status == 'NOT_CHECKED' and self.previous and self.previous != snapshot:
+                hint = ('The previous render covers a different edit. Use standalone ce-public '
+                        'to check this snapshot if needed.')
         if left <= 1:
             hint = 'No further feedback turn is guaranteed. Prioritize a valid final patch.'
         note = {'action': record['sequence'], 'snapshot': snapshot, 'scope': self.scope,
                 'status': status, 'failed_fields_by_mode': checks, 'calls_left_including_next': left,
                 'prior_check_stale': self.previous is not None and self.previous != snapshot, 'next': hint}
-        if len(json.dumps(json.dumps(note)).encode()) + 100 > self.preview_bytes:
+        if getattr(self, 'field_spec', None) and status == 'COMPILED_ONLY':
+            note['scope'] = 'BUILD_ONLY'
+        if (build and getattr(self, 'field_spec', None)
+                and self.field_spec.version in field_observation.MULTI_CLAUSE):
+            # Use the reconciled counter, not the number of edits or requests.
+            balance = build.get('public_field_checks_left')
+            if type(balance) is not int or not 0 <= balance <= field_observation.ATTEMPT_LIMIT:
+                raise ValueError('Missing or invalid field observation balance')
+            note['public_field_checks_left'] = balance
+            if self.field_spec.version == field_observation.CROSSED and build.get('public_fields'):
+                for key in ('diagnostic_only', 'other_mismatches'):
+                    if key in build['public_fields']:
+                        note[key] = build['public_fields'][key]
+            if 'public_fields_skipped' in build:
+                note['public_fields_skipped'] = build['public_fields_skipped']
+            if status == 'MISMATCH' and left >= 3 and balance == 0:
+                note['next'] = 'Trace the mismatch in the diff. Preserve controls. Later builds check compilation only.'
+        if status == 'MISMATCH' and build and 'sample_input' in build.get('public_fields', {}):
+            richer = {**note, 'sample_input': build['public_fields']['sample_input']}
+            if len(json.dumps(json.dumps(richer)).encode()) + 100 <= self.preview_bytes:
+                note = richer
+        note_size = len(json.dumps(json.dumps(note)).encode()) + 100
+        if note_size > self.preview_bytes:
             raise ValueError('Feedback exceeded the admitted observation allowance')
         if checked:
             self.previous = snapshot
         record['public_feedback'] = {'source_sha256': source, 'note': note, 'execution': execution}
         result['public_feedback_note'] = note
+        # Share the original preview allowance across both messages. Never trade
+        # existing fields or raw log visibility for a summary.
+        if summary and note_size + len(json.dumps(summary)) <= self.preview_bytes:
+            result['automatic_matrix_summary'] = summary
+            record['public_feedback']['automatic_matrix_summary'] = summary
 
     def project(self, content, note):
         # Match the final rendered block, never an instruction copied into raw tool output.

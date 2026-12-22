@@ -74,8 +74,12 @@ def profile():
             'research':{'m4':{'kind':'unregistered'}},pair.MARKER:pair.RESEARCH_OPT_IN,pair.OPTION:pair.POLICY}
 
 
-def feedback(root, grounded=True):
+def feedback(root, grounded=True, *, matrix=False):
     p=profile()
+    if matrix:
+        from contractedge.graph_repair.harness import investigation
+        p.update({pair.OPTION: pair.MATRIX_POLICY, fb.FIELD: fb.FOCUSED,
+                  investigation.FIELD: investigation.ADAPTIVE})
     source={'document':'task','quote':'imagePullSecrets','start_line':1,'end_line':1}
     handoff={'clear_requirements':[{'type':'change','sources':[source]}]} if grounded else {}
     return fb.Feedback(p,handoff,'imagePullSecrets',root,
@@ -219,7 +223,8 @@ def test_explicit_tool_to_agent_and_read_only_delivery(tmp_path,monkeypatch):
 
 
 @pytest.mark.parametrize('cited',[False, True])
-def test_literal_edit_through_automatic_controller(tmp_path,monkeypatch,cited):
+@pytest.mark.parametrize('matrix', [False, True])
+def test_literal_edit_through_automatic_controller(tmp_path,monkeypatch,cited,matrix):
     import time
     from contractedge.graph_repair.agent import ContractGraphAgent
     from contractedge.graph_repair.harness.common_checks import source_tree_sha
@@ -231,7 +236,7 @@ def test_literal_edit_through_automatic_controller(tmp_path,monkeypatch,cited):
     source.mkdir()
     target=source/'code.txt'
     target.write_text('before\n')
-    f=feedback(tmp_path,cited)
+    f=feedback(tmp_path,cited,matrix=matrix)
     p=f.model.profile
     p['model']={'request_seconds':120}
     previews=[]
@@ -252,8 +257,10 @@ def test_literal_edit_through_automatic_controller(tmp_path,monkeypatch,cited):
     env.container_id='fixture'
     monkeypatch.setattr(env,'docker',lambda *a,**kw:None)
     env.public_feedback=f
+    from contractedge.graph_repair.harness.common_runtime import public_execution_template
+    template='{{ output.output }}'+fb.NOTE_TEMPLATE
     agent=ContractGraphAgent(f.model,env,ce_state=tmp_path,ce_variant=SimpleNamespace(any_mechanism=False),
-                             action_observation_template='{{ output.output }}'+fb.NOTE_TEMPLATE)
+                             action_observation_template=public_execution_template(template, p) if matrix else template)
     env.post_edit_public=PostEditPublic(env,f.model,p,lambda:{},agent.quote_automatic_public)
     def edit(old,new):
         patch={'edits':[{'change_id':'edit','path':'code.txt','operation':'MODIFY',
@@ -261,6 +268,19 @@ def test_literal_edit_through_automatic_controller(tmp_path,monkeypatch,cited):
         return agent.get_observation({'content':'```bash\nce-edit '+json.dumps(patch)+'\n```'})
     first=edit('before','after')
     assert first['public_feedback_note']['status']==('MISMATCH' if cited else 'NOT_CHECKED')
+    assert ('automatic_matrix_summary' in first) is (matrix and cited)
+    if matrix and cited:
+        last = agent.messages[-1]['content']
+        assert last.index('EXECUTION_PASS') < last.index('MISMATCH')
+        assert last.endswith(first['automatic_matrix_summary']) and 'list' in last
+        digest = sha256(last.encode()).hexdigest()
+        assert json.loads((tmp_path/'automatic-public-projection.json').read_bytes())['content_sha256'] == digest
+        packet = tmp_path/'provider-attempts'/'05'
+        write(packet/'request.body', {'messages': agent.messages})
+        write(packet/'transport_entry.json', {'body_sha256': sha256((packet/'request.body').read_bytes()).hexdigest()})
+        write(packet/'transport_result.json', {'response_sha256': sha256(b'fixture').hexdigest()})
+        env.post_edit_public.delivery()
+        assert json.loads((tmp_path/'automatic-public-delivery.json').read_bytes())['state'] == 'RESPONSE_RECORDED'
     assert len(previews)==int(cited)
     if cited:
         assert len(json.dumps(agent.messages)) < len(json.dumps(previews[0]))
@@ -268,6 +288,114 @@ def test_literal_edit_through_automatic_controller(tmp_path,monkeypatch,cited):
     second=edit('after','corrected')
     assert second['public_feedback_note']['prior_check_stale'] is cited
     assert second['public_feedback_note']['status']=='NOT_CHECKED'
+    assert 'automatic_matrix_summary' not in second
     assert target.read_text()=='corrected\n'
     assert len(list(tmp_path.glob('public-checks/*/observation.json')))==int(cited)
     assert 'public_feedback_note' not in edit('absent','ignored')
+
+
+# Exercise both raw YAML and escape sequences emitted by renderers. Only a
+# decoded mark *inside* a required resource key is evidence of a wrong key.
+_RESOURCE = ('apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: ce-ytt-utf8-bom\n'
+             '  namespace: benchmark\ndata:\n  rendered: declarative\n')
+_MARKED_VERSION = _RESOURCE.replace('apiVersion:', r'"\uFEFF\x61piVersion":')
+
+
+def _render_feedback(root, text, *, automatic=True, matrix=True, clipped=False, wrong=False):
+    from contractedge.graph_repair.harness import investigation
+    policy = pair.MATRIX_POLICY if matrix else pair.POLICY
+    case = 'R3-YTT-1000'
+    rule = fb.FOCUSED_RULES[case]
+    p = profile()
+    p.update({pair.OPTION: policy, fb.FIELD: fb.FOCUSED,
+              investigation.FIELD: investigation.EVIDENCE,
+              'case': {'id': case, 'task_manifest_sha256': rule.manifest}})
+    p['tools']['public_seconds'] = rule.seconds
+    source = {'document':'task', 'quote':'UTF-8', 'start_line':1, 'end_line':1}
+    handoff = {'clear_requirements':[{'type':'change', 'sources':[source]}]}
+    ctrl = fb.Feedback(p, handoff, 'UTF-8', root, SimpleNamespace(profile=p, n_calls=4))
+    dest = root/'public-checks'/'1'
+    public(dest, 'older' if wrong else 'new')
+    for name in ['observation.json','raw/public_execution.json']:
+        dst = dest/name
+        data = json.loads(dst.read_text())
+        data['case_id'] = case
+        if 'scenarios' in data:
+            data['scenarios'][0]['output_limited'] = clipped
+        write(dst, data)
+    rows = {k: {'stdout':v, 'exit_code':0, 'stderr':''}
+            for k,v in [('control',_RESOURCE), ('trigger',text)]}
+    write(dest/'raw'/(fb.SCENARIO+'.stdout'), {
+        'schema':'contractedge.production_process_observation.v1',
+        'case_id':case, 'observations':rows})
+    record = {'sequence':1}
+    result = {'public_execution_receipt':{'execution_status':'EXECUTION_PASS', 'snapshot_id':'new'}}
+    if automatic:
+        result = {'automatic_public_feedback':result}
+        record['literal'] = {'before_snapshot':'old','candidate_snapshot':'new','edits_applied':1}
+    ctrl.observe(record, result, 'source')
+    return result
+
+
+@pytest.mark.parametrize('text', [
+    _MARKED_VERSION,
+    _RESOURCE.replace('kind:', '"\ufeffkind":'),
+])
+def test_mark_inside_decoded_identity_key_is_a_public_difference(tmp_path, text):
+    a = _render_feedback(tmp_path, text)
+    note = a['public_feedback_note']
+    assert note['status'] == 'MISMATCH' and note['snapshot'] == 'new'
+    assert note['failed_fields_by_mode'] == {'control':[], 'trigger':['resource.identity_key_with_BOM']}
+    summary = a['automatic_matrix_summary']
+    assert 'U+FEFF' in summary and 'trigger' in summary and 'control' not in summary
+    assert '\ufeff' not in summary and 'declarative' not in summary
+
+
+@pytest.mark.parametrize('text', [_RESOURCE, '\ufeff'+_RESOURCE, _RESOURCE.replace('v1','"v1"')])
+def test_stream_bom_is_not_a_configmap_key(tmp_path, text):
+    a = _render_feedback(tmp_path, text)
+    assert a['public_feedback_note']['status'] == 'OBSERVED_MATCH'
+    assert 'automatic_matrix_summary' not in a
+
+
+@pytest.mark.parametrize('text', [
+    _RESOURCE.replace('apiVersion: v1\n',''),
+    _MARKED_VERSION.replace('kind: ConfigMap\n',''),
+    _MARKED_VERSION.replace(': v1\n',': null\n'),
+    _MARKED_VERSION.replace('  name: ce-ytt-utf8-bom\n',''),
+    _MARKED_VERSION.replace('  namespace: benchmark','  namespace: []'),
+    _MARKED_VERSION + 'kind: ConfigMap\n',
+    'metadata: [',
+])
+def test_missing_or_unparseable_identity_remains_unobserved(tmp_path, text):
+    a = _render_feedback(tmp_path, text)
+    assert a['public_feedback_note']['status'] == 'UNOBSERVED'
+    assert 'automatic_matrix_summary' not in a
+
+
+@pytest.mark.parametrize('kwargs', [{'automatic':False}, {'matrix':False},
+                                    {'clipped':True}, {'wrong':True}])
+def test_new_key_diagnostic_requires_the_exact_automatic_matrix_result(tmp_path, kwargs):
+    a = _render_feedback(tmp_path, _MARKED_VERSION, **kwargs)
+    assert a['public_feedback_note']['status'] == 'UNOBSERVED'
+    assert 'automatic_matrix_summary' not in a
+
+
+def test_identity_diagnostic_is_shared_by_single_resource_renderers():
+    from base64 import b64encode
+    from contractedge.graph_repair.harness import rendered_checks as rendered
+    bad = _MARKED_VERSION.replace("ce-ytt-utf8-bom", "contractedge-cdk8s-trigger")
+    row = {'exit_code': 0, 'files': [{'yaml_b64': b64encode(bad.encode()).decode()}]}
+    with pytest.raises(ValueError, match="Incomplete object identity"):
+        rendered.issues('annotation', 'trigger', row)
+    assert rendered.issues('annotation', 'trigger', row, report_marked_keys=True) == [rendered.MARKED_KEY]
+    assert rendered.issues('annotation', 'trigger', {**row, 'exit_code':1},
+                           report_marked_keys=True) == ['render_failed']
+
+
+def test_untrusted_values_never_become_matrix_key_diagnostics(tmp_path):
+    text = _RESOURCE.replace('rendered: declarative', 'rendered: "prefix \ufeffapiVersion private-value"')
+    out = _render_feedback(tmp_path, text)
+    assert out['public_feedback_note']['failed_fields_by_mode']['trigger'] == ['ConfigMap.data']
+    summary = out['automatic_matrix_summary']
+    assert 'U+FEFF' not in summary and 'private-value' not in summary

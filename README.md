@@ -2,8 +2,10 @@
 
 `develop-system` 交付当前采用的普通 Live 与完整研究组合，包括 PR #38 已集成的公开输入与执行兼容。普通组保留原生 Bash 和公共工具。研究组增加真实 B′、有界源码取材、strict literal-C、公开检查选择或弃权、候选检查及独立 reducer。两组共用统一预算、监督、停写、封存与干净重放。
 
-固定数据集包含 150 案（含 R2 v2.1 追加冻结的 8 案、R1 v4.3 新增的 `RW-CAND-166` 和 R2 v2.2 追加的 `RW-SOURCE-CONTROLLER-1904`）。150 案已通过双组配置加载，92 案有双组真实公开执行及重放证据，50 案具备完整双组资格。R1 v4.3 的 30 案（沿用 29 案加 166）和 R2 的 30 案已登记评分锁（`RW-ARGO-ROLLOUTS-4604` 经原生结果合同）。完整资格仍以当前设备、管理员资产和实际实验授权为前提。整体效果仍在研究中。
+固定数据集包含 150 案（含 R2 v2.1 追加冻结的 8 案、R1 v4.3 新增的 `RW-CAND-166` 和 R2 v2.2 追加的 `RW-SOURCE-CONTROLLER-1904`）。本版已为 150 案登记两组分阶段资源。既有资格记录中，92 案有双组真实公开执行及重放证据，50 案具备完整双组资格。新增资源表不改变既有资格记录。R1 v4.3 的 30 案（沿用 29 案加 166）和 R2 的 30 案已登记评分锁（`RW-ARGO-ROLLOUTS-4604` 经原生结果合同）。完整资格仍以当前设备、管理员资产和实际实验授权为前提。整体效果仍在研究中。
 
+- [研究组 M0–M7 模块分工与流程图](docs/RESEARCH_150_ZH.md#模块分工)
+- [新研究组 150 案统一配置、逐案核验与分批导出](docs/RESEARCH_150_ZH.md) · [固定研究组选案](docs/research/RESEARCH_150.v1.json)
 - [协作者安装、运行与无付费冒烟](docs/COLLABORATOR_SETUP_ZH.md)
 - [发布源、方法与资格口径](RELEASE_SOURCE_VERIFICATION.md)
 - [150 案逐案接入状态](system/release/CASE_QUALIFICATION.json) · [R1/R2 评分登记](docs/R1R2_SCORE_LOCKS_ZH.md)

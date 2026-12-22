@@ -11,7 +11,7 @@ from contractedge.dataset.benchmark import file_sha
 from contractedge.execution import frozen_scratch
 from contractedge.execution.live_supervision import require_successful_exit
 from contractedge.execution.process_receipt import process_identity
-from contractedge.graph_repair.harness import delivery_isolation, investigation, ordinary_batch, post_edit_public_pair, public_feedback
+from contractedge.graph_repair.harness import delivery_isolation, investigation, ordinary_batch, post_edit_public_pair, public_feedback, rerun_standard
 
 SCHEMA = 'contractedge.release_ordered_round.v1'
 INDEX = 'ROUND.json'
@@ -46,6 +46,11 @@ def ordered_round(root, batches, selection_sha256, commit, *, delivery_policy=No
     if wait_policy not in (None,WAIT_POLICY):
         raise ValueError('Unsupported resource admission policy')
     calls = post_edit_public_pair.selection_call_limit(selection)
+    standard = rerun_standard.selection_enabled(selection)
+    limits = rerun_standard.arm_limits(standard)
+    expected_price = rerun_standard.LIMIT_CNY if standard else '7.20'
+    if standard:
+        calls = limits['calls_per_arm']
     if mode == ordinary_batch.RESEARCH_MODE:
         research_selection.validate(selection)
         if len(selection['units']) != len(batches):
@@ -76,8 +81,14 @@ def ordered_round(root, batches, selection_sha256, commit, *, delivery_policy=No
                         or profile.get(option.FIELD) != expected):
                     raise ValueError('Research option differs from ordered selection')
                 option.validate(profile)
-            if (profile['budget']['calls'] != calls or profile['pricing']['limit_cny'] != '7.20'
-                    or profile['request_capacity']['fee_limit_micro_cny'] != 300_000):
+            if rerun_standard.enabled(profile) != standard or plan.get(rerun_standard.FIELD) != (
+                    rerun_standard.VERSION if standard else None):
+                raise ValueError('Every round unit must follow the selection rerun standard')
+            if standard:
+                rerun_standard.validate(profile)
+            if (profile['budget']['calls'] != calls
+                    or profile['pricing']['limit_cny'] != expected_price
+                    or profile['request_capacity']['fee_limit_micro_cny'] != limits['reservation_micro_cny']):
                 raise ValueError('Unit budget differs from the round limits')
             phases.append(row['phases'])
         units.append({'number': number, 'freeze_sha256': digest, 'slots': slot_identities(plan)})
@@ -102,9 +113,10 @@ def ordered_round(root, batches, selection_sha256, commit, *, delivery_policy=No
                 'recovery_policy':'same-candidate-copy-no-provider-no-score.v1',
                 'max_isolated_cache_failures':1,
                 'retained_resource_policy':'statvfs-live-all-retention-and-frozen-suffix.v1'} if delivery_policy else {}),
+            **({rerun_standard.FIELD: rerun_standard.VERSION} if standard else {}),
             'limits': {
-                'calls_per_arm': calls, 'reservation_micro_cny': 300_000, 'arm_micro_cny': 7_200_000,
-                'total_calls': len(phases)*calls, 'total_micro_cny': len(phases)*7_200_000,
+                **limits, 'calls_per_arm': calls,
+                'total_calls': len(phases)*calls, 'total_micro_cny': len(phases)*limits['arm_micro_cny'],
                 'scores': len(phases)}}
 
 
@@ -266,6 +278,22 @@ def check_prior_unit(batch, prior, digest, *, qualification, completed_only=Fals
     check_completed(batch, prior, qualification=qualification, round_digest=digest)
 
 
+def verify_standard(selection, index, plan):
+    """Recheck opt-in and the aggregate limits at the existing ordered-round gate."""
+    field = rerun_standard.FIELD
+    if not rerun_standard.selection_enabled(selection):
+        if field in index or field in plan:
+            raise ValueError('Unselected rerun standard')
+        return
+    mode = selection['mode']
+    sizes = [len(unit['arm_order']) for unit in selection['units']]
+    if (any(row.get(field) != rerun_standard.VERSION or row.get('mode') != mode for row in (index, plan))
+            or [len(unit['slots']) for unit in index['units']] != sizes
+            or index['limits'] != rerun_standard.round_limits(True, sum(sizes))
+            or any(type(n) is not int for n in index['limits'].values())):
+        raise ValueError('Ordered unit or budget differs from selected rerun standard')
+
+
 def verify(plan, batch, digest, round_digest, *, predecessor=True, slot=None, resources=True, qualification=False):
     unit = plan.get('round_unit')
     if unit is None:
@@ -293,6 +321,7 @@ def verify(plan, batch, digest, round_digest, *, predecessor=True, slot=None, re
                 ['git','-C',str(SYSTEM),'rev-parse','HEAD'],text=True).strip()):
         raise ValueError('Ordered round or unit identity differs')
     selection = ordinary_batch.read(root/'SELECTION.json')
+    verify_standard(selection, index, plan)
     if index.get('resource_wait_policy')!=selection.get('resource_wait_policy'):
         raise ValueError('Frozen resource admission policy differs')
     from baseline_first_batch_continuation import verify as verify_recovery_tail

@@ -99,7 +99,8 @@ def behavior_section(v) -> str:
     return '\n'.join(parts + ['', ''])
 
 
-def agent_config(live_yaml: str, variant, *, formal_live=False, prefer_m2=False, published_build_only=False) -> dict:
+def agent_config(live_yaml: str, variant, *, formal_live=False, prefer_m2=False, published_build_only=False,
+                 keep_live_tools=False) -> dict:
     config = yaml.safe_load(live_yaml)
     cfg = copy.deepcopy(config['agent'])
     if variant.prompt == 'graph':
@@ -109,7 +110,9 @@ def agent_config(live_yaml: str, variant, *, formal_live=False, prefer_m2=False,
     elif variant.prompt != 'live':
         raise ValueError(f'unknown prompt {variant.prompt!r}')
     if published_build_only:
-        cfg = published_build_config(cfg)
+        cfg = published_build_config(cfg, keep_live_tools=keep_live_tools)
+    elif keep_live_tools:
+        raise ValueError('Keeping Live tools only modifies the published-build route')
     if getattr(variant, 'behavior_requirements', False):
         template = cfg['instance_template']
         end = template.index(END)
@@ -143,12 +146,18 @@ PUBLISHED_BUILD_WORKFLOW = f"""## Recommended Workflow
 """
 
 
-def published_build_config(settings: dict) -> dict:
-    """Align the native Live workflow and feedback with the build-only route."""
+def published_build_config(settings: dict, *, keep_live_tools: bool = False) -> dict:
+    """Align the native Live workflow and feedback with the build-only route.
+
+    ``keep_live_tools`` (rerun standard v3) replaces only the workflow section
+    and keeps Live's runtime tool-creation guidance and reflection prompt.
+    """
     template = settings['instance_template']
     start = template.index(START)
     end = template.index(END, start)
     template = template[:start] + PUBLISHED_BUILD_WORKFLOW + template[end:]
+    if keep_live_tools:
+        return {**settings, 'instance_template': template}
     template = template.replace(
         'You can execute bash commands and edit files to implement the necessary changes.',
         'Use Bash to inspect the workspace. Any example or file-writing action is subject to the case edit policy.',

@@ -9,7 +9,11 @@ FIELD = 'research_investigation'
 VERSION = 'investigation-window-v1'
 EFFICIENT = 'investigation-window-v2'
 ADAPTIVE = 'investigation-window-v3'
-VERSIONS = (VERSION, EFFICIENT, ADAPTIVE)
+RECOVERY = 'investigation-window-v7'
+EVIDENCE = 'investigation-window-v8'
+RECOVERIES = (RECOVERY, EVIDENCE)
+ADAPTIVE_VERSIONS = (ADAPTIVE, *RECOVERIES)
+VERSIONS = (VERSION, EFFICIENT, *ADAPTIVE_VERSIONS)
 PUBLIC_WIRE_BYTES = 3072
 PUBLIC_TAIL = 320
 PAGE = live_source.READ_PRESENTATION_BYTES
@@ -54,6 +58,19 @@ def budget_before_observation(model, messages):
     available = profile['request_capacity']['context_limit'] - profile['model']['max_output_tokens']
     return (max(0, profile['budget']['calls'] - model.n_calls),
             max(0, available - sum(len(m['content'].encode()) for m in messages)))
+
+
+def usage_pressure(model):
+    """A warning from the latest settled Live usage; never an admission rule."""
+    anchor = getattr(model, 'anchor', None)
+    if not anchor:
+        return None
+    remaining = model.budget.max_tokens - model.budget.reserved_tokens
+    last = anchor[2]
+    output = model.profile['model']['max_output_tokens']
+    if type(last) is int and last > 0 and 0 < remaining < 7 * (last + output):
+        return {'remaining': remaining, 'last_total': last, 'max_output': output}
+    return None
 
 
 def budget_note(calls, space):

@@ -10,6 +10,14 @@ from contractedge.retrieval.live_source import READ_PRESENTATION_FIELD, READ_PRE
 MODE = 'post-edit-public-pair'
 SCHEMA = 'contractedge.post_edit_public_pair.v1'
 POLICY = 'post-edit-public-validation-v1'
+HELM_POLICY = 'post-edit-helm-inspection-v1'
+HELM_INPUT_POLICY = 'post-edit-helm-inspection-v2'
+HELM_LOG_POLICY = 'post-edit-helm-inspection-v3'
+HELM_RECHECK_POLICY = 'post-edit-helm-inspection-v4'
+HELM_POLICIES = (HELM_POLICY, HELM_INPUT_POLICY, HELM_LOG_POLICY, HELM_RECHECK_POLICY)
+MATRIX_POLICY = 'post-edit-public-matrix-v2'
+SERIAL_POLICIES = (*HELM_POLICIES, MATRIX_POLICY)
+AUTOMATIC_POLICIES = (POLICY, *SERIAL_POLICIES)
 MARKER = 'post_edit_public_pair'
 OPTION = 'post_edit_public_validation'
 LOCATOR_FIELD = 'public_dependency_locator'
@@ -105,7 +113,18 @@ def paired_call_limit(profile):
 def verify_profile(profile, arm, *, qualification=False, marker=None):
     policy = policy_for(profile)
     research_opt_in = policy == RESEARCH_OPT_IN
+    helm = research_opt_in and profile.get(OPTION) in HELM_POLICIES
+    matrix = profile.get(OPTION) == MATRIX_POLICY
+    if matrix:
+        from contractedge.graph_repair.harness import investigation, public_feedback
+        if (not research_opt_in or profile.get(public_feedback.FIELD) != public_feedback.FOCUSED
+                or profile.get(investigation.FIELD) not in investigation.ADAPTIVE_VERSIONS
+                or profile.get('case', {}).get('id') not in public_feedback.rules(public_feedback.FOCUSED)):
+            raise ValueError('Matrix summary requires an explicit registered research slot')
     order = CASE_ORDER if research_opt_in else registered_case_order(policy)
+    if helm:
+        from contractedge.graph_repair.harness import helm_inspection
+        helm_inspection.verify_profile(profile)
     if research_opt_in:
         from contractedge.graph_repair.harness import public_feedback
         if public_feedback.FIELD in profile:
@@ -118,7 +137,7 @@ def verify_profile(profile, arm, *, qualification=False, marker=None):
         if policy == PRODUCT_READ_PAIR and arm == 'TREATMENT':
             expected[READ_PRESENTATION_FIELD] = READ_PRESENTATION_VERSION
     elif arm == 'TREATMENT' or policy == LOCATOR_PAIR or research_opt_in:
-        expected[OPTION] = POLICY
+        expected[OPTION] = profile[OPTION] if (helm or matrix) else POLICY
     if arm == 'TREATMENT' and policy == LOCATOR_PAIR:
         expected[LOCATOR_FIELD] = LOCATOR_VERSION
     if research_opt_in and LOCATOR_FIELD in profile:
@@ -130,12 +149,12 @@ def verify_profile(profile, arm, *, qualification=False, marker=None):
             or (profile.get('fusion_pair', {}).get('arm') != arm
                 and not (qualification and arm == 'TREATMENT' and 'fusion_pair' not in profile
                          and profile['pricing']['usage_kind'] == 'SYNTHETIC_LOCAL'))
-            or profile.get('case', {}).get('id') not in order
+            or (not helm and profile.get('case', {}).get('id') not in order)
             or profile.get('public_execution_feedback') != 'public-execution-receipt-v1'
             or 'post_edit_public_bridge_hint' in profile
             or not isinstance(profile.get('research_fusion'), dict)
-            or profile.get('shared_public', {}).get('kind') != (
-                'published-build' if policy in PRODUCT_POLICIES else 'published-bridge')
+            or (not helm and profile.get('shared_public', {}).get('kind') != (
+                'published-build' if policy in PRODUCT_POLICIES else 'published-bridge'))
             or (policy in PRODUCT_POLICIES and profile['shared_public']['scenario'] != kubebuilder_product.SCENARIO)
             or (policy == PRODUCT_READ_PAIR and not profile.get('m2', {}).get('m2_retrieval'))
             or profile['research']['m4'] != {'kind': 'unregistered'}
@@ -201,12 +220,16 @@ def verify_paid_freeze(profile, profile_path, out, freeze_path, authorization):
                     or authorization['max_calls'] != profile['budget']['calls']):
                 raise ValueError('Product follow-up authorization differs from the frozen request limit')
     allowed_modes = ('pairs', 'research') if research_opt_in else (MODE,)
+    if profile.get(OPTION) == MATRIX_POLICY and frozen['mode'] != 'research':
+        raise ValueError('Automatic matrix feedback requires a research-only selection')
+    if profile.get(OPTION) in HELM_POLICIES and frozen['mode'] != 'research':
+        raise ValueError('Automatic Helm inspection requires a research-only selection')
     if frozen['mode'] == 'research':
         # The serial release has one independently approved research slot per case.
         selection = Path(frozen['round_unit']['root'])/'SELECTION.json'
         if (frozen['files'].get(str(selection)) != file_sha(selection)
                 or json.loads(selection.read_bytes())['research_case_options'].get(
-                    profile['case']['id'], {}).get(OPTION) != POLICY):
+                    profile['case']['id'], {}).get(OPTION) != profile.get(OPTION)):
             raise ValueError('Unregistered research-only automatic validation')
     if (frozen['mode'] not in allowed_modes
             or (not research_opt_in and frozen.get(MARKER) != policy)

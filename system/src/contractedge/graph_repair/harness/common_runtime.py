@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import time
 import uuid
@@ -10,7 +11,7 @@ from minisweagent.agents.default import TerminatingException
 from minisweagent.environments.docker import DockerEnvironment
 
 from contractedge.execution.public import has_candidate_build_failure
-from contractedge.graph_repair.harness import investigation
+from contractedge.graph_repair.harness import investigation, rerun_standard
 from contractedge.graph_repair.state import append_jsonl, write_json
 from contractedge.retrieval import live_source
 from contractedge.source.snapshot import compute_snapshot
@@ -61,7 +62,8 @@ class CommonEnvironment(DockerEnvironment):
     """Use the upstream Live shell executor, with controller-owned lifecycle."""
 
     def __init__(self, *, image, source, inputs, runner, workspace, out, shell_env, profile,
-                 action_deadline, final_deadline, candidate_checks=None, source_reader=None, source_writable=True, literal_policy=None):
+                 action_deadline, final_deadline, candidate_checks=None, source_reader=None, source_writable=True, literal_policy=None,
+                 recovery_task=None):
         self.name = 'ce-common-' + uuid.uuid4().hex
         self.source, self.inputs = source, inputs
         self.runner, self.workspace, self.out = runner, workspace, out
@@ -83,10 +85,21 @@ class CommonEnvironment(DockerEnvironment):
         self.present_m2_reads = (profile.get(live_source.READ_PRESENTATION_FIELD) == live_source.READ_PRESENTATION_VERSION)
         investigation.validate(profile)
         self.window = None
+        self.recovery = None
         if investigation.FIELD in profile:
             version = profile[investigation.FIELD]
             self.window = investigation.Window(out / 'tools.jsonl', efficient=version == investigation.EFFICIENT,
-                                               adaptive=version == investigation.ADAPTIVE)
+                                               adaptive=version in investigation.ADAPTIVE_VERSIONS)
+            if version in investigation.RECOVERIES:
+                from contractedge.graph_repair.harness.source_recovery import Recovery
+                if (not isinstance(recovery_task, str) or not recovery_task.strip() or source_reader is None
+                        or source_writable or candidate_checks is None or literal_policy is None):
+                    raise ValueError('Recovery requires a public task, read-only shell, M2 and checked literal edits')
+                if version == investigation.EVIDENCE:
+                    from contractedge.graph_repair.harness.evidence_recovery import EvidenceRecovery
+                    self.recovery = EvidenceRecovery(recovery_task)
+                else:
+                    self.recovery = Recovery(recovery_task)
         self.literal_policy = literal_policy
         if literal_policy is not None and (source_writable or candidate_checks is None):
             raise ValueError('Literal actions require a read-only Shell and checked candidate boundary')
@@ -94,17 +107,40 @@ class CommonEnvironment(DockerEnvironment):
             raise ValueError('M2 requires the formal research candidate identity boundary')
         self.candidate_paused = False
         self.post_edit_public = None
+        self.rerun_standard = rerun_standard.enabled(profile)
         self.mounts = {
             '/testbed': (source, source_writable),
             '/testbed/.git': (source / '.git', False),
             '/inputs': (inputs, False),
         }
         resources = profile['resources']
+        extra_env = {}
+        self.cache_root = None
+        tmpfs = 'size=256m'
+        if self.rerun_standard:
+            # Build caches live on a disposable per-run disk directory outside
+            # /testbed and the output tree, never on the memory-backed /tmp.
+            self.cache_root = out.parent / (out.name + '.method-cache')
+            self.cache_root.mkdir(mode=0o700)
+            self.cache_root = self.cache_root.resolve(strict=True)
+            for name in rerun_standard.CACHE_DIRS:
+                (self.cache_root / name).mkdir()
+                # The image user may differ from the rootless daemon owner.
+                (self.cache_root / name).chmod(0o777)
+            self.cache_root.chmod(0o755)
+            self.mounts[rerun_standard.CACHE_MOUNT] = (self.cache_root, True)
+            extra_env = {**rerun_standard.GO_ENV, **rerun_standard.CACHE_ENV, **rerun_standard.PYTHON_ENV}
+            tmpfs = f"size={resources['tmp_bytes']}"
         args = ['--pull=never', '--network=none', '--read-only', '--cap-drop=ALL', '--no-healthcheck',
                 '--security-opt=no-new-privileges:true', '--ipc=private',
-                '--tmpfs=/tmp:rw,nosuid,nodev,size=256m,mode=1777',
+                f'--tmpfs=/tmp:rw,nosuid,nodev,{tmpfs},mode=1777',
                 f"--memory={resources['memory_bytes']}", f"--cpus={resources['cpus']}",
                 f"--pids-limit={resources['pids']}"]
+        self.main_pid = None
+        if self.rerun_standard:
+            # docker-init becomes PID 1 and reaps killed or orphaned processes,
+            # which the bare `sleep infinity` entrypoint never does.
+            args.insert(0, '--init')
         for target, (path, writable) in self.mounts.items():
             if ',' in str(path):
                 raise ValueError('Method mount paths may not contain commas')
@@ -115,7 +151,7 @@ class CommonEnvironment(DockerEnvironment):
             timeout=profile['tools']['shell_seconds'],
             # Imports used by verification tools must not create candidate files.
             env={**shell_env, 'HOME': '/tmp', 'PYTHONDONTWRITEBYTECODE': '1', 'GIT_CONFIG_COUNT': '1',
-                 'GIT_CONFIG_KEY_0': 'safe.directory', 'GIT_CONFIG_VALUE_0': '/testbed'},
+                 'GIT_CONFIG_KEY_0': 'safe.directory', 'GIT_CONFIG_VALUE_0': '/testbed', **extra_env},
         )
 
     def _start_container(self):
@@ -182,6 +218,11 @@ class CommonEnvironment(DockerEnvironment):
                                                 'mounts': mounts, 'network': host['NetworkMode'],
                                                 'readonly_root': host['ReadonlyRootfs']})
         self.docker('start', self.container_id, deadline=end)
+        if self.rerun_standard:
+            if not inspected['HostConfig'].get('Init'):
+                raise ValueError('The rerun method container must run under docker-init')
+            self.main_pid = self.resident_pid(end)
+            write_json(self.out / 'container_init.json', {'init': True, 'resident_pid': self.main_pid})
         platform_info = self.probe_platform(end)
         write_json(self.out / 'container_platform.json', platform_info)
         self.accepting = True
@@ -199,15 +240,52 @@ class CommonEnvironment(DockerEnvironment):
         if before:
             if self.container_id is not None and before != [self.container_id]:
                 raise ValueError('The owned container identity changed')
+            if self.cache_root is not None:
+                self.clear_cache(before[0], deadline)
             self.docker('rm', '-f', before[0], deadline=deadline)
         after = self.docker('ps', '-aq', '--no-trunc', *selector, deadline=deadline).split()
         if after or not self.public_closure_confirmed:
             raise ValueError('Writer closure not confirmed')
         self.container_id = None
+        if self.cache_root is not None:
+            # Disposable build cache; never part of the delivery or evidence.
+            shutil.rmtree(self.cache_root, ignore_errors=True)
+            write_json(self.out / 'method_cache_cleanup.json',
+                       {'path': str(self.cache_root), 'removed': not self.cache_root.exists()})
         record = {'status': 'CONFIRMED', 'dispatch_closed': True, 'removed': before, 'remaining': after,
                   'confirmed_at_monotonic': time.monotonic()}
         write_json(self.out / 'writer_closure.json', record)
         return record
+
+    def clear_cache(self, container_id, deadline):
+        """Remove cache contents as the image user that created them (best effort)."""
+        self.docker('unpause', container_id, deadline=deadline, check=False)
+        self.docker('exec', container_id, 'sh', '-c',
+                    f'find {rerun_standard.CACHE_MOUNT} -mindepth 2 -delete', deadline=deadline, check=False)
+
+    # Children of PID 1 right after start: only the resident `sleep infinity`.
+    RESIDENT_SCRIPT = ('for d in /proc/[0-9]*; do p=${d#/proc/}; '
+                       'set -- $(cat "$d/stat" 2>/dev/null); [ "$4" = 1 ] && echo "$p"; done; exit 0')
+
+    def resident_pid(self, deadline):
+        found = self.docker('exec', self.container_id, 'sh', '-c', self.RESIDENT_SCRIPT, deadline=deadline).split()
+        if len(found) != 1 or not found[0].isdigit():
+            raise ValueError('Could not identify the resident method-container process')
+        return int(found[0])
+
+    def kill_timed_out(self, deadline):
+        """Terminate every process the timed-out command left in the container.
+
+        Killing the ``docker exec`` client does not stop the command itself.
+        Every process except docker-init (PID 1), the resident sleep and the
+        killing shell receives SIGKILL; docker-init reaps them.
+        """
+        if self.main_pid is None:
+            raise ValueError('The resident process is unknown')
+        script = ('for d in /proc/[0-9]*; do p=${d#/proc/}; '
+                  f'[ "$p" = 1 ] || [ "$p" = {self.main_pid} ] || [ "$p" = "$$" ] || kill -KILL "$p" 2>/dev/null; '
+                  'done; exit 0')
+        return self.docker('exec', self.container_id, 'sh', '-c', script, deadline=deadline, check=False)
 
     def public_execution_receipt(self, output, result):
         path = output / 'observation.json'
@@ -289,6 +367,10 @@ class CommonEnvironment(DockerEnvironment):
         if record['output'] != visible:
             record['model_output'] = visible
         note = self.window.note(record, *budget)
+        if getattr(self, 'recovery', None):
+            note += self.recovery.observe(
+                record, shell=shell, source=self.candidate_checks.previous_source,
+                reader=self.source_reader, refs=self.window.refs, budget=budget)
         record['investigation_budget'] = note
         return {**result, 'output': visible, 'investigation_budget': note}
 
@@ -298,8 +380,8 @@ class CommonEnvironment(DockerEnvironment):
         self.tool_count += 1
         started = time.monotonic()
         record = {'sequence': self.tool_count, 'command': command, 'start_monotonic': started}
+        public = command.strip() == 'ce-public'
         try:
-            public = command.strip() == 'ce-public'
             limit = self.public_seconds if public else self.config.timeout
             if timeout is not None:
                 limit = min(limit, timeout)
@@ -362,6 +444,8 @@ class CommonEnvironment(DockerEnvironment):
                 if verdict['edits_applied']:
                     if window and verdict['candidate_snapshot'] != verdict['before_snapshot']:
                         window.edited()
+                        if getattr(self, 'recovery', None):
+                            self.recovery.edited()
                     self.observe_candidate(record, result, deadline=min(
                         self.action_deadline, time.monotonic() + self.public_seconds))
                     if self.post_edit_public is not None and feedback and feedback.block_auto:
@@ -373,6 +457,13 @@ class CommonEnvironment(DockerEnvironment):
                             if window and window.adaptive:
                                 automatic = window.public(record, self.candidate_checks.previous_source,
                                                           automatic, automatic=True)
+                            from contractedge.graph_repair.harness import post_edit_public_pair as post
+                            profile = getattr(self.post_edit_public, 'profile', {})
+                            if profile.get(post.OPTION) in post.HELM_POLICIES:
+                                from contractedge.graph_repair.harness import helm_inspection
+                                automatic = helm_inspection.project(
+                                    record, automatic, profile, self.runner.public_root,
+                                    self.out / 'public-checks' / str(self.tool_count), inputs=self.inputs)
                             result['automatic_public_feedback'] = automatic
                             record['automatic_public_observation'] = str(
                                 self.out / 'public-checks' / str(self.tool_count) / 'observation.json')
@@ -411,7 +502,16 @@ class CommonEnvironment(DockerEnvironment):
             if public and feedback:
                 feedback.observe(record, result, self.candidate_checks.previous_source)
             if public and window and window.adaptive:
-                return window.public(record, self.candidate_checks.previous_source, result, automatic=False)
+                source = self.candidate_checks.previous_source
+                visible = window.public(record, source, result, automatic=False)
+                from contractedge.graph_repair.harness import post_edit_public_pair as post
+                profile = getattr(self.post_edit_public, 'profile', {})
+                if profile.get(post.OPTION) == post.HELM_RECHECK_POLICY and 'public_log_page' in record:
+                    from contractedge.graph_repair.harness import helm_inspection
+                    return helm_inspection.project_recheck(
+                        record, visible, profile, self.runner.public_root, output,
+                        source=source, source_root=self.source, inputs=self.inputs)
+                return visible
             if window and not public:
                 from contractedge.graph_repair.agent import ContractGraphAgent
                 if not ContractGraphAgent._marked(result):
@@ -421,6 +521,23 @@ class CommonEnvironment(DockerEnvironment):
             partial = exc.stdout or b''
             record['output'] = partial.decode(errors='replace') if isinstance(partial, bytes) else partial
             record['status'] = 'TOOL_TIMEOUT'
+            if self.rerun_standard and not public and time.monotonic() < self.action_deadline:
+                # Upstream Live behavior: report the timeout and keep the loop
+                # running. The command's processes are terminated first.
+                try:
+                    cleanup = min(self.action_deadline, time.monotonic() + 20)
+                    self.kill_timed_out(cleanup)
+                    if self.candidate_checks is not None:
+                        check_deadline = min(self.action_deadline, time.monotonic() + self.public_seconds)
+                        self.docker('pause', self.container_id, deadline=check_deadline)
+                        self.candidate_paused = True
+                        self.observe_candidate(record, {}, deadline=check_deadline)
+                except (OSError, ValueError, subprocess.SubprocessError, ToolStop) as cleanup_error:
+                    self.accepting = False
+                    record['error'] = f'timeout cleanup failed: {cleanup_error}'
+                    raise ToolStop('Tool timeout cleanup failed and further dispatch was closed') from exc
+                record['status'] = 'TOOL_TIMEOUT_CONTINUED'
+                raise
             self.accepting = False
             raise ToolStop('Tool timed out and further dispatch was closed') from exc
         except (OSError, ValueError, subprocess.CalledProcessError, ToolStop) as exc:

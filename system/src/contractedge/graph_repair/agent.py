@@ -243,7 +243,11 @@ class ContractGraphAgent(DefaultAgent):
 
     def render_automatic_public(self, output):
         from contractedge.graph_repair.harness.post_edit_public import FEEDBACK_LABEL
-        return FEEDBACK_LABEL + self.render_template(self.config.action_observation_template, output=output)
+        from contractedge.graph_repair.harness import post_edit_public_pair as post
+        profile = getattr(getattr(self.env, 'post_edit_public', None), 'profile', {})
+        label = ('Controller-initiated public Helm render:\n'
+                 if profile.get(post.OPTION) in post.HELM_POLICIES else FEEDBACK_LABEL)
+        return label + self.render_template(self.config.action_observation_template, output=output)
 
     def quote_automatic_public(self, edit, snapshot):
         # The frozen native template shows at most 10,000 log characters. A
@@ -277,6 +281,10 @@ class ContractGraphAgent(DefaultAgent):
             self.env.public_feedback.project(self.messages[-1]['content'], result['public_feedback_note'])
         if 'automatic_public_feedback' in result:
             text = self.render_automatic_public(result['automatic_public_feedback'])
+            # Include the optional controller summary in the actual delivery digest.
+            if ('automatic_matrix_summary' in result
+                    and getattr(self.env.public_feedback, 'matrix_summary', False)):
+                text += result['automatic_matrix_summary']
             self.env.post_edit_public.rendered_feedback(text)
             self.add_message('user', text)
         return result

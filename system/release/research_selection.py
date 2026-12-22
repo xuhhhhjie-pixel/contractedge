@@ -3,13 +3,15 @@ import json
 from pathlib import Path
 
 from contractedge.dataset.benchmark import file_sha
-from contractedge.graph_repair.harness import investigation, ordinary_batch, public_feedback
+from contractedge.execution import field_observation
+from contractedge.graph_repair.harness import investigation, ordinary_batch, public_feedback, rerun_standard
 from contractedge.graph_repair.harness import post_edit_public_pair as post
 
 FIELD = 'research_case_options'
-OPTIONS = {post.LOCATOR_FIELD: post.LOCATOR_VERSION, post.OPTION: post.POLICY}
+OPTIONS = {post.LOCATOR_FIELD: post.LOCATOR_VERSION, post.OPTION: post.POLICY,
+           field_observation.OPTION: field_observation.VERSION}
 FIELDS = {'mode', FIELD, 'units', investigation.FIELD, public_feedback.FIELD, 'resource_wait_policy',
-          'calls_per_arm', 'delivery_policy'}
+          'calls_per_arm', 'delivery_policy', rerun_standard.FIELD}
 UNIT_FIELDS = {'planning_unit', 'planning_seed_only', 'case_order', 'arm_order'}
 
 
@@ -32,6 +34,7 @@ def validate(data):
             or data.get(public_feedback.FIELD) not in public_feedback.VERSIONS
             or post.selection_call_limit(data) != post.DEFAULT_CALLS):
         raise ValueError('Expected an ordered research-only selection with explicit methods')
+    rerun_standard.selection_enabled(data)
     cases = set()
     for number, item in enumerate(units, 1):
         if (type(item) is not dict or set(item) != UNIT_FIELDS
@@ -49,6 +52,29 @@ def validate(data):
         raise ValueError('Provide one explicit option record per research case')
     eligible = set(post.CASE_ORDER) | set(public_feedback.rules(data[public_feedback.FIELD]))
     for cid, row in policies.items():
+        if type(row) is dict and field_observation.OPTION in row:
+            if (set(row) != {field_observation.OPTION}
+                    or field_observation.registered(cid, row[field_observation.OPTION]) is None
+                    or data[investigation.FIELD] not in investigation.ADAPTIVE_VERSIONS
+                    or data[public_feedback.FIELD] != public_feedback.FOCUSED):
+                raise ValueError('Field observations require a dedicated registered research build')
+            continue
+        if type(row) is dict and row.get(post.OPTION) == post.MATRIX_POLICY:
+            if (set(row) - {post.OPTION, post.LOCATOR_FIELD}
+                    or (post.LOCATOR_FIELD in row and row[post.LOCATOR_FIELD] != post.LOCATOR_VERSION)
+                    or data[investigation.FIELD] not in investigation.ADAPTIVE_VERSIONS
+                    or data[public_feedback.FIELD] != public_feedback.FOCUSED
+                    or cid not in public_feedback.rules(public_feedback.FOCUSED)):
+                raise ValueError('Automatic matrix feedback needs a registered public research scenario')
+            continue
+        if type(row) is dict and row.get(post.OPTION) in post.HELM_POLICIES:
+            from benchmark_index import R1_HELM_ROUTES, case_index
+            item = case_index().get(cid, {})
+            if (set(row) != {post.OPTION} or data[investigation.FIELD] not in investigation.ADAPTIVE_VERSIONS
+                    or data[public_feedback.FIELD] != public_feedback.FOCUSED
+                    or item.get('track') != 'R1' or item.get('route') not in R1_HELM_ROUTES):
+                raise ValueError('Automatic Helm inspection needs an explicit registered R1 research slot')
+            continue
         if (type(row) is not dict or any(k not in OPTIONS or v != OPTIONS[k] for k, v in row.items())
                 or (post.OPTION in row and cid not in eligible)):
             raise ValueError('Invalid or unregistered research option')
@@ -73,6 +99,9 @@ def verify(plan):
     if plan['files'].get(str(path)) != file_sha(path):
         raise ValueError('Unbound research selection')
     selection = read(path)
+    standard = rerun_standard.selection_enabled(selection)
+    if plan.get(rerun_standard.FIELD) != selection.get(rerun_standard.FIELD):
+        raise ValueError('Research standard differs from selection')
     manifest = Path(plan['resources'])
     resources = read(manifest)
     ordered = [plan['slots'][tag]['slot'] for tag in plan['order']]
@@ -98,7 +127,18 @@ def verify(plan):
                 or profile.get(post.MARKER) != expected or row.get(post.MARKER) != expected
                 or any(profile.get(key) != selection[key] for key in (investigation.FIELD, public_feedback.FIELD))):
             raise ValueError('Frozen research slot or method differs from selection')
+        if profile.get(rerun_standard.FIELD) != selection.get(rerun_standard.FIELD):
+            raise ValueError('Research profile standard differs from selection')
+        if standard:
+            rerun_standard.validate(profile)
         investigation.validate(profile)
         public_feedback.validate(profile)
         if expected:
             post.verify_profile(profile, 'RESEARCH', marker=expected)
+            if options[post.OPTION] in post.HELM_POLICIES:
+                from benchmark_index import case_index
+                entry = case_index()[row['id']]
+                if (profile['case']['dataset_release'] != entry['release']
+                        or any(profile['case'][field] != entry[field]
+                               for field in ('source_sha256', 'task_manifest_sha256'))):
+                    raise ValueError('Helm slot differs from the registered public release')

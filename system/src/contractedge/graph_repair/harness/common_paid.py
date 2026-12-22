@@ -97,6 +97,28 @@ def claim_run(out, binding=None):
 
 
 def validate_profile(profile):
+    from contractedge.graph_repair.harness import rerun_standard
+    if rerun_standard.enabled(profile):
+        # The rerun standard replaces every December limit below. It covers
+        # the funded single ordinary published-build route only.
+        rerun_standard.validate(profile)
+        if profile['pricing']['usage_kind'] != 'PROVIDER_REPORTED':
+            raise ValueError('The rerun standard requires provider-reported usage')
+        if 'fusion_pair' in profile:
+            # Ordered serial rounds: the ordinary arm of a baseline round or the
+            # research arm of a research round, on any registered route.
+            marker = profile['fusion_pair']
+            research = marker.get('arm') == 'RESEARCH'
+            policy = post_edit_public_pair.policy_for(profile)
+            if (set(marker) != {'arm', 'manifest', 'sha256', 'implementation_sha256'}
+                    or marker['arm'] not in ('BASELINE', 'RESEARCH') or 'ordinary_batch' in profile
+                    or ('research' in profile) != research or bool(profile.get('research_fusion')) != research
+                    or any(not re.fullmatch('[a-f0-9]{64}', marker[k]) for k in ('sha256', 'implementation_sha256'))
+                    or policy not in ((None, post_edit_public_pair.RESEARCH_OPT_IN) if research else (None,))):
+                raise ValueError('The rerun standard covers only the arms of ordered baseline and research rounds')
+        elif not profile.get('ordinary_batch') or not published_build(profile):
+            raise ValueError('A standalone rerun slot requires the funded single published-build route')
+        return
     if profile['model'] != MODEL:
         raise ValueError('The paid model profile differs from the admitted DeepSeek Flash settings')
     pricing = profile['pricing']
