@@ -1,6 +1,6 @@
 {
   "adopted_system_commit": "d72a0d63465558a94fb9a79a11b0d011e1938e16",
-  "implementation_sha256": "ef87cb41760fea64a6cc980d7e1bd6a55b37d87fb2dc9295ab883bc6b8624cee",
+  "implementation_sha256": "51e8a131049675d55f22593b306b778257a6de7d80ae3661ffdace9901bdf4ab",
   "dataset_commit": "c23f3baab3e1e59371912b6f783ddbbc37e969e4",
   "m1_projection": "verified-coordinates-v1",
   "m3": "literal-c",
@@ -41,5 +41,7 @@
   "research_second_public_check": "post-edit-helm-inspection-v5 and post-edit-public-matrix-v3 / at most two closed runs on different candidates, explicit research only, default off",
   "research_cited_fields": "public-fields-cited-v1 / registered public production packages only, default off",
   "research150_v2": "research150-v2 / explicit research only, same cases, order and seeds as v1",
-  "research150_v2_selection_sha256": "cfffbb4690efe184982fadb489a50b1f6500b42a7311f81f3d4bc924dd39f0f5"
+  "research150_v2_selection_sha256": "cfffbb4690efe184982fadb489a50b1f6500b42a7311f81f3d4bc924dd39f0f5",
+  "research_revisit_folding": "investigation-window-v10 / explicit ordered research only, default off",
+  "research_stopped_fields": "public-fields-cited-v2 / registered public production packages only, default off"
 }

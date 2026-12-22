@@ -66,3 +66,46 @@ class LoopFold:
         omitted = frozenset().union(*(drop for drop, _ in self.folds.values()))
         return [({**message, 'content': message['content'] + self.folds[i][1]} if i in self.folds else message)
                 for i, message in enumerate(messages) if i not in omitted]
+
+
+class RevisitFold(LoopFold):
+    """Fold a run of turns that only revisit known results (investigation-window-v10).
+
+    A model that leaves one repeated command often alternates between two or three. Each
+    of those turns returns a result already seen on the same source. The first copy of
+    every result stays in the request, so no information is removed.
+    """
+    def __init__(self):
+        super().__init__()
+        self.source, self.seen, self.keep = None, set(), None
+
+    def observe(self, identity, assistant, observation, *, evidence=None, has_edit=False):
+        if identity is None:
+            self.source, self.seen, self.keep = None, set(), None
+            self._reset()
+            return None
+        if identity[0] != self.source:
+            self.source, self.seen, self.keep = identity[0], set(), None
+        previous = self.turns[-1][1] if self.turns else self.keep
+        if identity not in self.seen or previous is None or assistant != previous + 1:
+            # New information, or another message came in between. Keep this turn.
+            self.seen.add(identity)
+            self._reset()
+            self.keep = observation
+            return None
+        self.turns.append((assistant, observation))
+        if evidence:
+            self.evidence = evidence
+        count = len(self.turns)
+        if count < START:
+            return None
+        self.folds[self.keep] = (frozenset(i for turn in self.turns for i in turn), self._note(count, has_edit))
+        return {'kept_observation': self.keep, 'omitted_turns': count, 'insist': count >= INSIST,
+                'evidence': bool(self.evidence)}
+
+    def _note(self, count, has_edit):
+        head, sep, tail = super()._note(count, has_edit).partition('Do not run it again.')
+        assert sep
+        return (f'\n<controller_note>\nThe next {count} actions only repeated commands already run on this source. '
+                'Every result was identical to one shown above, so those turns are omitted here. '
+                'Do not run any earlier command again.' + tail)

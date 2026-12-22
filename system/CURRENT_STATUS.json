@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-research150-v2-20261222.snapshot.json",
-    "snapshot_id": "develop-system-research150-v2-20261222",
-    "scope": "Opt-in research150-v2: request-view folding of exact repeated investigation, a second automatic public check on a later candidate and role-independent verified citations. v1 unchanged. Effect not evaluated.",
+    "snapshot": "docs/development/develop-system-research-revisit-20261223.snapshot.json",
+    "snapshot_id": "develop-system-research-revisit-20261223",
+    "scope": "Opt-in investigation-window-v10 and public-fields-cited-v2: fold any run of already seen results and return the candidate error of a stopped public program. v1 and v2 unchanged. Effect not evaluated.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

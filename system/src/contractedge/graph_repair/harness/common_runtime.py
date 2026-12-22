@@ -105,6 +105,9 @@ class CommonEnvironment(DockerEnvironment):
             if version == investigation.FOLDED:
                 from contractedge.graph_repair.harness.loop_fold import LoopFold
                 self.loop_fold = LoopFold()
+            elif version == investigation.REVISIT:
+                from contractedge.graph_repair.harness.loop_fold import RevisitFold
+                self.loop_fold = RevisitFold()
         self.literal_policy = literal_policy
         if literal_policy is not None and (source_writable or candidate_checks is None):
             raise ValueError('Literal actions require a read-only Shell and checked candidate boundary')
