@@ -1,7 +1,8 @@
 """One review before the first submission is accepted (investigation-window-v12).
 
 The first submission of a run returns the task beside the current diff instead of ending the
-run. The second is always accepted. The controller adds no finding of its own and never edits.
+run. The next one is accepted. An unchanged candidate is held once more, because an empty patch
+cannot fix anything. The controller adds no finding of its own and never edits.
 """
 import os
 from pathlib import Path
@@ -21,17 +22,24 @@ def _clip(text, limit):
             + tail.decode('utf-8', 'ignore'))
 
 
+EMPTY = (
+    'Submission held: the candidate equals the original source, so there is no fix to deliver. The task states a real defect in '
+    'this source. Apply the most plausible complete fix with ce-edit. The controller checks it and you can revise it.',
+    'Submission held a second time: there is still no change. If the code you expected to be wrong is correct, the defect is in '
+    'another function on the same path: a caller, the value passed in, or a sibling branch. Change the most likely one with ce-edit. '
+    'Submitting once more ends the run without a fix.',
+)
+
+
 def message(task, patch):
-    if not patch.strip():
-        return ('Submission held once: the candidate is unchanged, so there is no fix to deliver. '
-                'Apply the smallest complete fix with ce-edit, or submit again to end the run without a patch.')
     return (
         'Submission held once for a final review. Nothing has been judged. The task and the current diff are repeated below.\n\n'
         f'Task:\n{task.strip()}\n\nCurrent diff:\n~~~\n{_clip(patch, DIFF_BYTES).replace("```", chr(39) * 3)}\n~~~\n\n'
         'Assume for a moment that this diff is incomplete. In your THOUGHT, write the two most likely concrete inputs or states, taken '
         'from the task or its control, for which the result would still be wrong. Consider the value on both sides of a comparison, '
         'the producer as well as the consumer, a second caller or resource on the same path, an empty, removed or already '
-        'normalized value, and any doubt you raised earlier and left open. For each one quote the source line that rules it out.\n'
+        'normalized value, and any doubt you raised earlier and left open. For each one quote the source line that rules it out. A build or '
+        'a matching public check covers only its listed samples and rules out nothing else.\n'
         'If you cannot quote that line from this conversation, read exactly that code now. If a case is really wrong, fix it with '
         'ce-edit. If both are ruled out, submit again now with the same command. Do not repeat checks that already passed.')
 
@@ -55,16 +63,22 @@ class SubmitReview:
     def __init__(self, task, source):
         self.task, self.source, self.done = task, source, False
         self.hint = ''
+        self.empty = 0
 
     def before_submit(self, calls, seconds):
         """Return the review once. A run that is short of calls or time submits directly."""
-        if self.done:
+        if self.done and self.empty >= len(EMPTY):
             return None
-        self.done = True
         if calls < MIN_CALLS or seconds < MIN_SECONDS:
             return None
         try:
             patch = current_patch(self.source)
         except (OSError, subprocess.SubprocessError):
             return None
+        if not patch.strip() and self.empty < len(EMPTY):
+            self.empty += 1
+            return EMPTY[self.empty - 1]
+        if self.done or not patch.strip():
+            return None
+        self.done = True
         return message(self.task, patch) + self.hint

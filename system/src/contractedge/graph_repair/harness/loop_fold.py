@@ -75,8 +75,9 @@ class RevisitFold(LoopFold):
     of those turns returns a result already seen on the same source. The first copy of
     every result stays in the request, so no information is removed.
     """
-    def __init__(self):
+    def __init__(self, start=START):
         super().__init__()
+        self.start = start
         self.source, self.seen, self.keep = None, set(), None
 
     def observe(self, identity, assistant, observation, *, evidence=None, has_edit=False):
@@ -97,7 +98,7 @@ class RevisitFold(LoopFold):
         if evidence:
             self.evidence = evidence
         count = len(self.turns)
-        if count < START:
+        if count < self.start:
             return None
         self.folds[self.keep] = (frozenset(i for turn in self.turns for i in turn), self._note(count, has_edit))
         return {'kept_observation': self.keep, 'omitted_turns': count, 'insist': count >= INSIST,

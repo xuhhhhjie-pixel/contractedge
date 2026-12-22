@@ -37,7 +37,8 @@ def lines(output):
 
 class Progress:
     def __init__(self):
-        self.source, self.seen = None, set()
+        self.initial = self.source = None
+        self.seen = set()
         self.stale = self.total = self.steps = self.edits = 0
         self.settled = self.notes = 0
 
@@ -48,6 +49,10 @@ class Progress:
 
     def observe(self, record, source, calls):
         self.steps += 1
+        if self.initial is None and not self.edits:
+            self.initial = source
+        elif source == self.initial:
+            self.edits = 0  # A reverted candidate has no fix to settle on.
         if source != self.source:
             self.source, self.seen = source, set()
         found = lines(record['output'])
@@ -60,7 +65,8 @@ class Progress:
             return ''
         if self.edits:
             self.settled += 1
-            if self.settled in SETTLED:
+            if self.settled in SETTLED or self.stale >= STALE:
+                self.stale = 0
                 record['progress'] = {'kind': 'settled', 'steps': self.settled}
                 return (f' {self.settled} actions since the last edit. If the current diff covers every part of the task and its '
                         'control, submit now. Otherwise edit. More reading does not change the candidate.')

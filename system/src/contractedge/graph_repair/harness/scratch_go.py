@@ -53,14 +53,15 @@ GUIDE = (
     'sources find nothing. The published modules are available through one helper:\n\n'
     '```bash\nsh /ce-cache/try.sh deps\n```\n\nThis unpacks them to /ce-cache/deps/mod, where you can read what a dependency really does '
     'instead of recalling it. To settle a doubt about behavior, write one in-package test outside the repository that covers the '
-    'changed case and its control, and run it against the current candidate:\n\n'
+    'changed case, its control and the hardest input the task allows (repeated, mixed, nested, empty or removed values), and '
+    'run it against the current candidate:\n\n'
     "```bash\ncat > /ce-cache/x_test.go <<'EOF'\npackage example\nimport \"testing\"\nfunc TestX(t *testing.T) { /* fictional */ }\nEOF\n"
     'sh /ce-cache/try.sh ./path/to/example /ce-cache/x_test.go\n```\n\n'
     "The package's own test files are left out, so use the standard library and modules the source already imports. The first compile "
     'can take minutes. If it times out, run the same command again; the cache is kept. This is optional and is not the public check.'
 )
-REVIEW = (' If the doubt is about runtime behavior, one temporary test with /ce-cache/try.sh that covers the changed case and its '
-          'control settles it.')
+REVIEW = (' If the doubt is about runtime behavior, one temporary test with /ce-cache/try.sh that feeds exactly the inputs '
+          'you named settles it.')
 
 
 def _is_module_cache(path):

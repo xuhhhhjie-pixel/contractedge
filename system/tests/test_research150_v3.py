@@ -115,8 +115,8 @@ def test_progress_is_quiet_for_the_first_misses_and_after_an_edit():
     guard = progress.Progress()
     assert [observe(guard, '')[1] for _ in range(progress.MIN_STEPS - 1)] == [None] * (progress.MIN_STEPS - 1)
     guard.edited()
-    kinds = [observe(guard, 'same line shown again')[1] for _ in range(8)]
-    assert kinds == [None] * 5 + ['settled', None, None]
+    kinds = [observe(guard, 'same line shown again', 'b')[1] for _ in range(8)]
+    assert kinds == [None] * 3 + ['settled', None, 'settled', None, None]
 
 
 def test_progress_reads_the_source_text_inside_an_m2_answer():
@@ -174,7 +174,26 @@ def test_review_never_uses_the_last_calls_or_seconds(source, calls, seconds):
 
 
 def test_review_names_an_empty_candidate(source):
-    assert 'unchanged' in submit_review.SubmitReview('task', source).before_submit(50, 900)
+    review = submit_review.SubmitReview('task', source)
+    assert [review.before_submit(50, 900) for _ in range(3)] == [*submit_review.EMPTY, None]
+
+
+def test_review_of_a_later_fix_still_happens_after_an_empty_submission(source):
+    review = submit_review.SubmitReview('task', source)
+    assert review.before_submit(50, 900) == submit_review.EMPTY[0]
+    (source / 'pkg/queue/limits.go').write_text('package queue\n')
+    assert 'Current diff' in review.before_submit(50, 900)
+    assert review.before_submit(50, 900) is None
+
+
+def test_progress_treats_a_reverted_candidate_as_unedited():
+    guard = progress.Progress()
+    observe(guard, '', 'original')
+    guard.edited()
+    observe(guard, '', 'changed')
+    guard.edited()
+    kinds = [observe(guard, '', 'original')[1] for _ in range(12)]
+    assert 'stale' in kinds and 'settled' not in kinds
 
 
 def test_long_diff_is_clipped_with_both_ends():
@@ -241,3 +260,18 @@ def test_scratch_helper_needs_a_published_module_cache(inputs, tmp_path):
     assert 'in gomod.tar.gz; do' in script and '@ARCHIVES@' not in script
     assert subprocess.run(['sh', '-n', str(cache / 'try.sh')]).returncode == 0
     assert (cache / 'extra.sum').read_text() == 'example.com/x v1.0.0 h1:a\n'
+
+
+def test_v12_folds_a_third_exact_repeat_and_v10_waits_for_the_eighth():
+    early, late = loop_fold.RevisitFold(start=3), loop_fold.RevisitFold()
+    for fold, first in ((early, 3), (late, 8)):
+        receipts = [fold.observe(('source', 'cmd', 0, 'A'), 2 + 2 * i, 3 + 2 * i, has_edit=True) for i in range(10)]
+        assert [bool(r) for r in receipts].index(True) == first
+
+
+def test_progress_also_reports_repeats_after_an_edit():
+    guard = progress.Progress()
+    observe(guard, 'first source line here', 'a')
+    guard.edited()
+    kinds = [observe(guard, 'the same diff line again', 'b')[1] for _ in range(4)]
+    assert kinds == [None, None, None, 'settled']
