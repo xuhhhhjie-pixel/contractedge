@@ -28,6 +28,7 @@ from contractedge.graph_repair.prompts.build import END, agent_config
 from contractedge.graph_repair.state import write_json
 from contractedge.retrieval import live_source
 from contractedge.graph_repair.harness import common_checks, common_model, common_paid, common_runtime
+from contractedge.graph_repair.harness import rerun_standard
 from contractedge.graph_repair.harness.common_runtime import remaining
 
 
@@ -316,6 +317,31 @@ def native_executable(path, info):
         struct.unpack_from(endian + 'I', table, i * phsize)[0] == 1 for i in range(phnum))
 
 
+def native_shared_object(path, info):
+    # A Linux ELF shared object (ET_DYN) with a loadable segment, such as a Go
+    # plugin that a project's own tests build. It needs no entry point or
+    # execute bit. Opt-in for the baseline rerun standard only.
+    if info.st_mode & 0o7000 or info.st_size < 64:
+        return False
+    with path.open('rb') as stream:
+        header = stream.read(64)
+        if (header[:4] != b'\x7fELF' or header[4] not in (1, 2)
+                or header[5] not in (1, 2) or header[6] != 1):
+            return False
+        endian = '<' if header[5] == 1 else '>'
+        is_64 = header[4] == 2
+        kind, machine, version, _, phoff, _, _, size, phsize, phnum, *_ = struct.unpack_from(
+            endian + ('HHIQQQIHHHHHH' if is_64 else 'HHIIIIIHHHHHH'), header, 16)
+        if (kind != 3 or not machine or version != 1
+                or size != (64 if is_64 else 52) or phsize != (56 if is_64 else 32)
+                or not 0 < phnum <= 1024 or not size <= phoff <= info.st_size - phsize * phnum):
+            return False
+        stream.seek(phoff)
+        table = stream.read(phsize * phnum)
+    return len(table) == phsize * phnum and any(
+        struct.unpack_from(endian + 'I', table, i * phsize)[0] == 1 for i in range(phnum))
+
+
 def relocatable_object(path, info):
     """Recognize a bounded ELF ET_REL section table, without loading the file."""
     if info.st_size < 64 or stat.S_IMODE(info.st_mode) != 0o644:
@@ -403,7 +429,7 @@ class LocalDeliveryFailure(ValueError):
         self.witness = witness
 
 
-def quarantine_patch_extras(source, replay, out, index, policy, deadline):
+def quarantine_patch_extras(source, replay, out, index, policy, deadline, *, shared_objects=False):
     """Preserve candidate-only build artifacts that have independent delivery evidence."""
     from contractedge.graph_repair.submit import matches
 
@@ -451,6 +477,8 @@ def quarantine_patch_extras(source, replay, out, index, policy, deadline):
             elif (name == '.build_opts' and stat.S_IMODE(info.st_mode) == 0o644
                   and 0 < info.st_size <= 4096 and build_options_record(source, replay, original, deadline)):
                 reason = 'BUILD_OPTIONS_WITH_FROZEN_RULE_AND_OBJECT'
+            elif shared_objects and native_shared_object(path, info):
+                reason = 'NATIVE_SHARED_OBJECT_OUTSIDE_PATCH_WITH_FROZEN_IGNORE'
             else:
                 raise UnclassifiedResidue(f'Unexpected extra physical candidate entry: {name}')
             regular.add(wire_name)
@@ -552,7 +580,8 @@ def apply_clean_replay(source, patch, deadline):
             candidate.chmod(mode)
 
 
-def seal(out, runner, prepared, workspace, tools, policy, deadline, closed, *, isolate_local=False):
+def seal(out, runner, prepared, workspace, tools, policy, deadline, closed, *, isolate_local=False,
+         shared_objects=False):
     if (closed.get('status') != 'CONFIRMED' or closed.get('dispatch_closed') is not True
             or closed.get('remaining') != [] or type(closed.get('confirmed_at_monotonic')) not in (float, int)
             or not 0 <= closed['confirmed_at_monotonic'] <= time.monotonic()):
@@ -601,7 +630,8 @@ def seal(out, runner, prepared, workspace, tools, policy, deadline, closed, *, i
     if replayed_tree != candidate or current_tree(source, index, base, deadline) != candidate:
         raise ValueError('Final candidate or replay tree mismatch')
     try:
-        scratch = quarantine_patch_extras(source, replay_source, out, index, policy, deadline)
+        scratch = quarantine_patch_extras(source, replay_source, out, index, policy, deadline,
+                                          shared_objects=shared_objects)
     except UnclassifiedResidue:
         if isolate_local:
             from contractedge.graph_repair.harness import delivery_isolation
@@ -906,7 +936,8 @@ def run(args):
         if file_sha(copied_environment) != file_sha(environment_file):
             raise ValueError('Prepared public environment differs from the verified execution contract')
         config = agent_config(args.live_yaml.read_text(), active, formal_live=True,
-                              prefer_m2=profile.get('m2_prefer', False), published_build_only=public_build)
+                              prefer_m2=profile.get('m2_prefer', False), published_build_only=public_build,
+                              keep_live_tools=public_build and rerun_standard.enabled(profile))
         fields = {f.name for f in dataclasses.fields(AgentConfig)}
         settings = {k: v for k, v in config['agent'].items() if k in fields}
         settings.update(step_limit=0, cost_limit=0)
@@ -1087,6 +1118,8 @@ def run(args):
                 if safe_to_deliver:
                     try:
                         seal_options = {'isolate_local': True} if isolate_local else {}
+                        if rerun_standard.enabled(profile):
+                            seal_options['shared_objects'] = True
                         delivery = seal(out, runner, prepared, workspace, tools, policy, end, closed, **seal_options)
                     except LocalDeliveryFailure as exc:
                         delivery.update(error=str(exc), local_failure=exc.witness)

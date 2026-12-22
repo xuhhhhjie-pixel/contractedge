@@ -4,14 +4,14 @@ from pathlib import Path
 
 from contractedge.dataset.benchmark import file_sha
 from contractedge.execution import field_observation
-from contractedge.graph_repair.harness import investigation, ordinary_batch, public_feedback
+from contractedge.graph_repair.harness import investigation, ordinary_batch, public_feedback, rerun_standard
 from contractedge.graph_repair.harness import post_edit_public_pair as post
 
 FIELD = 'research_case_options'
 OPTIONS = {post.LOCATOR_FIELD: post.LOCATOR_VERSION, post.OPTION: post.POLICY,
            field_observation.OPTION: field_observation.VERSION}
 FIELDS = {'mode', FIELD, 'units', investigation.FIELD, public_feedback.FIELD, 'resource_wait_policy',
-          'calls_per_arm', 'delivery_policy'}
+          'calls_per_arm', 'delivery_policy', rerun_standard.FIELD}
 UNIT_FIELDS = {'planning_unit', 'planning_seed_only', 'case_order', 'arm_order'}
 
 
@@ -34,6 +34,7 @@ def validate(data):
             or data.get(public_feedback.FIELD) not in public_feedback.VERSIONS
             or post.selection_call_limit(data) != post.DEFAULT_CALLS):
         raise ValueError('Expected an ordered research-only selection with explicit methods')
+    rerun_standard.selection_enabled(data)
     cases = set()
     for number, item in enumerate(units, 1):
         if (type(item) is not dict or set(item) != UNIT_FIELDS
@@ -98,6 +99,9 @@ def verify(plan):
     if plan['files'].get(str(path)) != file_sha(path):
         raise ValueError('Unbound research selection')
     selection = read(path)
+    standard = rerun_standard.selection_enabled(selection)
+    if plan.get(rerun_standard.FIELD) != selection.get(rerun_standard.FIELD):
+        raise ValueError('Research standard differs from selection')
     manifest = Path(plan['resources'])
     resources = read(manifest)
     ordered = [plan['slots'][tag]['slot'] for tag in plan['order']]
@@ -123,6 +127,10 @@ def verify(plan):
                 or profile.get(post.MARKER) != expected or row.get(post.MARKER) != expected
                 or any(profile.get(key) != selection[key] for key in (investigation.FIELD, public_feedback.FIELD))):
             raise ValueError('Frozen research slot or method differs from selection')
+        if profile.get(rerun_standard.FIELD) != selection.get(rerun_standard.FIELD):
+            raise ValueError('Research profile standard differs from selection')
+        if standard:
+            rerun_standard.validate(profile)
         investigation.validate(profile)
         public_feedback.validate(profile)
         if expected:

@@ -13,6 +13,7 @@ from minisweagent.agents.default import TerminatingException
 
 from contractedge.experiments.conditional_capacity import preflight
 from contractedge.experiments.m1 import AuditedProvider, RecordedResponse
+from contractedge.graph_repair.harness import rerun_standard
 from contractedge.graph_repair.harness.common_paid import durable_json
 from contractedge.graph_repair.state import append_jsonl, write_json
 from contractedge.model.admission import context_fits
@@ -180,9 +181,15 @@ class LiveModel:
         self.binding = binding
         self.audited = paid or transport_fixture
         self.journal = durable_json if self.audited else write_json
+        self.standard = rerun_standard.enabled(profile)
+        # Usage anchor of the main Live conversation: messages covered by the
+        # last response's usage, and that usage's prompt + completion tokens.
+        self.anchor = None
         self.money = MoneyBudget(out / 'money.json', model=model['id'], limit_cny=pricing['limit_cny'],
                                  input_cny_per_million=pricing['input_cny_per_million'],
-                                 output_cny_per_million=pricing['output_cny_per_million'])
+                                 output_cny_per_million=pricing['output_cny_per_million'],
+                                 cache_hit_cny_per_million=pricing.get('cache_hit_cny_per_million')
+                                 if self.standard else None)
         if self.audited:
             self.attempts = out / 'provider-attempts'
             self.attempts.mkdir(mode=0o700)
@@ -240,8 +247,34 @@ class LiveModel:
         self.budget.require_admission(quote, deadline=self.deadline)
         self.check_capacity(quote, record=False)
 
+    # Per-message framing allowance for the anchored estimate (role and
+    # separators); deliberately generous.
+    MESSAGE_OVERHEAD_TOKENS = 16
+
+    def anchored_estimate(self, request):
+        """Rerun standard: usage-anchored input estimate for the main conversation.
+
+        Returns (estimate, method). The base is the last response's reported
+        prompt + completion tokens when the new request only appends to the
+        anchored messages and reply; otherwise every message is estimated at
+        one token per UTF-8 byte.
+        """
+        messages = request.messages
+        full = sum(len(m['content'].encode('utf-8')) + self.MESSAGE_OVERHEAD_TOKENS for m in messages)
+        anchor = self.anchor
+        if anchor is not None:
+            covered, reply, tokens = anchor
+            n = len(covered)
+            if (len(messages) > n and tuple(messages[:n]) == covered
+                    and messages[n].get('role') == 'assistant' and messages[n].get('content') == reply):
+                tail = messages[n + 1:]
+                return tokens + sum(len(m['content'].encode('utf-8')) + self.MESSAGE_OVERHEAD_TOKENS
+                                    for m in tail), 'USAGE_ANCHORED'
+        return full, 'FULL_BYTE_BOUND'
+
     def query(self, messages, **kwargs):
-        response = self._query_request(self.request_for(messages))
+        request = self.request_for(messages)
+        response = self._query_request(request, main_session=True)
         reply = {'content': response.content}
         if 'research_fusion' in self.profile:
             reply['finish_reason'] = response.metadata.get('finish_reason')
@@ -251,9 +284,19 @@ class LiveModel:
         request = replace(request, metadata={**request.metadata, 'action_deadline_monotonic': self.deadline})
         return self._query_request(request, context_ceiling=context_ceiling)
 
-    def _query_request(self, request, *, context_ceiling=None):
+    def _query_request(self, request, *, context_ceiling=None, main_session=False):
+        estimate = None
         try:
             quote = self.budget.quote_request(request)
+            if self.standard:
+                # Context and cumulative-token admission use the anchored
+                # estimate. Stage calls of other sessions keep the full bound.
+                estimate, method = (self.anchored_estimate(request) if main_session
+                                    else (quote.input_tokens, 'FULL_BYTE_BOUND'))
+                estimate = min(estimate, quote.input_tokens)
+                quote = replace(quote, input_tokens=estimate, total_tokens=estimate + quote.output_tokens)
+                estimate = {'input_tokens_estimated': estimate, 'estimate_method': method,
+                            'byte_bound_input_tokens': quote._inner_quote.input_tokens}
             if (self.binding is not None and not self.n_calls and self.binding.initial_request_sha256
                     and hashlib.sha256(quote.prepared.body).hexdigest() != self.binding.initial_request_sha256):
                 raise ProviderStop('The first Live request differs from its frozen identity')
@@ -304,4 +347,22 @@ class LiveModel:
             raise ProviderStop('Reported usage exceeded the reservation')
         if not response.content.strip():
             raise ProviderStop('Empty local model response')
+        if self.standard:
+            metadata = response.metadata
+            if main_session:
+                self.anchor = (tuple(request.messages), response.content,
+                               usage['prompt_tokens'] + usage['completion_tokens'])
+            append_jsonl(self.out / 'request_audit.jsonl', {
+                'sequence': self.n_calls, 'main_session': main_session,
+                'utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+                'request_id': metadata.get('request_id'), 'model': metadata.get('response_model', metadata.get('model')),
+                'system_fingerprint': metadata.get('system_fingerprint'),
+                'finish_reason': metadata.get('finish_reason'),
+                'usage': {k: usage.get(k) for k in ('prompt_tokens', 'completion_tokens', 'total_tokens',
+                                                    'prompt_cache_hit_tokens', 'prompt_cache_miss_tokens')},
+                **(estimate or {}),
+                'estimate_minus_actual': (estimate['input_tokens_estimated'] - usage['prompt_tokens']
+                                          if estimate else None),
+                'reserved_tokens_after': self.budget.reserved_tokens,
+            })
         return response

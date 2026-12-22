@@ -2,6 +2,7 @@
 import argparse
 import copy
 import dataclasses
+from decimal import Decimal
 import json
 import os
 from pathlib import Path
@@ -18,6 +19,7 @@ from contractedge.execution import field_observation, kubebuilder_product
 from contractedge.execution import frozen_scratch, live_supervision
 from contractedge.graph_repair.config import variant
 from contractedge.graph_repair.harness import bridge_checks, common_entry, common_model, common_paid, common_runtime, investigation, public_feedback, ordinary_batch, post_edit_public_pair
+from contractedge.graph_repair.harness import rerun_standard
 from contractedge.graph_repair.harness.common_checks import PublishedBuildChecks
 from contractedge.graph_repair.prompts.build import agent_config
 from contractedge.model.admission import quote_request
@@ -120,8 +122,13 @@ def configure_ordinary_shell(profile, arm, *, single):
 def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, single=False, run_label=None,
                    bridge_basis_policy=None, scratch_root=None, post_edit_public_pair_enabled=False,
                    public_dependency_locator=None, research_post_edit_public=False, public_product_check=None,
-                   pair_calls=post_edit_public_pair.DEFAULT_CALLS, read_presentation=None):
+                   pair_calls=post_edit_public_pair.DEFAULT_CALLS, read_presentation=None, standard=None):
     run_label = run_label or tag
+    if standard is not None and (standard != rerun_standard.VERSION or synthetic
+                                 or arm not in rerun_standard.ARMS or post_edit_public_pair_enabled
+                                 or (research_post_edit_public and arm != 'RESEARCH')
+                                 or bridge_basis_policy is not None):
+        raise ValueError('The rerun standard applies to funded ordinary and research slots only')
     bridge_pair = arm in bridge_checks.ARMS and not post_edit_public_pair_enabled
     underlying_arm = 'RESEARCH' if bridge_pair or post_edit_public_pair_enabled else arm
     config,profile,public,task,text,name,files = case_assets(root,cid,underlying_arm)
@@ -172,6 +179,9 @@ def render_configs(root, batch, cid, arm, tag, device, *, synthetic=False, singl
                             'version':'deepseek-qualified-conservative-cny-2-8',
                             'usage_kind':'SYNTHETIC_LOCAL' if synthetic else 'PROVIDER_REPORTED'},
                    budget={'calls':calls,'tokens':1_600_000,'wall_seconds':3600,'finalization_seconds':180})
+    if standard is not None:
+        # Every limit is replaced; nothing falls back to the 24-call profile.
+        rerun_standard.apply(profile, usage_kind='PROVIDER_REPORTED')
     floors = config.get('resource_floors', {}).get(underlying_arm)
     if not synthetic and floors is None:
         raise ValueError(f'{cid}: no pinned administrator scoring and phase-resource lock for {underlying_arm}')
@@ -279,7 +289,8 @@ def first_request(profile, task, text, route, packet, runtime):
     if packet is not None:
         return m1.request_for(packet,{'schema':m1.CONFIG_SCHEMA,'m1':'evidence-roles',**m1.MODEL_PROFILE})
     build = route is not None and route['kind']=='published-build'
-    config = agent_config(TEMPLATE.read_text(),variant('live-equivalent'),formal_live=True,published_build_only=build)
+    config = agent_config(TEMPLATE.read_text(),variant('live-equivalent'),formal_live=True,published_build_only=build,
+                          keep_live_tools=build and rerun_standard.enabled(profile))
     fields = {field.name for field in dataclasses.fields(AgentConfig)}
     opts = {key:value for key,value in config['agent'].items() if key in fields}
     opts.update(step_limit=0,cost_limit=0)
@@ -370,8 +381,13 @@ def verify_selected_score_registrations(snapshot):
 def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(), bridge_basis_policy=None,
                   qualification_only=False, scratch_root=None, round_unit=None, public_dependency_locator=None,
                   research_public_dependency_locator=None, research_post_edit_public_validation=None,
-                  public_product_check=None, research_investigation=None, research_public_feedback=None):
+                  public_product_check=None, research_investigation=None, research_public_feedback=None,
+                  standard=None):
     source_id()
+    if standard is not None and (qualification_only or not (
+            (mode == 'single' and round_unit is None)
+            or (mode in (ordinary_batch.BASELINE_MODE, ordinary_batch.RESEARCH_MODE) and round_unit is not None))):
+        raise ValueError('The rerun standard is registered for single slots and ordered baseline or research rounds only')
     if scratch_root is not None:
         scratch = frozen_scratch.validate(scratch_root)
         if any(scratch.is_relative_to(path) for path in (root, admin)):
@@ -516,7 +532,8 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
                 pair_calls=pair_calls, read_presentation=read_presentation,
                 public_dependency_locator=(locator if arm == 'RESEARCH' and research_options
                                            else public_dependency_locator),
-                research_post_edit_public=(arm == 'RESEARCH' and automatic is not None))
+                research_post_edit_public=(arm == 'RESEARCH' and automatic is not None),
+                standard=standard)
             if arm == 'RESEARCH' and research_investigation is not None:
                 p[investigation.FIELD] = research_investigation
             if arm == 'RESEARCH' and research_public_feedback is not None:
@@ -581,6 +598,7 @@ def prepare_batch(root, batch, case_ids, seed, admin, mode, *, preregistration=(
     if extended:
         verify_selected_score_registrations(snapshot)
     write(output,{'release':SOURCE,'implementation_sha256':source_id(),'dataset':DATASET,'mode':mode,
+                  **({rerun_standard.FIELD: standard} if standard is not None else {}),
                   'seed':seed,'order':list(slots),'slots':slots,'resources':str(manifest_path),
                   **({'qualification_only': True} if qualification_only else {}),
                   **experiment,
@@ -700,7 +718,8 @@ def draft(plan, row, path, provider, history, *, round_digest=None):
             found = True
             break
         unit_digest=file_sha(path)
-        isolated=ordinary_batch.require_terminal(preceding,file_sha(manifest),batch=path.parent,slot=previous,
+        from round_guard import terminal_case
+        isolated=ordinary_batch.require_terminal(terminal_case(preceding),file_sha(manifest),batch=path.parent,slot=previous,
                                                  round_unit=plan.get('round_unit'),round_digest=round_digest,
                                                  unit_digest=unit_digest,bind_run=True,fusion=True)
         if isolated is None:
@@ -715,6 +734,10 @@ def draft(plan, row, path, provider, history, *, round_digest=None):
     profile = read(Path(s['profile']))
     p = profile['case']
     amount = 3_600_000 if plan['mode']=='single' else 7_200_000
+    if rerun_standard.enabled(profile):
+        if plan.get(rerun_standard.FIELD) != rerun_standard.VERSION:
+            raise ValueError('The rerun profile does not belong to a rerun freeze')
+        amount = int(Decimal(rerun_standard.LIMIT_CNY) * 1_000_000)
     return {**ledger,'status':'DRAFT_NOT_AUTHORIZED','schema':common_paid.PUBLISHED_BUILD_SCHEMA
             if plan['mode']=='single' else common_paid.FUSION_PAIR_SCHEMA,
             'comparison_freeze_sha256':file_sha(path),'arm':s['arm'],'run_id':Path(s['live_out']).name,
@@ -747,6 +770,7 @@ def main():
     from contractedge.graph_repair.harness.delivery_isolation import POLICY
     make.add_argument('--delivery-policy',choices=[POLICY])
     make.add_argument('--preregistration', action='append', type=Path, default=[])
+    make.add_argument('--standard', choices=[rerun_standard.VERSION])
     for action in ('preflight','draft','execute','inspect'):
         cmd=sub.add_parser(action)
         cmd.add_argument('--batch',type=Path,required=True)
@@ -783,7 +807,8 @@ def main():
                       research_investigation=a.research_investigation,
                       research_public_feedback=a.research_public_feedback,
                       research_public_dependency_locator=a.research_public_dependency_locator,
-                      research_post_edit_public_validation=a.research_post_edit_public_validation, public_product_check=a.public_product_check)
+                      research_post_edit_public_validation=a.research_post_edit_public_validation, public_product_check=a.public_product_check,
+                      standard=a.standard)
         return 0
     plan,row=verified_plan(batch,a.freeze,a.slot)
     if 'scratch_root' in plan:

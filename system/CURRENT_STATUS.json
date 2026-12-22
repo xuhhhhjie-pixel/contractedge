@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-research-m5-observations-20261222.snapshot.json",
-    "snapshot_id": "develop-system-research-m5-observations-20261222",
-    "scope": "Opt-in research public observations: independent block and WAL settings, alarm target and tag state. Existing profiles and scoring unchanged.",
+    "snapshot": "docs/development/develop-system-research150-v1-20261222.snapshot.json",
+    "snapshot_id": "develop-system-research150-v1-20261222",
+    "scope": "Integrated opt-in research150-v1 with shared paired rerun limits, published Helm V2 and explicit research resource registrations. No official experiment.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }
