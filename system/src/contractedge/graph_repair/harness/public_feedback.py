@@ -490,12 +490,17 @@ class Feedback:
                 'prior_check_stale': self.previous is not None and self.previous != snapshot, 'next': hint}
         if getattr(self, 'field_spec', None) and status == 'COMPILED_ONLY':
             note['scope'] = 'BUILD_ONLY'
-        if build and getattr(self, 'field_spec', None) and self.field_spec.version == field_observation.TRANSITIONS:
+        if (build and getattr(self, 'field_spec', None)
+                and self.field_spec.version in field_observation.MULTI_CLAUSE):
             # Use the reconciled counter, not the number of edits or requests.
             balance = build.get('public_field_checks_left')
             if type(balance) is not int or not 0 <= balance <= field_observation.ATTEMPT_LIMIT:
                 raise ValueError('Missing or invalid field observation balance')
             note['public_field_checks_left'] = balance
+            if self.field_spec.version == field_observation.CROSSED and build.get('public_fields'):
+                for key in ('diagnostic_only', 'other_mismatches'):
+                    if key in build['public_fields']:
+                        note[key] = build['public_fields'][key]
             if 'public_fields_skipped' in build:
                 note['public_fields_skipped'] = build['public_fields_skipped']
             if status == 'MISMATCH' and left >= 3 and balance == 0:
