@@ -17,7 +17,7 @@
     "system/release/recover_delivery.py": "44ca23b812afe65a4e630fc61f4a4a66c53ad07a12e81e117a44e7042ab6ab7c",
     "system/release/recovery_score.py": "95e49f7f4e911b80398dd7b84d1703244001038a8207a8c90eb3f40cb762a82c",
     "system/release/round_guard.py": "9098fe7914a1233f1fffe25c5d42ec510966a9caf50c34703fd75a477a97ef51",
-    "system/release/run_pair.py": "c240dc7b6bcf77e8b5f18e711d0442ae971717d077bfc8b8755ea38e5d2d6fb5",
+    "system/release/run_pair.py": "a6d52cd2a1b9891f9ba3cc281538d79a2c899523b9d30f6b54a4e3e8c88b4fc6",
     "system/release/score_admin.py": "5ed67614c428cc8f3946c6d82c21b1ec98d964badda5bfa46960b18bbddb32e1",
     "system/release/score_permission_probe.py": "b1d9ddb50c9e287edafb9f31e2cf438f8fbdb553e05e959f6b03e1c14bf99548",
     "system/release/score_permission_tools.py": "92e5297f1308b7f15735f88c4e39fa9a8603e5fa841c2b9787804157ccbca9d2",

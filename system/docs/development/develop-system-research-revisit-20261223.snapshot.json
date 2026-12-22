@@ -49,7 +49,7 @@
       "configs/trial-isolation-develop-system-research-matrix-summary-20261222.example.json": "f2374e3a0fe8f56475918e39dad288457ee8b96cd45ff192ade2151b2b4f6c38",
       "configs/trial-isolation-develop-system-research-observed-state-20261222.example.json": "682d15e2182b5d9e8969016db4278a3958df6211e98ccfacfbaaa98cae2a2b21",
       "configs/trial-isolation-develop-system-research-rendered-keys-20261222.example.json": "eb51e936ff6dde821f55e3c7aa98258a5ed21468a505f1f9be943fe0d1a107cf",
-      "configs/trial-isolation-develop-system-research-revisit-20261223.example.json": "99cbbc3437c61499df5fc425981628997364237c3f7c984ce0965e9286c05d96",
+      "configs/trial-isolation-develop-system-research-revisit-20261223.example.json": "1fd90a4e7cefed5b0dbf488909d91c57ec7b8751f2c44d17f2fbbdcfbe7f7598",
       "configs/trial-isolation-develop-system-research150-v1-20261222.example.json": "68c18ce99fe1160c33ec25619970626eacc6e9f395835499a7a69948c7af017a",
       "configs/trial-isolation-develop-system-research150-v2-20261222.example.json": "20d1856f5e66e58646145bcc24d5d447e24cc5e5d8d326383c82a12d53976e6d",
       "configs/trial-isolation-develop-system-resource-admission-wait-20261213.example.json": "9d28af5483df9ff8a48eb35e8eae52a142cf895792b2abd2e8f82ae6c2804cc4",
@@ -69,7 +69,7 @@
     },
     "validation_scope": "Opt-in investigation-window-v10 and public-fields-cited-v2: fold any run of already seen results and return the candidate error of a stopped public program. v1 and v2 unchanged. Effect not evaluated."
   },
-  "configuration_sha256": "ef0ebe0d2612cc140320b8193bb74bed8907e161d51769ad923d4360e1e10a19",
+  "configuration_sha256": "2bcbf96a0d8754ff85c783f18b3c90d19bcaee5e65ce0e55cacb46e9a608df55",
   "development_snapshot_id": "develop-system-research-revisit-20261223",
   "files": {
     "contractedge/__init__.py": "9f1fc927380d6b1bf6bcbe1d14e3c7ae984c9bbfaa73052b5c62fa1d517639c2",
@@ -446,6 +446,7 @@
     "tests/test_go_comment_noop.py": "28abecbb517e81fbf6fbc551dd6d65a0889bbb81ee4bfec5cc2147c35f87718e",
     "tests/test_go_construction_context.py": "ee46d43aee217a1a82247204400b879d0c4d40ee9d724a4b799dae6a55b6df35",
     "tests/test_grounded_graph_correction.py": "8bd70c62e31a9e8417424e21472873cfa0fb00bc7f335ae669f96ddf430f6848",
+    "tests/test_heavy_slots.py": "bc495d9fe25f4c34e433a06058356db6ff27543ba48e4c3de9be31eaa1e9b504",
     "tests/test_helm_document_context.py": "4f5f2e752113b11eee4c0cd471ebdd45c5367712a589f18877754d2a52c2500c",
     "tests/test_helper_input_contracts.py": "792655896fed7ff2f0aafcb1e2f35406d6c36ef18f21aa86d301f673f58e0f50",
     "tests/test_helper_preconditions.py": "f15f02827a119ee34e5a675f9ecaab22e4172a4b9b4d3ee793c3f9b416312363",
@@ -847,6 +848,7 @@
     "tests/test_go_comment_noop.py",
     "tests/test_go_construction_context.py",
     "tests/test_grounded_graph_correction.py",
+    "tests/test_heavy_slots.py",
     "tests/test_helm_document_context.py",
     "tests/test_helper_input_contracts.py",
     "tests/test_helper_preconditions.py",
@@ -1093,7 +1095,7 @@
     "tests/test_validation_feedback_layers.py",
     "tests/test_writeback_context.py"
   ],
-  "fixture_panel_sha256": "2fc40b65fb417647715ee45f3497012f19f0c6c9c2febbcebea943416642ed67",
+  "fixture_panel_sha256": "180e7ac0a80ac3486655b47b1fb5d91e8073134ba4ab70334a62463928928a3d",
   "formal_ready": false,
   "repository_files": {
     ".github/workflows/development.yml": "8d7bfe2e28c6fc2ca9175f3610e61fa51eb9c2cc9f66d1a8cb66e482840c2f29",
@@ -1157,7 +1159,7 @@
     "release/compare_research_outcomes.py": "4757321c5a56a9f553139d33c89b597f7a0eb81b5450e080d1e47c226ff3479a",
     "release/export_arm_results.py": "dbe1b95770fdb5368e5e36ff9767962f5c5bbb057ff56845ece0dcb8a540918f",
     "release/export_research_feedback.py": "40d46b6ee84fb5a77f7cca05bc61f88f9d96bd98525914b7dc9d145a22777b84",
-    "release/host_admission.py": "c2ce71f07a2015de435c7ea88bd386eccf1e13d25d179006fe5f9a3885a01562",
+    "release/host_admission.py": "e2295c7dcdb72b50f19f29793b24216b83d787e1424fb33ea6268e36772f8619",
     "release/live.py": "7bc250410346c068866afa4b25614cd9575285c2293a0311f4aab8a0fad67828",
     "release/main140_score_locks.json": "e699006bcb86d30d166f73a040eff90bf899fc7edbd2da50cb50c2a76eccb70d",
     "release/native_file_envelope.py": "ea6f3508f62b3706d4a147cbade24b343ba6dfb54c9f8a43b0b8b8ca2041dbeb",
@@ -1179,7 +1181,7 @@
     "release/result_contract_v2.json": "3023855fda0205dc5ecc35900e2e764a34726cd89c2b7f9ec0706de351ae06db",
     "release/review_preflight_score_recovery.py": "edb7a225d6f6356460302981163a27f2ff238ff6abb72a4b9f6a73b963886603",
     "release/round_guard.py": "9098fe7914a1233f1fffe25c5d42ec510966a9caf50c34703fd75a477a97ef51",
-    "release/run_pair.py": "c240dc7b6bcf77e8b5f18e711d0442ae971717d077bfc8b8755ea38e5d2d6fb5",
+    "release/run_pair.py": "a6d52cd2a1b9891f9ba3cc281538d79a2c899523b9d30f6b54a4e3e8c88b4fc6",
     "release/run_preflight_first_score.py": "32c385589a7e7c8c532a8aec2243ff788911017959366e9b6d234ca05f7e16de",
     "release/score_admin.py": "5ed67614c428cc8f3946c6d82c21b1ec98d964badda5bfa46960b18bbddb32e1",
     "release/score_permission_probe.py": "b1d9ddb50c9e287edafb9f31e2cf438f8fbdb553e05e959f6b03e1c14bf99548",
@@ -1252,6 +1254,6 @@
     "scripts/verify_development_snapshot.py": "9da95978c46ce01e7e7fdc82d5b3de23b75778476b64b1577f2fe9703d1b6f3f",
     "scripts/verify_empty_reasoning_recovery.py": "61c44199fe21f34c0e573ed165be976140d6c32d69544ef1de14d71c101e303a"
   },
-  "tooling_files_sha256": "0d660f7a2fe50aed980c128a4fe104463937ba3c93f03f5971d2d28e63af8fb3",
+  "tooling_files_sha256": "bb02a7e115f477e6f23714d15c5c16abae66afa90c0ac6e9eebe151020dca611",
   "upstream_snapshot": "docs/development/develop-system-research150-v2-20261222.snapshot.json"
 }

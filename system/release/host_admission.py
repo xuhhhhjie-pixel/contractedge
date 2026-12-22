@@ -165,25 +165,44 @@ def check_resources(memory, floors=None, topology=None, layout=None):
     return enforce(sample,memory)
 
 
+MAX_HEAVY_SLOTS = 3
+
+
 def work_gate_path():
     # One account-wide coordination lock for opt-in supervisors and heavy jobs.
     return Path(f'/run/user/{os.getuid()}')/'contractedge-heavy-work.lock'
 
 
-def exclusive_heavy_slot():
+def exclusive_heavy_slot(slots=1):
+    """One holder by default. An operator may allow up to three for a small experiment.
+
+    The first lock is the published one, so earlier releases still count as one holder.
+    Memory, pressure and disk admission stay in force for every stage.
+    """
     from contextlib import contextmanager
     import fcntl
 
+    if type(slots) is not int or not 1 <= slots <= MAX_HEAVY_SLOTS:
+        raise ValueError('Unsupported heavy-work concurrency')
+
     @contextmanager
     def held():
-        path=work_gate_path()
-        fd=os.open(path,os.O_CREAT|os.O_NOFOLLOW|os.O_RDWR,0o600)
-        try:
-            if os.fstat(fd).st_uid != os.getuid():
-                raise ValueError('Heavy-work coordination lock has the wrong owner')
-            fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
-            yield
-        finally:
-            os.close(fd)
+        base=work_gate_path()
+        for number in range(slots):
+            path=base if number==0 else base.with_name(f'{base.name}.{number+1}')
+            fd=os.open(path,os.O_CREAT|os.O_NOFOLLOW|os.O_RDWR,0o600)
+            try:
+                if os.fstat(fd).st_uid != os.getuid():
+                    raise ValueError('Heavy-work coordination lock has the wrong owner')
+                try:
+                    fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                except BlockingIOError:
+                    if number+1==slots:
+                        raise
+                    continue
+                yield number+1
+                return
+            finally:
+                os.close(fd)
 
     return held()
