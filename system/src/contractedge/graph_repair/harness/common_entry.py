@@ -1076,7 +1076,7 @@ def run(args):
             ce_initial_retrieval=initial_retrieval, **settings)
         if window:
             env.investigation_budget = lambda: investigation.budget_before_observation(model, live.messages)
-            if version == investigation.EVIDENCE:
+            if version in investigation.EVIDENCE_VERSIONS:
                 env.recovery.usage = lambda: investigation.usage_pressure(model)
         post_edit_public = None
         if profile.get(post_edit_public_pair.OPTION) in post_edit_public_pair.AUTOMATIC_POLICIES:

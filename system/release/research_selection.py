@@ -59,7 +59,7 @@ def validate(data):
                     or data[public_feedback.FIELD] != public_feedback.FOCUSED):
                 raise ValueError('Field observations require a dedicated registered research build')
             continue
-        if type(row) is dict and row.get(post.OPTION) == post.MATRIX_POLICY:
+        if type(row) is dict and row.get(post.OPTION) in post.MATRIX_POLICIES:
             if (set(row) - {post.OPTION, post.LOCATOR_FIELD}
                     or (post.LOCATOR_FIELD in row and row[post.LOCATOR_FIELD] != post.LOCATOR_VERSION)
                     or data[investigation.FIELD] not in investigation.ADAPTIVE_VERSIONS

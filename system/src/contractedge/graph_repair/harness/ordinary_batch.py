@@ -295,10 +295,19 @@ def require_auto_public_closure(live, case):
         report = directory / 'observation.json'
         if read(report)['status'] not in {'EXECUTION_PASS', 'EXECUTION_FAILED'}:
             raise ValueError('Public check did not establish a valid observation')
-    intent = live / 'automatic-public-intent.json'
-    complete = live / 'automatic-public-complete.json'
+    if require_automatic_closure(live, profile, case, ''):
+        require_automatic_closure(live, profile, case, '-2')
+    elif any((live / f'automatic-public-{kind}-2.json').exists() for kind in ('intent', 'complete')):
+        raise ValueError('A second automatic public validation requires a closed first run')
+
+
+def require_automatic_closure(live, profile, case, suffix):
+    intent = live / f'automatic-public-intent{suffix}.json'
+    complete = live / f'automatic-public-complete{suffix}.json'
     if not any(path.exists() or path.is_symlink() for path in (intent, complete)):
-        return
+        return False
+    if suffix and profile.get(post_edit_public_pair.OPTION) not in post_edit_public_pair.REPEAT_POLICIES:
+        raise ValueError('Unexpected second automatic public validation')
     if profile.get(post_edit_public_pair.OPTION) not in post_edit_public_pair.AUTOMATIC_POLICIES:
         raise ValueError('Unexpected automatic public validation on this arm')
     root = read(confined(live, intent.name))
@@ -327,6 +336,7 @@ def require_auto_public_closure(live, case):
             or terminal['observation_sha256'] != file_sha(expected)
             or terminal['start_sha256'] != file_sha(started)):
         raise ValueError('Automatic public validation lacks a closed, bound observation')
+    return True
 
 
 def require_bridge_public_closure(live, case):

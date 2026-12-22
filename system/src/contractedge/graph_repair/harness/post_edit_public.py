@@ -26,6 +26,11 @@ def admission_reason(*, calls_left, seconds_left, public_seconds, request_second
     return None
 
 
+def follow_up_seconds(limit):
+    """Keep time for the next turns, not for every one of them to hit its own timeout."""
+    return min(limit, 60)
+
+
 def claim_intent(path, record):
     """Commit an intent before dispatch. A partial intent also closes the slot."""
     try:
@@ -53,6 +58,9 @@ class PostEditPublic:
         self.quote_feedback = quote_feedback
         self.out = env.out
         self.intent = self.out / 'automatic-public-intent.json'
+        from contractedge.graph_repair.harness import post_edit_public_pair as post
+        self.repeat = profile.get(post.OPTION) in post.REPEAT_POLICIES
+        self.suffix = ''
         self.check_identity = hashlib.sha256(json.dumps(profile, sort_keys=True).encode()).hexdigest()
 
     def event(self, status, **details):
@@ -97,6 +105,11 @@ class PostEditPublic:
             raise ValueError('Automatic public validation candidate or writer identity differs')
         if snapshot == verdict['before_snapshot']:
             return None
+        if self.repeat and not self.suffix and (self.out / 'automatic-public-complete.json').is_file():
+            # The first run closed. A later candidate may use the second and last slot.
+            if json.loads(self.intent.read_bytes())['snapshot_id'] != snapshot:
+                self.suffix = '-2'
+                self.intent = self.out / 'automatic-public-intent-2.json'
         if self.intent.exists():
             old = json.loads(self.intent.read_bytes())['snapshot_id']
             self.event('NOT_RUN', reason='INTENT_ALREADY_RECORDED', snapshot_id=snapshot,
@@ -108,8 +121,11 @@ class PostEditPublic:
 
         def gate(calls, seconds):
             tools = self.profile['tools']
+            request, shell = self.profile['model']['request_seconds'], tools['shell_seconds']
+            if self.repeat:
+                request, shell = follow_up_seconds(request), follow_up_seconds(shell)
             return admission_reason(calls_left=calls, seconds_left=seconds, public_seconds=tools['public_seconds'],
-                request_seconds=self.profile['model']['request_seconds'], shell_seconds=tools['shell_seconds'])
+                request_seconds=request, shell_seconds=shell)
 
         calls, seconds = reserve()
         reason = gate(calls, seconds)
@@ -155,20 +171,24 @@ class PostEditPublic:
         finally:
             self.event('RUN_CLOSED' if closed else 'RUN_INTERRUPTED',
                        started=(directory / START).is_file(), seconds=time.monotonic()-started, **details)
-        write_receipt(self.out / 'automatic-public-complete.json', {
+        write_receipt(self.out / f'automatic-public-complete{self.suffix}.json', {
             **binding, 'observation_sha256': file_sha(directory / 'observation.json'),
             'start_sha256': file_sha(directory / START),
         })
         return result
 
     def rendered_feedback(self, content):
-        write_receipt(self.out / 'automatic-public-projection.json', {
+        write_receipt(self.out / f'automatic-public-projection{self.suffix}.json', {
             'next_request': self.model.n_calls + 1,
             'content_sha256': hashlib.sha256(content.encode()).hexdigest(),
         })
 
     def delivery(self):
-        projection = self.out / 'automatic-public-projection.json'
+        for suffix in ('', '-2') if self.repeat else ('',):
+            self._delivery(suffix)
+
+    def _delivery(self, suffix):
+        projection = self.out / f'automatic-public-projection{suffix}.json'
         if not projection.is_file():
             return
         record = json.loads(projection.read_bytes())
@@ -186,4 +206,4 @@ class PostEditPublic:
                 confirmed = response.is_file() and bool(json.loads(response.read_bytes()).get('response_sha256'))
                 receipt.update(state='RESPONSE_RECORDED' if confirmed else 'TRANSPORT_ENTERED',
                                body_sha256=digest, request=str(body_path))
-        write_receipt(self.out / 'automatic-public-delivery.json', receipt)
+        write_receipt(self.out / f'automatic-public-delivery{suffix}.json', receipt)

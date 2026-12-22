@@ -16,8 +16,8 @@ import subprocess
 import time
 from pathlib import Path
 
-from minisweagent.agents.default import (DefaultAgent, ExecutionTimeoutError, FormatError, NonTerminatingException,
-                                         Submitted)
+from minisweagent.agents.default import (DefaultAgent, ExecutionTimeoutError, FormatError, LimitsExceeded,
+                                         NonTerminatingException, Submitted)
 
 from contractedge.graph_repair import attribution, m2
 from contractedge.graph_repair.behavior_loop import BehaviorLoop
@@ -239,7 +239,28 @@ class ContractGraphAgent(DefaultAgent):
         if self.ce_retrieval_handoff:
             self.add_message('user', m2.INITIAL_RETRIEVAL_HANDOFF)
             self.ce_retrieval_handoff = False
-        return super().query()
+        view = self.request_view()
+        if view is self.messages:
+            return super().query()
+        if (0 < self.config.step_limit <= self.model.n_calls
+                or 0 < self.config.cost_limit <= self.model.cost):
+            raise LimitsExceeded()
+        response = self.model.query(view)
+        self.add_message('assistant', **response)
+        return response
+
+    def request_view(self):
+        """Messages for the next request. The stored conversation is never shortened."""
+        fold = getattr(self.env, 'loop_fold', None)
+        view = fold.view(self.messages) if fold else self.messages
+        if view is not self.messages:
+            from contractedge.model.budget import BudgetExceeded
+            try:
+                self.model.admit_preview(view)
+            except BudgetExceeded:
+                # A changed prefix is priced at the full byte bound. Keep the anchored history instead.
+                return self.messages
+        return view
 
     def render_automatic_public(self, output):
         from contractedge.graph_repair.harness.post_edit_public import FEEDBACK_LABEL
@@ -276,7 +297,16 @@ class ContractGraphAgent(DefaultAgent):
         self.model.admit_preview(messages)
 
     def get_observation(self, response: dict) -> dict:
+        position = len(self.messages)
         result = super().get_observation(response)
+        fold = getattr(self.env, 'loop_fold', None)
+        if fold:
+            turn = self.env.turn or {'identity': None}
+            folded = fold.observe(turn['identity'], position - 1, position, evidence=turn.get('evidence'),
+                                  has_edit=self.env.window.has_edit)
+            if folded:
+                from contractedge.graph_repair.state import append_jsonl
+                append_jsonl(self.env.out / 'loop-folds.jsonl', {'action': self.env.tool_count, **folded})
         if 'public_feedback_note' in result:
             self.env.public_feedback.project(self.messages[-1]['content'], result['public_feedback_note'])
         if 'automatic_public_feedback' in result:

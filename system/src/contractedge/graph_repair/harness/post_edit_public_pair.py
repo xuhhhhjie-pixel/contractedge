@@ -14,9 +14,15 @@ HELM_POLICY = 'post-edit-helm-inspection-v1'
 HELM_INPUT_POLICY = 'post-edit-helm-inspection-v2'
 HELM_LOG_POLICY = 'post-edit-helm-inspection-v3'
 HELM_RECHECK_POLICY = 'post-edit-helm-inspection-v4'
-HELM_POLICIES = (HELM_POLICY, HELM_INPUT_POLICY, HELM_LOG_POLICY, HELM_RECHECK_POLICY)
+HELM_REPEAT_POLICY = 'post-edit-helm-inspection-v5'
+HELM_RECHECK_POLICIES = (HELM_RECHECK_POLICY, HELM_REPEAT_POLICY)
+HELM_POLICIES = (HELM_POLICY, HELM_INPUT_POLICY, HELM_LOG_POLICY, *HELM_RECHECK_POLICIES)
 MATRIX_POLICY = 'post-edit-public-matrix-v2'
-SERIAL_POLICIES = (*HELM_POLICIES, MATRIX_POLICY)
+MATRIX_REPEAT_POLICY = 'post-edit-public-matrix-v3'
+MATRIX_POLICIES = (MATRIX_POLICY, MATRIX_REPEAT_POLICY)
+# At most two automatic runs, on different candidates, with a measured follow-up reserve.
+REPEAT_POLICIES = (HELM_REPEAT_POLICY, MATRIX_REPEAT_POLICY)
+SERIAL_POLICIES = (*HELM_POLICIES, *MATRIX_POLICIES)
 AUTOMATIC_POLICIES = (POLICY, *SERIAL_POLICIES)
 MARKER = 'post_edit_public_pair'
 OPTION = 'post_edit_public_validation'
@@ -114,7 +120,7 @@ def verify_profile(profile, arm, *, qualification=False, marker=None):
     policy = policy_for(profile)
     research_opt_in = policy == RESEARCH_OPT_IN
     helm = research_opt_in and profile.get(OPTION) in HELM_POLICIES
-    matrix = profile.get(OPTION) == MATRIX_POLICY
+    matrix = profile.get(OPTION) in MATRIX_POLICIES
     if matrix:
         from contractedge.graph_repair.harness import investigation, public_feedback
         if (not research_opt_in or profile.get(public_feedback.FIELD) != public_feedback.FOCUSED
@@ -220,7 +226,7 @@ def verify_paid_freeze(profile, profile_path, out, freeze_path, authorization):
                     or authorization['max_calls'] != profile['budget']['calls']):
                 raise ValueError('Product follow-up authorization differs from the frozen request limit')
     allowed_modes = ('pairs', 'research') if research_opt_in else (MODE,)
-    if profile.get(OPTION) == MATRIX_POLICY and frozen['mode'] != 'research':
+    if profile.get(OPTION) in MATRIX_POLICIES and frozen['mode'] != 'research':
         raise ValueError('Automatic matrix feedback requires a research-only selection')
     if profile.get(OPTION) in HELM_POLICIES and frozen['mode'] != 'research':
         raise ValueError('Automatic Helm inspection requires a research-only selection')

@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-research150-v1-20261222.snapshot.json",
-    "snapshot_id": "develop-system-research150-v1-20261222",
-    "scope": "Integrated opt-in research150-v1 with shared paired rerun limits, published Helm V2 and explicit research resource registrations. No official experiment.",
+    "snapshot": "docs/development/develop-system-research150-v2-20261222.snapshot.json",
+    "snapshot_id": "develop-system-research150-v2-20261222",
+    "scope": "Opt-in research150-v2: request-view folding of exact repeated investigation, a second automatic public check on a later candidate and role-independent verified citations. v1 unchanged. Effect not evaluated.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

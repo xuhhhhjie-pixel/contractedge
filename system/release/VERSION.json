@@ -1,6 +1,6 @@
 {
   "adopted_system_commit": "d72a0d63465558a94fb9a79a11b0d011e1938e16",
-  "implementation_sha256": "2ccfb62f7caeaa0de97dc1c2f5c60afd5959e628cb06c33d887359e3194feb97",
+  "implementation_sha256": "ef87cb41760fea64a6cc980d7e1bd6a55b37d87fb2dc9295ab883bc6b8624cee",
   "dataset_commit": "c23f3baab3e1e59371912b6f783ddbbc37e969e4",
   "m1_projection": "verified-coordinates-v1",
   "m3": "literal-c",
@@ -36,5 +36,10 @@
   "research_helm_explicit_view": "post-edit-helm-inspection-v4 / registered research-only paged Helm logs, default off",
   "baseline_rerun_standard": "baseline-rerun-v3-20261216 / explicit opt-in for funded single baseline slots, ordered baseline rounds and, since 2026-12-18, the RESEARCH arm of ordered research rounds; 250 calls, 10M tokens, model-window context, 300 s shell timeout that keeps the loop running; method container under docker-init; Go and Python caches redirected to the per-run cache directory; git-ignored ELF shared objects quarantined at seal; ordered Go slots require pinned-go-tools-v1 in both arms",
   "research150": "research150-v1 / explicit research only, investigation V3, feedback V3, published R1 Helm inputs V2",
-  "research150_selection_sha256": "1c166f4d7865e106bf0a27c11c39c986900a920c60db93657cc9815188f2854d"
+  "research150_selection_sha256": "1c166f4d7865e106bf0a27c11c39c986900a920c60db93657cc9815188f2854d",
+  "research_loop_folding": "investigation-window-v9 / explicit ordered research only, default off",
+  "research_second_public_check": "post-edit-helm-inspection-v5 and post-edit-public-matrix-v3 / at most two closed runs on different candidates, explicit research only, default off",
+  "research_cited_fields": "public-fields-cited-v1 / registered public production packages only, default off",
+  "research150_v2": "research150-v2 / explicit research only, same cases, order and seeds as v1",
+  "research150_v2_selection_sha256": "cfffbb4690efe184982fadb489a50b1f6500b42a7311f81f3d4bc924dd39f0f5"
 }

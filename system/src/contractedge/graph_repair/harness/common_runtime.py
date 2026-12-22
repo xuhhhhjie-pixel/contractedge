@@ -86,6 +86,8 @@ class CommonEnvironment(DockerEnvironment):
         investigation.validate(profile)
         self.window = None
         self.recovery = None
+        self.loop_fold = None
+        self.turn = None
         if investigation.FIELD in profile:
             version = profile[investigation.FIELD]
             self.window = investigation.Window(out / 'tools.jsonl', efficient=version == investigation.EFFICIENT,
@@ -95,11 +97,14 @@ class CommonEnvironment(DockerEnvironment):
                 if (not isinstance(recovery_task, str) or not recovery_task.strip() or source_reader is None
                         or source_writable or candidate_checks is None or literal_policy is None):
                     raise ValueError('Recovery requires a public task, read-only shell, M2 and checked literal edits')
-                if version == investigation.EVIDENCE:
+                if version in investigation.EVIDENCE_VERSIONS:
                     from contractedge.graph_repair.harness.evidence_recovery import EvidenceRecovery
                     self.recovery = EvidenceRecovery(recovery_task)
                 else:
                     self.recovery = Recovery(recovery_task)
+            if version == investigation.FOLDED:
+                from contractedge.graph_repair.harness.loop_fold import LoopFold
+                self.loop_fold = LoopFold()
         self.literal_policy = literal_policy
         if literal_policy is not None and (source_writable or candidate_checks is None):
             raise ValueError('Literal actions require a read-only Shell and checked candidate boundary')
@@ -372,11 +377,16 @@ class CommonEnvironment(DockerEnvironment):
                 record, shell=shell, source=self.candidate_checks.previous_source,
                 reader=self.source_reader, refs=self.window.refs, budget=budget)
         record['investigation_budget'] = note
+        if getattr(self, 'loop_fold', None):
+            self.turn = {'identity': (self.candidate_checks.previous_source, record['command'],
+                                      record.get('returncode'), record['output']),
+                         'evidence': record.get('recovery', {}).get('evidence')}
         return {**result, 'output': visible, 'investigation_budget': note}
 
     def execute(self, command, cwd='', *, timeout=None, finish_reason=None):
         if not self.accepting:
             raise ToolStop('Tool dispatch is closed')
+        self.turn = None
         self.tool_count += 1
         started = time.monotonic()
         record = {'sequence': self.tool_count, 'command': command, 'start_monotonic': started}
@@ -506,7 +516,7 @@ class CommonEnvironment(DockerEnvironment):
                 visible = window.public(record, source, result, automatic=False)
                 from contractedge.graph_repair.harness import post_edit_public_pair as post
                 profile = getattr(self.post_edit_public, 'profile', {})
-                if profile.get(post.OPTION) == post.HELM_RECHECK_POLICY and 'public_log_page' in record:
+                if profile.get(post.OPTION) in post.HELM_RECHECK_POLICIES and 'public_log_page' in record:
                     from contractedge.graph_repair.harness import helm_inspection
                     return helm_inspection.project_recheck(
                         record, visible, profile, self.runner.public_root, output,
