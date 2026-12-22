@@ -155,7 +155,26 @@ LABELS = _SELECTORS.replace(
 
 # Both explicit pairs follow the public declared input. The unset branch exercises
 # the production default constructor on the same one-span input.
-COMPLETED_BLOCKS = r"""package livestore
+# The original three inputs keep their exact program bytes and names. For the
+# crossed inputs vary the two settings independently in both directions.
+BLOCK_PAIRS = {
+    'configured': ('vParquet5', 'vParquet5'),
+    'explicit-default': ('vParquet4', 'vParquet4'),
+    'implicit-default': ('', ''),
+    'block5-wal4': ('vParquet5', 'vParquet4'),
+    'block4-wal5': ('vParquet4', 'vParquet5'),
+}
+
+
+def _completed_block_program(crossed):
+    if crossed:
+        fields, wal = 'id, declared, wal', 'tc.wal'
+        literals = [(k, *values) for k, values in BLOCK_PAIRS.items()]
+    else:
+        fields, wal = 'id, declared', 'tc.declared'
+        literals = [(k, block) for k, (block, _) in list(BLOCK_PAIRS.items())[:3]]
+    inputs = ''.join('\t\t{' + ', '.join(map(json.dumps, row)) + '},\n' for row in literals)
+    return r"""package livestore
 
 import (
 	"context"
@@ -187,15 +206,12 @@ func TestContractEdgePublicFields(t *testing.T) {
 	}
 	log := log.NewNopLogger()
 	rows := []map[string]string{}
-	for _, tc := range []struct{ id, declared string }{
-		{"configured", "vParquet5"},
-		{"explicit-default", "vParquet4"},
-		{"implicit-default", ""},
-	} {
+	for _, tc := range []struct{ """ + fields + r""" string }{
+""" + inputs + r"""	} {
 		var cfg Config
 		cfg.RegisterFlagsAndApplyDefaults("", flag.NewFlagSet("", flag.ContinueOnError))
 		if tc.declared != "" {
-			cfg.WAL.Version, cfg.BlockConfig.Version = tc.declared, tc.declared
+			cfg.WAL.Version, cfg.BlockConfig.Version = """ + wal + r""", tc.declared
 		}
 		cfg.WAL.Filepath = t.TempDir()
 		cfg.ShutdownMarkerDir = cfg.WAL.Filepath
@@ -241,6 +257,10 @@ func TestContractEdgePublicFields(t *testing.T) {
 	fmt.Printf("CE_PUBLIC_FIELDS %s\n", body)
 }
 """
+
+
+COMPLETED_BLOCKS = _completed_block_program(False)
+CROSSED_BLOCKS = _completed_block_program(True)
 
 
 MERGE = r"""package update
@@ -425,3 +445,225 @@ func TestContractEdgePublicFields(t *testing.T) {
 	fmt.Printf("CE_PUBLIC_FIELDS %s\n", data)
 }
 """.replace('__PINNED_FLAGS__', _flag_arguments())
+
+# Latest declared tags, desired tags and the initial external state.
+# A non-tag edit must preserve even the separately present external key.
+ALARM_INPUTS = {
+    'add': ({'env': 'prod'}, {'env': 'prod', 'owner': 'team'}, {'env': 'prod'}),
+    'change': ({'env': 'prod'}, {'env': 'stage'}, {'env': 'prod'}),
+    'remove': ({'env': 'prod', 'old': 'remove'}, {'env': 'prod'}, {'env': 'prod', 'old': 'remove'}),
+    'clear': ({'env': 'prod'}, {}, {'env': 'prod'}),
+    'mixed': ({'env': 'prod', 'old': 'remove'}, {'env': 'stage', 'owner': 'team'},
+              {'env': 'prod', 'old': 'remove'}),
+    'preserve': ({'env': 'prod'}, {'env': 'prod'}, {'env': 'prod', 'external': 'retain'}),
+}
+
+
+def _alarm_inputs():
+    rows = [{'id': k, 'latest': a, 'desired': b, 'external': c} for k, (a, b, c) in ALARM_INPUTS.items()]
+    return json.dumps(json.dumps(rows, separators=(',', ':')))
+
+
+ALARM_UPDATES = r"""package metric_alarm
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"sort"
+	"strings"
+	"testing"
+
+	svcapitypes "github.com/aws-controllers-k8s/cloudwatch-controller/apis/v1alpha1"
+	ackv1alpha1 "github.com/aws-controllers-k8s/runtime/apis/core/v1alpha1"
+	ackmetrics "github.com/aws-controllers-k8s/runtime/pkg/metrics"
+	"github.com/aws/aws-sdk-go-v2/aws"
+	svcsdk "github.com/aws/aws-sdk-go-v2/service/cloudwatch"
+	cbor "github.com/aws/smithy-go/encoding/cbor"
+)
+
+const ceAlarmARN = "arn:aws:cloudwatch:us-east-1:123456789012:alarm:public-alarm"
+
+type ceAlarmInput struct {
+	ID                        string
+	Latest, Desired, External map[string]string
+}
+
+type ceAlarmHTTP struct {
+	tags                  map[string]string
+	invalid, wrong, wrote bool
+}
+
+// Observe the SDK's serialized requests. Operations on another alarm cannot
+// change the target. Unknown requests must not look like successful updates.
+func (c *ceAlarmHTTP) Do(req *http.Request) (*http.Response, error) {
+	reject := func() (*http.Response, error) {
+		c.invalid = true
+		return nil, fmt.Errorf("unsupported public request")
+	}
+	if req.Body == nil || req.URL.Host != "public-alarm.invalid" || req.Header.Get("smithy-protocol") != "rpc-v2-cbor" {
+		return reject()
+	}
+	defer req.Body.Close()
+	buf, err := io.ReadAll(io.LimitReader(req.Body, 1<<20+1))
+	if err != nil || len(buf) > 1<<20 {
+		return reject()
+	}
+	decoded, err := cbor.Decode(buf)
+	m, ok := decoded.(cbor.Map)
+	if !ok || err != nil {
+		return reject()
+	}
+	reply := cbor.Map{}
+	parts := strings.Split(req.URL.Path, "/")
+	action := parts[len(parts)-1]
+	arn, _ := m["ResourceARN"].(cbor.String)
+	target := string(arn) == ceAlarmARN
+	switch action {
+	case "PutMetricAlarm":
+		// Tags on PutMetricAlarm do not update an existing alarm.
+	case "ListTagsForResource":
+		tags := cbor.List{}
+		if target {
+			for _, k := range ceKeys(c.tags) {
+				tags = append(tags, cbor.Map{"Key": cbor.String(k), "Value": cbor.String(c.tags[k])})
+			}
+		}
+		reply["Tags"] = tags
+	case "TagResource", "UntagResource":
+		if !target {
+			c.wrong = true
+			break
+		}
+		c.wrote = true
+		if action == "TagResource" {
+			tags, ok := m["Tags"].(cbor.List)
+			if !ok {
+				return reject()
+			}
+			for _, pair := range tags {
+				item, ok := pair.(cbor.Map)
+				if !ok {
+					return reject()
+				}
+				key, k := item["Key"].(cbor.String)
+				value, v := item["Value"].(cbor.String)
+				if !k || !v {
+					return reject()
+				}
+				c.tags[string(key)] = string(value)
+			}
+		} else {
+			keys, ok := m["TagKeys"].(cbor.List)
+			if !ok {
+				return reject()
+			}
+			for _, item := range keys {
+				key, ok := item.(cbor.String)
+				if !ok {
+					return reject()
+				}
+				delete(c.tags, string(key))
+			}
+		}
+	default:
+		return reject()
+	}
+	h := http.Header{}
+	h.Set("Content-Type", "application/cbor")
+	h.Set("smithy-protocol", "rpc-v2-cbor")
+	return &http.Response{StatusCode: 200, Status: "200 OK", Header: h, Body: io.NopCloser(strings.NewReader(string(cbor.Encode(reply)))), Request: req}, nil
+}
+
+func ceKeys(tags map[string]string) []string {
+	var keys []string
+	for k := range tags {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+func ceAlarm(tags map[string]string) *resource {
+	r := &resource{ko: &svcapitypes.MetricAlarm{}}
+	r.ko.Spec.Name = aws.String("public-alarm")
+	r.ko.Spec.AlarmDescription = aws.String("before")
+	arn := ackv1alpha1.AWSResourceName(ceAlarmARN)
+	r.ko.Status.ACKResourceMetadata = &ackv1alpha1.ResourceMetadata{ARN: &arn}
+	for _, k := range ceKeys(tags) {
+		r.ko.Spec.Tags = append(r.ko.Spec.Tags, &svcapitypes.Tag{Key: aws.String(k), Value: aws.String(tags[k])})
+	}
+	return r
+}
+
+func ceUpdate(in ceAlarmInput, metrics *ackmetrics.Metrics, partial bool) (*ceAlarmHTTP, error) {
+	c := &ceAlarmHTTP{tags: map[string]string{}}
+	for k, v := range in.External {
+		c.tags[k] = v
+	}
+	// No default credential chain, sockets or live provider.
+	client := svcsdk.NewFromConfig(aws.Config{Region: "us-east-1", HTTPClient: c, Credentials: aws.AnonymousCredentials{}}, func(o *svcsdk.Options) {
+		o.BaseEndpoint = aws.String("https://public-alarm.invalid")
+		o.RetryMaxAttempts = 1
+	})
+	rm := &resourceManager{sdkapi: client, metrics: metrics, awsPartition: "aws", awsRegion: "us-east-1", awsAccountID: "123456789012"}
+	if partial {
+		rm.awsAccountID = ""
+	}
+	desired, latest := ceAlarm(in.Desired), ceAlarm(in.Latest)
+	if in.ID == "preserve" {
+		desired.ko.Spec.AlarmDescription = aws.String("after")
+	}
+	_, err := rm.Update(context.Background(), desired, latest, newResourceDelta(desired, latest))
+	return c, err
+}
+
+// A missing account is not guaranteed by the public requirement. Report
+// write direction as a separate sensitivity check, never as a task failure.
+func cePartial(in ceAlarmInput, metrics *ackmetrics.Metrics) (write string) {
+	write = "unobserved"
+	defer func() {
+		if recover() != nil {
+			write = "unobserved"
+		}
+	}()
+	c, err := ceUpdate(in, metrics, true)
+	switch {
+	case c.invalid:
+		return "unobserved"
+	case c.wrong:
+		return "wrong_target"
+	case err != nil:
+		return "unobserved"
+	case c.wrote:
+		return "matched_target"
+	default:
+		return "no_write"
+	}
+}
+
+func TestContractEdgePublicFields(t *testing.T) {
+	var inputs []ceAlarmInput
+	if err := json.Unmarshal([]byte(cePublicInputs), &inputs); err != nil {
+		t.Fatal(err)
+	}
+	metrics := ackmetrics.NewMetrics("public-fields")
+	var rows []map[string]any
+	for _, in := range inputs {
+		c, err := ceUpdate(in, metrics, false)
+		if c.invalid {
+			t.Fatal("unsupported public exchange")
+		}
+		rows = append(rows, map[string]any{"id": in.ID, "tags": c.tags, "off_target_write": c.wrong, "update_error": err != nil})
+	}
+	rows = append(rows, map[string]any{"id": "manager-account-unset", "write": cePartial(inputs[0], metrics)})
+	enc, err := json.Marshal(rows)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fmt.Printf("CE_PUBLIC_FIELDS %s\n", enc)
+}
+
+const cePublicInputs = """ + _alarm_inputs() + '\n'

@@ -15,6 +15,8 @@ from contractedge.execution import field_programs
 OPTION = 'research_public_fields'
 VERSION = 'public-fields-v1'
 TRANSITIONS = 'public-fields-v2'
+CROSSED = 'public-fields-crossed-v1'
+MULTI_CLAUSE = (TRANSITIONS, CROSSED)
 PREFIX = 'CE_PUBLIC_FIELDS '
 MOUNT = '/opt/ce-observation'
 VIRTUAL = 'zz_ce_public_fields_test.go'
@@ -42,6 +44,8 @@ class Spec:
     vendored: bool = False
     fixture: tuple = ()
     inherit_build_cgo: bool = False
+    build_seconds: int = 1200
+    build_args: tuple = ()
 
     @property
     def digest(self):
@@ -184,11 +188,48 @@ def variants():
     return {item.case: item for item in (labels, block, lock)}
 
 
+def _alarm(row, inputs):
+    latest, desired, external = inputs
+    if (set(row) != {'id', 'tags', 'off_target_write', 'update_error'}
+            or type(row['tags']) is not dict
+            or type(row['off_target_write']) is not bool or type(row['update_error']) is not bool
+            or any(k not in ('env', 'owner', 'old', 'external') or type(v) is not str
+                   or v not in ('prod', 'stage', 'team', 'remove', 'retain') for k, v in row['tags'].items())):
+        raise ValueError('Unrecognized alarm observation')
+    expected = {'tags': external if latest == desired else desired,
+                'off_target_write': False, 'update_error': False}
+    return expected, {k: row[k] for k in expected}
+
+
+def crossed():
+    """Vary a related input independently from the field under test."""
+    from dataclasses import replace
+
+    block = replace(
+        variants()['RW-TEMPO-6509'], version=CROSSED, program=field_programs.CROSSED_BLOCKS,
+        scope='Local completed and persisted block versions, including distinct block and WAL versions',
+        modes={mode: dict(completed=value or 'vParquet4', persisted=value or 'vParquet4')
+               for mode, (value, _) in field_programs.BLOCK_PAIRS.items()})
+    alarm = Spec(
+        'R4-ACK-CLOUDWATCH-2985', 'public-package-check', 'pkg/resource/metric_alarm',
+        '0335444f98fbd473b5862fd293982ca81637132cffc2d8cff46918da1daa9951',
+        '4099dc909bea05ad42142b4b927529bd968933d2120b5c966ff99e556527627a',
+        '4b97f0c23ec7e805f48c16c14a02022a3ba36e16dca31dc6f40236e106a6b905',
+        '122d994badd5ba816a9cfd769ef57bad24da09f8af5f6047d03234e00c413afe',
+        ('existing managed alarm', 'externally stored tag keys and values', 'existing external tag set'),
+        'Local alarm Update with simulated external tags and resource identity. Missing account is diagnostic only',
+        field_programs.ALARM_UPDATES, field_programs.ALARM_INPUTS, _alarm, version=CROSSED,
+        inherit_build_cgo=True, build_seconds=900, build_args=('./pkg/resource/metric_alarm',))
+    return {item.case: item for item in (block, alarm)}
+
+
 def registered(case, version):
     if version == VERSION and case in LIVE_CASES:
         return catalog().get(case)
     if version == TRANSITIONS:
         return variants().get(case)
+    if version == CROSSED:
+        return crossed().get(case)
     return None
 
 
@@ -210,7 +251,7 @@ def validate(profile):
             or case.get('source_sha256') != spec.source or case.get('task_manifest_sha256') != spec.manifest
             or profile.get('shared_public') != {'kind': 'published-build', 'scenario': spec.scenario,
                                                 'environment_sha256': spec.environment}
-            or profile.get('tools', {}).get('public_seconds') != 1200):
+            or profile.get('tools', {}).get('public_seconds') != spec.build_seconds):
         raise ValueError('Unregistered research field observation')
     return spec
 
@@ -239,12 +280,20 @@ def select(profile, handoff, task):
                     return spec
                 has_change = True
             covered.update(hits)
-    # V2 must ground both the subject of the edit and the behavior to preserve.
-    return spec if spec.version == TRANSITIONS and has_change and covered.issuperset(spec.anchors) else None
+    # Multi-clause observers must ground both the subject of the edit and the behavior to preserve.
+    return spec if spec.version in MULTI_CLAUSE and has_change and covered.issuperset(spec.anchors) else None
 
 
 def evaluate(spec, rows):
     """Compare fields, never a status label from candidate-controlled code."""
+    diagnostic = None
+    if spec.compare is _alarm and type(rows) is list and rows:
+        diagnostic = rows[-1]
+        rows = rows[:-1]
+        if (type(diagnostic) is not dict or set(diagnostic) != {'id', 'write'}
+                or diagnostic['id'] != 'manager-account-unset'
+                or diagnostic['write'] not in ('wrong_target', 'matched_target', 'no_write', 'unobserved')):
+            raise ValueError('Unrecognized alarm diagnostic')
     if type(rows) is not list or len(rows) != len(spec.modes):
         raise ValueError('Incomplete field observation')
     differences = {}
@@ -257,12 +306,14 @@ def evaluate(spec, rows):
             differences[mode] = missing
     result = {'status': 'MISMATCH' if differences else 'OBSERVED_MATCH', 'differences': differences,
               'modes': list(spec.modes)}
+    if diagnostic:
+        result['diagnostic_only'] = {diagnostic['id']: diagnostic['write']}
     if differences and spec.compare is _exports:
         # Show actual registered input, never a guessed field or a proposed patch.
         key = next(iter(differences))
         current, desired = spec.modes[key]
         result['sample_input'] = {'mode': key, 'current': list(current), 'desired': list(desired)}
-    if differences and spec.version == TRANSITIONS:
+    if differences and spec.version in MULTI_CLAUSE:
         key = next(iter(differences))
         if spec.compare is _selector:
             ignored, zone, track = field_programs.LABEL_INPUTS[key]
@@ -272,12 +323,20 @@ def evaluate(spec, rows):
         elif spec.compare is _observed_flags:
             request, response = field_programs.LOCK_INPUTS[key]
             result['sample_input'] = {'mode': key, 'requested': request, 'external_enabled': response}
+        elif spec.compare is _alarm:
+            latest, desired, external = spec.modes[key]
+            result['sample_input'] = {'mode': key, 'latest': latest, 'desired': desired, 'external_before': external}
         elif spec.compare is _completion:
             if key == 'implicit-default':
                 result['sample_input'] = {'mode': key, 'explicit_versions_supplied': False}
             else:
-                value = spec.modes[key]['completed']
-                result['sample_input'] = {'mode': key, 'block_config.version': value, 'wal.version': value}
+                value, wal = field_programs.BLOCK_PAIRS[key]
+                result['sample_input'] = {'mode': key, 'block_config.version': value, 'wal.version': wal}
+        if spec.version == CROSSED and len(json.dumps(json.dumps(result)).encode()) > MAX_WIRE:
+            # Preserve an entire failing input and all other failing mode names.
+            # The raw stream contains every field. Do not exceed the existing wire cap.
+            result['differences'] = {key: differences[key]}
+            result['other_mismatches'] = list(differences)[1:]
     return result
 
 
@@ -301,7 +360,9 @@ def summarize(spec, output, success):
 
 
 def verified_spec(workspace, manifest, inputs, version=VERSION):
-    spec = (catalog() if version == VERSION else variants() if version == TRANSITIONS else {}).get(workspace['case_id'])
+    # V1 offline qualifications can exercise the whole catalog.
+    case = workspace['case_id']
+    spec = catalog().get(case) if version == VERSION else registered(case, version)
     env = inputs / 'environment.json'
     if (spec is None or workspace['source_sha256'] != spec.source
             or manifest != spec.manifest or workspace['private_materials_loaded'] is not False
@@ -322,9 +383,9 @@ END = '\nCE_OBSERVATION_EXIT='
 def augment(spec, driver, source, mounts, config, command):
     """Install one read-only Go overlay, only in the disposable public runtime."""
     if (len(config.get('scenarios', ())) != 1 or config['scenarios'][0]['name'] != spec.scenario
-            or command != ['sh', '/work/.contractedge-deps/setup/build.sh']
+            or command != ['sh', '/work/.contractedge-deps/setup/build.sh', *spec.build_args]
             or config['scenarios'][0]['argv'] != command
-            or config.get('timeout_seconds') != 1200
+            or config.get('timeout_seconds') != spec.build_seconds
             or any(x.get('writable') for x in config['public_mounts'])
             or any(t == MOUNT for _, t in mounts)):
         raise ValueError('Unregistered field observation command')
