@@ -220,3 +220,59 @@ def test_no_partial_upgrade_of_the_ordered_budget():
     with pytest.raises(ValueError):
         round_guard.verify_standard(selection, index, {**plan, 'mode': 'baseline'})
     round_guard.verify_standard({'mode': 'pairs'}, {}, {})
+
+
+@pytest.mark.parametrize('arm', ['RESEARCH', 'BASELINE'])
+@pytest.mark.parametrize('route', [None, {'kind': 'published-build'}])
+def test_draft_next_slot_checks_the_bound_predecessor(tmp_path, monkeypatch, arm, route):
+    import live
+    from contractedge.dataset.benchmark import file_sha
+
+    mode = arm.lower()
+    first = 'R3-KUSTOMIZE-5940' if route is None else 'build-fixture'
+    tag = first + '.' + arm
+    other = 'next.' + arm
+    previous = tmp_path / 'first'
+    previous.mkdir()
+    money = previous / 'money.json'
+    freeze = tmp_path / 'fixture'
+    resources = tmp_path / 'manifest'
+    provider = tmp_path / 'fixture-provider'
+    for item in (money, freeze, resources, provider):
+        item.write_text('{}')
+    profile = tmp_path / 'profile'
+    profile.write_text(json.dumps({
+        rerun_standard.FIELD: rerun_standard.VERSION, 'case': {'id': 'next', 'dataset_release': 'fixture'},
+        'budget': {'calls': rerun_standard.CALLS}}))
+    prior = {'id': first, 'arm': arm, 'shared_public': route, 'live_out': str(previous),
+             'score_out': str(tmp_path / 'unused')}
+    row = {'slot': {'id': 'next', 'arm': arm, 'profile': str(profile), 'live_out': str(tmp_path / 'next')},
+           'quote': {'sha256': 'fixture'}, 'inputs': {}, 'files': {}, 'body': 'unused'}
+    plan = {'mode': mode, 'order': [tag, other], 'slots': {tag: {'slot': prior}, other: row},
+            'resources': str(resources), rerun_standard.FIELD: rerun_standard.VERSION}
+    opening = {'prior_ledgers': {'fixture': 'test'}, 'separate_prior_ledgers': {},
+               'ledger_root': 'unused', 'ledger_patterns': [], 'historical_totals': {},
+               'independent_cap_micro_cny': 10_000_000}
+
+    # Exercise the real refusal before substituting a closed case and a supervisor exit.
+    with pytest.raises(ValueError, match='did not close cleanly'):
+        live.draft(plan, row, freeze, provider, opening)
+    observed = []
+
+    def completed(slot, digest, *, bind_run, fusion):
+        assert slot == prior and slot['shared_public'] == route
+        assert digest == file_sha(resources) and bind_run and fusion
+        observed.append('closed')
+
+    def exited(path, journal, *, slot, freeze):
+        assert path == previous and slot == tag and freeze == file_sha(tmp_path / 'fixture')
+        observed.append('exited')
+
+    monkeypatch.setattr(ordinary_batch, 'require_predecessor', completed)
+    monkeypatch.setattr(live.live_supervision, 'require_successful_exit', exited)
+    result = live.draft(plan, row, freeze, provider, opening)
+    assert observed == ['closed', 'exited']
+    assert result['status'] == 'DRAFT_NOT_AUTHORIZED'
+    assert result['max_calls'] == 250 and result['cap_micro_cny'] == result['funding_cap_micro_cny'] == 10_000_000
+    assert result['separate_prior_ledgers'] == {str(money): file_sha(money)}
+    assert opening['separate_prior_ledgers'] == {} and not (tmp_path / 'next').exists()

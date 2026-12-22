@@ -49,7 +49,7 @@
       "configs/trial-isolation-develop-system-research-matrix-summary-20261222.example.json": "f2374e3a0fe8f56475918e39dad288457ee8b96cd45ff192ade2151b2b4f6c38",
       "configs/trial-isolation-develop-system-research-observed-state-20261222.example.json": "682d15e2182b5d9e8969016db4278a3958df6211e98ccfacfbaaa98cae2a2b21",
       "configs/trial-isolation-develop-system-research-rendered-keys-20261222.example.json": "eb51e936ff6dde821f55e3c7aa98258a5ed21468a505f1f9be943fe0d1a107cf",
-      "configs/trial-isolation-develop-system-research150-v1-20261222.example.json": "6b9806767fc72a4a9811c3ccc1c2088842874c36359d0fcdb58716f45d1ad5da",
+      "configs/trial-isolation-develop-system-research150-v1-20261222.example.json": "68c18ce99fe1160c33ec25619970626eacc6e9f395835499a7a69948c7af017a",
       "configs/trial-isolation-develop-system-resource-admission-wait-20261213.example.json": "9d28af5483df9ff8a48eb35e8eae52a142cf895792b2abd2e8f82ae6c2804cc4",
       "configs/trial-isolation-develop-system-reviewed-baseline-score-transitions-20261214.example.json": "84bd7c3bc4380328297c48742b2f9d881a1d418e35b1b210d127e76d2b3d96c5",
       "configs/trial-isolation-develop-system-score-permission-probe-on-successor-20261213.example.json": "14a99deebc3078ccae523d80ee1574717431b56ddc32939a09fe17e395ffcd5c",
@@ -67,7 +67,7 @@
     },
     "validation_scope": "Integrated opt-in research150-v1 with shared paired rerun limits, published Helm V2 and explicit research resource registrations. No official experiment."
   },
-  "configuration_sha256": "c42a1e4d8d4a0f6db360e98df1ffc90c60866afdad02526492ca5b330d4bbd03",
+  "configuration_sha256": "c2780c21b99200f7d9ac5d09b1fd6b02094bf9281bdffede3d40c78adb2ee527",
   "development_snapshot_id": "develop-system-research150-v1-20261222",
   "files": {
     "contractedge/__init__.py": "9f1fc927380d6b1bf6bcbe1d14e3c7ae984c9bbfaa73052b5c62fa1d517639c2",
@@ -602,7 +602,7 @@
     "tests/test_required_extension_selection.py": "41110561d4f09fe2ed114bb30c75aff2e4c8d66747dc3d286a31af91155713e6",
     "tests/test_requirement.py": "f4a2eb1ebddcfc5ae4ee045529d8e1025c0f2c67015b668de35b5f81389b56e3",
     "tests/test_requirement_literal_priority.py": "fa7105773ad08712f46e6431ba7099d2932843f23cac9636690659b8160f4340",
-    "tests/test_research_150.py": "30d40b80bf3364fd92eec662f1e1d9e7f367c5845c776d82377027f7da0f53fc",
+    "tests/test_research_150.py": "5278ef2632bb72d9b7efa6fe2d2b6efa053439f90c3f2378e29eea5cbceaebcd",
     "tests/test_research_candidate.py": "05399f5d7fecdfab3f65e8f94c711171e945b957e15da6d6236aa1e3cdbfd273",
     "tests/test_research_crossed_fields.py": "ae605294fb8209ab9074348f36277023e53732456a4a35e73b4cab21311a237e",
     "tests/test_research_efficiency.py": "87fbec96761c66e2f9883d762704b7fe9455fc3e4ad4ac44f497e9dfd318b567",
@@ -1149,7 +1149,7 @@
     "release/export_arm_results.py": "dbe1b95770fdb5368e5e36ff9767962f5c5bbb057ff56845ece0dcb8a540918f",
     "release/export_research_feedback.py": "40d46b6ee84fb5a77f7cca05bc61f88f9d96bd98525914b7dc9d145a22777b84",
     "release/host_admission.py": "c2ce71f07a2015de435c7ea88bd386eccf1e13d25d179006fe5f9a3885a01562",
-    "release/live.py": "a7f8a17ebe14e2d1cde4c5211c5e2271d12c61b1d2738585f2ac28ea2b50c5dd",
+    "release/live.py": "7bc250410346c068866afa4b25614cd9575285c2293a0311f4aab8a0fad67828",
     "release/main140_score_locks.json": "e699006bcb86d30d166f73a040eff90bf899fc7edbd2da50cb50c2a76eccb70d",
     "release/native_file_envelope.py": "ea6f3508f62b3706d4a147cbade24b343ba6dfb54c9f8a43b0b8b8ca2041dbeb",
     "release/native_release_score.py": "62d87091562fb192ef9c68a5af5829331904d989e36353d606b8ecb7efb3392f",
@@ -1242,6 +1242,6 @@
     "scripts/verify_development_snapshot.py": "9da95978c46ce01e7e7fdc82d5b3de23b75778476b64b1577f2fe9703d1b6f3f",
     "scripts/verify_empty_reasoning_recovery.py": "61c44199fe21f34c0e573ed165be976140d6c32d69544ef1de14d71c101e303a"
   },
-  "tooling_files_sha256": "09a81308245f9df448eb0d94d0b4749ac7632b6b0f658f368258a8392c92b162",
+  "tooling_files_sha256": "167271b6b370d9699d9d89cca7c3d65dc99c9cfc47114a53ed68375274637a88",
   "upstream_snapshot": "docs/development/develop-system-research-m5-observations-20261222.snapshot.json"
 }
