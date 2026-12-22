@@ -44,6 +44,7 @@
   "research150_v2_selection_sha256": "cfffbb4690efe184982fadb489a50b1f6500b42a7311f81f3d4bc924dd39f0f5",
   "research_revisit_folding": "investigation-window-v10 / explicit ordered research only, default off",
   "research_stopped_fields": "public-fields-cited-v2 / registered public production packages only, default off",
-  "research150_v3": "research150-v3 / explicit research only, same cases, order, seeds and budgets as v1 and v2",
-  "research_grounded_investigation": "investigation-window-v11 and v12 / explicit ordered research only, default off"
+  "research150_v3": "research150-v3 / recommended for new research rounds, explicit selection file, same cases, order, seeds and budgets as v1 and v2",
+  "research_grounded_investigation": "investigation-window-v11 and v12 / explicit ordered research only, default off",
+  "research150_v3_selection_sha256": "599498595cda3216fc1d2e05e917e2c37a31f119094b0a88a6b0633af6e47f50"
 }
