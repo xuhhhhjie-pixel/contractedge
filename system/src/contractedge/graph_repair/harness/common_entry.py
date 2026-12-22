@@ -1041,6 +1041,7 @@ def run(args):
         settings['action_observation_template'] = common_runtime.public_execution_template(
             settings['action_observation_template'], profile)
         window = investigation.FIELD in profile
+        scratch = None
         if window:
             version = profile[investigation.FIELD]
             if version in investigation.ADAPTIVE_VERSIONS:
@@ -1048,6 +1049,13 @@ def run(args):
                     from contractedge.graph_repair.harness import public_context
                     section, receipt = public_context.build(recovery_task, inputs_path, source, policy)
                     requirement += section
+                    if (version == investigation.REVIEWED and rerun_standard.enabled(profile)
+                            and common_runtime.shell_environment(profile['tools'], profile['method_image'])):
+                        from contractedge.graph_repair.harness import scratch_go
+                        scratch = scratch_go.plan(inputs_path)
+                        if scratch:
+                            requirement += scratch_go.GUIDE
+                            receipt['scratch_go'] = {'archives': scratch['archives'], 'extra_sums': len(scratch['sums'])}
                     write_json(out / 'public-context.json', receipt)
                 requirement += (investigation.GROUNDED_GUIDE if version in investigation.GROUNDED_VERSIONS
                                 else investigation.ADAPTIVE_GUIDE)
@@ -1077,6 +1085,9 @@ def run(args):
             recovery_task=recovery_task,
         )
         env.public_feedback = feedback
+        if scratch:
+            scratch_go.install(scratch, env.cache_root)
+            env.submit_review.hint = scratch_go.REVIEW
         platform_info = env.start()
         live = agent.ContractGraphAgent(model, env, ce_variant=active, ce_state=out / 'agent-state',
             ce_initial_retrieval=initial_retrieval, **settings)

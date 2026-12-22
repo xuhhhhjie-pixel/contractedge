@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'release'))
 import research150_v2 as v2
 import research150_v3 as v3
 from contractedge.execution import field_observation
-from contractedge.graph_repair.harness import investigation, loop_fold, progress, public_context, reply_trim, submit_review
+from contractedge.graph_repair.harness import investigation, loop_fold, progress, public_context, reply_trim, scratch_go, submit_review
 
 FIELD = 'research_case_options'
 
@@ -218,3 +218,26 @@ def test_trimming_and_folding_compose_on_stored_positions():
     view = [m for m in fold.view(trim.view(rows, False)) if m is not None]
     assert [m['role'] for m in view] == ['system', 'user', 'assistant', 'user', 'assistant', 'user']
     assert 'omitted here' in view[3]['content'] and 'no action' in view[5]['content']
+
+
+def test_declared_artifact_is_quoted_without_the_requirement(inputs):
+    (inputs / 'task.yaml').write_text('requirement: TASK BODY\nexpected_artifact: "Trigger has the args.\\n  Control has none."\n')
+    text, _ = public_context.input_index(inputs)
+    assert 'Trigger has the args. Control has none.' in text and 'TASK BODY' not in text
+
+
+def test_scratch_helper_needs_a_published_module_cache(inputs, tmp_path):
+    assert scratch_go.plan(inputs) is None
+    import os
+    archive(inputs / 'gomod.tar.gz', {'gomod/cache/download/example.com/x/@v/v1.0.0.mod': b'module example.com/x\n',
+                                      'gomod/pad': os.urandom(400000)})
+    archive(inputs / 'setup.tar.gz', {'setup/go.sum': b'example.com/x v1.0.0 h1:a\n'})
+    spec = scratch_go.plan(inputs)
+    assert spec == {'archives': ['gomod.tar.gz'], 'sums': ['example.com/x v1.0.0 h1:a']}
+    cache = tmp_path / 'cache'
+    cache.mkdir()
+    scratch_go.install(spec, cache)
+    script = (cache / 'try.sh').read_text()
+    assert 'in gomod.tar.gz; do' in script and '@ARCHIVES@' not in script
+    assert subprocess.run(['sh', '-n', str(cache / 'try.sh')]).returncode == 0
+    assert (cache / 'extra.sum').read_text() == 'example.com/x v1.0.0 h1:a\n'

@@ -54,6 +54,7 @@ def current_patch(source):
 class SubmitReview:
     def __init__(self, task, source):
         self.task, self.source, self.done = task, source, False
+        self.hint = ''
 
     def before_submit(self, calls, seconds):
         """Return the review once. A run that is short of calls or time submits directly."""
@@ -66,4 +67,4 @@ class SubmitReview:
             patch = current_patch(self.source)
         except (OSError, subprocess.SubprocessError):
             return None
-        return message(self.task, patch)
+        return message(self.task, patch) + self.hint
