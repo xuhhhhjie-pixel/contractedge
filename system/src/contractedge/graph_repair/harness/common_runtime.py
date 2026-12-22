@@ -87,11 +87,13 @@ class CommonEnvironment(DockerEnvironment):
         self.window = None
         self.recovery = None
         self.loop_fold = None
+        self.progress = None
         self.turn = None
         if investigation.FIELD in profile:
             version = profile[investigation.FIELD]
             self.window = investigation.Window(out / 'tools.jsonl', efficient=version == investigation.EFFICIENT,
-                                               adaptive=version in investigation.ADAPTIVE_VERSIONS)
+                                               adaptive=version in investigation.ADAPTIVE_VERSIONS,
+                                               wide=version == investigation.GROUNDED)
             if version in investigation.RECOVERIES:
                 from contractedge.graph_repair.harness.source_recovery import Recovery
                 if (not isinstance(recovery_task, str) or not recovery_task.strip() or source_reader is None
@@ -105,9 +107,12 @@ class CommonEnvironment(DockerEnvironment):
             if version == investigation.FOLDED:
                 from contractedge.graph_repair.harness.loop_fold import LoopFold
                 self.loop_fold = LoopFold()
-            elif version == investigation.REVISIT:
+            elif version in (investigation.REVISIT, investigation.GROUNDED):
                 from contractedge.graph_repair.harness.loop_fold import RevisitFold
                 self.loop_fold = RevisitFold()
+            if version == investigation.GROUNDED:
+                from contractedge.graph_repair.harness.progress import Progress
+                self.progress = Progress()
         self.literal_policy = literal_policy
         if literal_policy is not None and (source_writable or candidate_checks is None):
             raise ValueError('Literal actions require a read-only Shell and checked candidate boundary')
@@ -379,6 +384,8 @@ class CommonEnvironment(DockerEnvironment):
             note += self.recovery.observe(
                 record, shell=shell, source=self.candidate_checks.previous_source,
                 reader=self.source_reader, refs=self.window.refs, budget=budget)
+        if getattr(self, 'progress', None):
+            note += self.progress.observe(record, self.candidate_checks.previous_source, budget[0])
         record['investigation_budget'] = note
         if getattr(self, 'loop_fold', None):
             self.turn = {'identity': (self.candidate_checks.previous_source, record['command'],
@@ -435,7 +442,7 @@ class CommonEnvironment(DockerEnvironment):
                     if window.adaptive:
                         window.remember(response)
                     if response.get('op') == 'find':
-                        result['output'] = live_source.encode(investigation.search_view(response))
+                        result['output'] = live_source.encode(investigation.search_view(response, window.page))
                     elif window.adaptive and response.get('op') == 'uses':
                         result['output'] = live_source.encode(investigation.index_view(response))
                     return self.investigation_result(record, result)
@@ -459,6 +466,8 @@ class CommonEnvironment(DockerEnvironment):
                         window.edited()
                         if getattr(self, 'recovery', None):
                             self.recovery.edited()
+                        if getattr(self, 'progress', None):
+                            self.progress.edited()
                     self.observe_candidate(record, result, deadline=min(
                         self.action_deadline, time.monotonic() + self.public_seconds))
                     if self.post_edit_public is not None and feedback and feedback.block_auto:

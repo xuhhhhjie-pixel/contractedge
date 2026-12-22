@@ -1044,7 +1044,13 @@ def run(args):
         if window:
             version = profile[investigation.FIELD]
             if version in investigation.ADAPTIVE_VERSIONS:
-                requirement += investigation.ADAPTIVE_GUIDE
+                if version == investigation.GROUNDED:
+                    from contractedge.graph_repair.harness import public_context
+                    section, receipt = public_context.build(recovery_task, inputs_path, source, policy)
+                    requirement += section
+                    write_json(out / 'public-context.json', receipt)
+                requirement += (investigation.GROUNDED_GUIDE if version == investigation.GROUNDED
+                                else investigation.ADAPTIVE_GUIDE)
                 # Avoid repeating the same generic advice after every tool action.
                 settings['action_observation_template'] = settings['action_observation_template'].replace(
                     'Use this observation to check your repair hypothesis or refine the permitted implementation.', '')

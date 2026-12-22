@@ -13,13 +13,15 @@ RECOVERY = 'investigation-window-v7'
 EVIDENCE = 'investigation-window-v8'
 FOLDED = 'investigation-window-v9'
 REVISIT = 'investigation-window-v10'
-EVIDENCE_VERSIONS = (EVIDENCE, FOLDED, REVISIT)
+GROUNDED = 'investigation-window-v11'
+EVIDENCE_VERSIONS = (EVIDENCE, FOLDED, REVISIT, GROUNDED)
 RECOVERIES = (RECOVERY, *EVIDENCE_VERSIONS)
 ADAPTIVE_VERSIONS = (ADAPTIVE, *RECOVERIES)
 VERSIONS = (VERSION, EFFICIENT, *ADAPTIVE_VERSIONS)
 PUBLIC_WIRE_BYTES = 3072
 PUBLIC_TAIL = 320
 PAGE = live_source.READ_PRESENTATION_BYTES
+WIDE_PAGE = 8000
 COMMAND = 'ce-page'
 GUIDE = (
     '\n\nInvestigation budget: prefer targeted symbol/text searches and narrow line ranges. '
@@ -42,6 +44,15 @@ ADAPTIVE_GUIDE = (
     '\n\nTrace change and control narrowly. Try text after a symbol miss. '
     'Use unique anchors for a minimal complete ce-edit. Review the diff and recheck. '
     'Pages cost turns. Use ce-page alone for shell/logs or ce-m2 with next_read for source.'
+)
+
+
+GROUNDED_GUIDE = (
+    '\n\nEach reply costs one turn, so combine independent lookups in one Bash command (several greps or sed -n ranges '
+    'joined with ;). One observation shows up to about 8 kB. Trace the changed case and its control, then make a minimal '
+    'complete ce-edit with unique anchors as soon as the cause is clear. The controller checks every applied edit and you can '
+    'revise it. Review the diff once against each part of the task, then submit. '
+    'Use ce-page alone for omitted shell or log bytes, or ce-m2 with next_read for source.'
 )
 
 
@@ -87,11 +98,11 @@ NOTE_TEMPLATE = """
 {% endif %}"""
 
 
-def search_view(response):
+def search_view(response, page=PAGE):
     """Keep native cursors and scope. Defer only an attached large declaration."""
     material = response.get('material')
     if (response.get('op') != 'find' or not material or 'text' not in material
-            or len(live_source.encode(response).encode()) <= PAGE):
+            or len(live_source.encode(response).encode()) <= page):
         return response
     # A material ID and repeat flag describe the full text, never its location alone.
     view = {k: v for k, v in material.items()
@@ -166,11 +177,12 @@ def public_view(raw, key, start=0):
 class Window:
     """Index only paged actions in this run's private append-only tool journal."""
 
-    def __init__(self, journal, *, efficient=False, adaptive=False):
+    def __init__(self, journal, *, efficient=False, adaptive=False, wide=False):
         self.journal = journal
         self.refs = {}
         self.efficient = efficient or adaptive
         self.adaptive = adaptive
+        self.page = WIDE_PAGE if wide else PAGE
         self.shown = {}
         self.has_edit = False
         self.prompts = set()
@@ -275,7 +287,9 @@ class Window:
     def limit(self, space):
         if space < 16000:
             return 2000
-        return 3000 if self.adaptive and space < 36000 else PAGE
+        if self.adaptive and space < 36000:
+            return 3000
+        return self.page if space >= 60000 else PAGE
 
     def _bind(self, record, source, raw, field):
         digest = sha256(raw).hexdigest()
@@ -347,5 +361,5 @@ class Window:
         stop = len(raw) - len(tail_text(raw, PUBLIC_TAIL if public else 640).encode())
         if start >= stop or raw[start] & 0xc0 == 0x80:
             return {'output': 'INVALID_PAGE_UTF8_OFFSET', 'returncode': 1}
-        view = public_view(raw, key, start) if public else shell_view(raw, key, start)
+        view = public_view(raw, key, start) if public else shell_view(raw, key, start, limit=self.page)
         return {'output': view, 'returncode': 0}
