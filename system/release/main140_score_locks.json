@@ -2159,8 +2159,8 @@
           "inodes": 180000
         },
         "post_score_retained": {
-          "bytes": 2147483648,
-          "inodes": 78192
+          "bytes": 2415919104,
+          "inodes": 86384
         },
         "score_required_free": {
           "bytes": 13958643712,
@@ -2171,8 +2171,8 @@
           "inodes": 0
         },
         "sealed_retained": {
-          "bytes": 1610612736,
-          "inodes": 58192
+          "bytes": 1879048192,
+          "inodes": 66384
         }
       }
     },
@@ -3974,7 +3974,7 @@
           "inodes": 180000
         },
         "post_score_retained": {
-          "bytes": 2147483648,
+          "bytes": 2415919104,
           "inodes": 68192
         },
         "score_required_free": {
@@ -3986,7 +3986,7 @@
           "inodes": 0
         },
         "sealed_retained": {
-          "bytes": 1610612736,
+          "bytes": 1879048192,
           "inodes": 58192
         }
       }
@@ -5224,7 +5224,7 @@
         },
         "post_score_retained": {
           "bytes": 2313108291,
-          "inodes": 99059
+          "inodes": 107251
         },
         "score_required_free": {
           "bytes": 4294967296,
@@ -5236,7 +5236,7 @@
         },
         "sealed_retained": {
           "bytes": 1776237379,
-          "inodes": 68770
+          "inodes": 76962
         }
       }
     },
@@ -5320,7 +5320,7 @@
         },
         "post_score_retained": {
           "bytes": 2313404643,
-          "inodes": 99140
+          "inodes": 107332
         },
         "score_required_free": {
           "bytes": 4294967296,
@@ -5332,7 +5332,7 @@
         },
         "sealed_retained": {
           "bytes": 1776533731,
-          "inodes": 68824
+          "inodes": 77016
         }
       }
     },
@@ -10888,7 +10888,7 @@
         },
         "post_score_retained": {
           "bytes": 2297581350,
-          "inodes": 92903
+          "inodes": 101095
         },
         "score_required_free": {
           "bytes": 4294967296,
@@ -10900,7 +10900,7 @@
         },
         "sealed_retained": {
           "bytes": 1760710438,
-          "inodes": 64666
+          "inodes": 72858
         }
       }
     },
@@ -12736,8 +12736,8 @@
           "inodes": 203735
         },
         "post_score_retained": {
-          "bytes": 2622579783,
-          "inodes": 94433
+          "bytes": 4770063431,
+          "inodes": 159969
         },
         "score_required_free": {
           "bytes": 10177101843,
@@ -12748,8 +12748,8 @@
           "inodes": 0
         },
         "sealed_retained": {
-          "bytes": 2085708871,
-          "inodes": 65686
+          "bytes": 4233192519,
+          "inodes": 131222
         }
       }
     },

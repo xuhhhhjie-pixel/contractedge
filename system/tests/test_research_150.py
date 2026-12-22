@@ -21,6 +21,52 @@ def digest(obj):
     return hashlib.sha256(json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
 
 
+# Allocated bytes and entry counts after a local fixture with both source
+# copies present. These bound storage only; there is no model or score result.
+SEALED_SAMPLES = {
+    'CRI-O-7954': (364560384, 42878),
+    'R3-GARDEN-6713': (423841792, 14568),
+    'R3-PULUMI-KUBERNETES-4426': (1237069824, 56158),
+    'R4-AWS-LBC-4876': (184897536, 5613),
+    'R4-CERTMANAGER-9204': (509759488, 7306),
+    'R4-EXTERNAL-DNS-6661': (594591744, 3619),
+    'R4-EXTERNAL-SECRETS-6821': (416993280, 8838),
+    'R4-FLINK-OPERATOR-1168': (1142472704, 6102),
+    'R4-PROVIDER-UPJET-AZURE-1247': (746926080, 60667),
+    'R4-PROVIDER-UPJET-AZURE-1260': (747290624, 60721),
+    'R4-PROVIDER-UPJET-GCP-1015': (825745408, 35654),
+    'R4-PROVIDER-UPJET-GCP-875': (553668608, 35339),
+    'R4-UPJET-564': (112541696, 1584),
+    'R4-UPJET-640': (114274304, 2110),
+    'R4-UPJET-AWS-2137': (97931264, 329),
+    'R4-UPJET-GCP-1027': (111845376, 283),
+    'RW-ALERTMANAGER-4705': (97595392, 3331),
+    'RW-ALERTMANAGER-5040': (110641152, 3571),
+    'RW-ALLOY-6818': (1894776832, 21430),
+    'RW-COREDNS-7562': (68288512, 4628),
+    'RW-CROSSPLANE-7523': (214196224, 5435),
+    'RW-CROSSPLANE-PROVIDER-AWS-2256': (258224128, 12045),
+    'RW-DAPR-10220': (340754432, 22347),
+    'RW-DAPR-9173': (234086400, 15393),
+    'RW-DAPR-9612': (237547520, 18891),
+    'RW-FLUENT-BIT-10720': (499675136, 46127),
+    'RW-FLUENT-BIT-12495': (633966592, 56561),
+    'RW-HAPROXY-0D540394': (81502208, 7114),
+    'RW-HAPROXY-HASH-NUMERIC-001': (79060992, 7146),
+    'RW-HAPROXY-REDIRECT-QS-001': (73220096, 6600),
+    'RW-ISTIO-2944': (139063296, 8644),
+    'RW-KUBE-STATE-METRICS-2918': (119054336, 1972),
+    'RW-KYVERNO-17310': (978919424, 44738),
+    'RW-NATS-SERVER-6609': (50929664, 2948),
+    'RW-OPENCLAW-111511': (3569901568, 114996),
+    'RW-OTEL-COLLECTOR-15572': (121798656, 12911),
+    'RW-OTEL-COLLECTOR-15868': (72388608, 13155),
+    'RW-OTEL-OPERATOR-2171': (803680256, 3619),
+    'RW-PROMETHEUS-19838': (630038528, 8473),
+    'RW-PROVIDER-AWS-2343': (258596864, 12057),
+}
+
+
 def test_new_phase_rows_do_not_change_the_comparison_contract():
     # Normalized registrations at ac9939f, excluding only the 40 new phase rows.
     locks = research_selection.read(benchmark_index.SCORE_LOCK)
@@ -37,11 +83,19 @@ def test_new_phase_rows_do_not_change_the_comparison_contract():
         assert r['score_start_margin'] == b['score_start_margin']
         assert all(r[stage][field] >= b[stage][field] for stage in b for field in ('bytes', 'inodes'))
         if r['live_required_free']['bytes'] - b['live_required_free']['bytes'] == 2 * 1024**3:
-            for stage, extra in post.EXTRA_FLOORS.items():
-                assert r[stage] == ordinary_batch.add(b[stage], extra)
+            sampled = dict(zip(('bytes', 'inodes'), SEALED_SAMPLES[cid]))
+            assert r['live_required_free'] == ordinary_batch.add(
+                b['live_required_free'], post.EXTRA_FLOORS['live_required_free'])
+            for field, unit in (('bytes', 256 * 1024**2), ('inodes', 8192)):
+                excess = max(0, sampled[field] - b['sealed_retained'][field])
+                topup = (excess + unit - 1) // unit * unit
+                for stage in ('sealed_retained', 'post_score_retained'):
+                    assert r[stage][field] == b[stage][field] + post.EXTRA_FLOORS[stage][field] + topup
+                assert r['sealed_retained'][field] >= sampled[field] + post.EXTRA_FLOORS['sealed_retained'][field]
+                assert r['live_required_free'][field] >= r['post_score_retained'][field]
             new.append(cid)
             del phases['RESEARCH']
-    assert len(new) == 40
+    assert len(new) == 40 and set(new) == set(SEALED_SAMPLES)
     assert digest(sorted(new)) == '761a9a3a866de1e537cb663506ca47ed1b8eba46b82b0ebc88992aa89d6c2aa2'
     assert digest(locks) == '3b7dc4ae84bbb258818e1ac85fb668b104ec19bf14618ecc491c0dfe939f5bb1'
 
