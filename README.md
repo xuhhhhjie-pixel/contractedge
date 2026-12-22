@@ -4,6 +4,7 @@
 
 固定数据集包含 150 案（含 R2 v2.1 追加冻结的 8 案、R1 v4.3 新增的 `RW-CAND-166` 和 R2 v2.2 追加的 `RW-SOURCE-CONTROLLER-1904`）。本版已为 150 案登记两组分阶段资源。既有资格记录中，92 案有双组真实公开执行及重放证据，50 案具备完整双组资格。新增资源表不改变既有资格记录。R1 v4.3 的 30 案（沿用 29 案加 166）和 R2 的 30 案已登记评分锁（`RW-ARGO-ROLLOUTS-4604` 经原生结果合同）。完整资格仍以当前设备、管理员资产和实际实验授权为前提。整体效果仍在研究中。
 
+- [研究组 M0–M7 模块分工与流程图](docs/RESEARCH_150_ZH.md#模块分工)
 - [新研究组 150 案统一配置、逐案核验与分批导出](docs/RESEARCH_150_ZH.md) · [固定研究组选案](docs/research/RESEARCH_150.v1.json)
 - [协作者安装、运行与无付费冒烟](docs/COLLABORATOR_SETUP_ZH.md)
 - [发布源、方法与资格口径](RELEASE_SOURCE_VERIFICATION.md)
