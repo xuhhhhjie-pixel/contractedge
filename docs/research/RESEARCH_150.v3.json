@@ -314,7 +314,7 @@
       "public_dependency_locator": "public-dependency-locator-v1"
     }
   },
-  "research_investigation": "investigation-window-v11",
+  "research_investigation": "investigation-window-v12",
   "research_public_feedback": "public-feedback-v3",
   "resource_wait_policy": "resource-admission-wait-v1",
   "units": [

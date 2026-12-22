@@ -1,8 +1,8 @@
 """Verify or materialize the research150-v3 panel. Same cases, order, seeds and budgets as v1 and v2.
 
 v3 changes what every run sees rather than what a registered case checks: the published inputs
-and lexical source matches in the first request, a wider observation page and measured progress
-notes. The registered public checks are those of v2. It never prepares a run.
+and lexical source matches in the first request, a wider observation page, measured progress
+notes and one review before the first submission. The registered public checks are those of v2. It never prepares a run.
 """
 from functools import partial
 from pathlib import Path
@@ -14,7 +14,7 @@ from contractedge.graph_repair.harness import investigation
 
 VERSION = 'research150-v3'
 MASTER = Path(__file__).resolve().parents[2] / 'docs/research/RESEARCH_150.v3.json'
-SETTINGS = {**v2.SETTINGS, investigation.FIELD: investigation.GROUNDED}
+SETTINGS = {**v2.SETTINGS, investigation.FIELD: investigation.REVIEWED}
 
 
 def public_options():

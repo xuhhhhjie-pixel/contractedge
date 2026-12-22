@@ -416,6 +416,12 @@ class ContractGraphAgent(DefaultAgent):
     def has_finished(self, output: dict):
         lines = output.get('output', '').lstrip().splitlines(keepends=True)
         marked = bool(lines) and lines[0].strip() in MARKERS and output.get('returncode', 0) == 0
+        review = getattr(self.env, 'submit_review', None)
+        if marked and review is not None:
+            text = review.before_submit(self.env.investigation_budget()[0], self.model.deadline - time.monotonic())
+            if text:
+                self._log('submit_review')
+                raise SubmitBlocked(text)
         if marked and self.ce_behavior is not None:
             reminder = self.ce_behavior.before_submit(self.ce_last_tree)
             if reminder:

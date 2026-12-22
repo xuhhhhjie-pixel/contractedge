@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'release'))
 import research150_v2 as v2
 import research150_v3 as v3
 from contractedge.execution import field_observation
-from contractedge.graph_repair.harness import investigation, progress, public_context
+from contractedge.graph_repair.harness import investigation, progress, public_context, submit_review
 
 FIELD = 'research_case_options'
 
@@ -136,9 +136,47 @@ def test_panel_keeps_v2_cases_and_changes_only_the_method():
     a, b = v2.load(), v3.load()
     assert a['units'] == b['units'] and set(a[FIELD]) == set(b[FIELD])
     assert {k for k in a if a[k] != b[k]} == {investigation.FIELD, FIELD}
-    assert b[investigation.FIELD] == investigation.GROUNDED
+    assert b[investigation.FIELD] == investigation.REVIEWED
     for cid, row in b[FIELD].items():
         if field_observation.OPTION in row:
             assert row[field_observation.OPTION] == field_observation.STOPPED
         else:
             assert row == a[FIELD][cid]
+
+
+def test_wide_page_accepts_a_real_source_read(source):
+    from contractedge.retrieval import live_source
+    body = ''.join(f'line {i} of a long file\n' for i in range(900))
+    (source / 'pkg/other/long.txt').write_text(body)
+    reader = live_source.LiveSource(source, ('pkg/other/long.txt',), live_source.LIMITS)
+    answer = reader.execute('ce-m2 ' + json.dumps({'op': 'read', 'path': 'pkg/other/long.txt', 'start': 1, 'end': 400}),
+                            'a' * 64, 1e18)
+    wide, narrow = (live_source.present_read(answer, 0, max_bytes=n) for n in (investigation.WIDE_PAGE, investigation.PAGE))
+    assert len(live_source.encode(narrow).encode()) <= 4000 < len(live_source.encode(wide).encode()) <= 8000
+    with pytest.raises(ValueError):
+        live_source.present_read(answer, 0, max_bytes=8001)
+
+
+def test_review_is_shown_once_with_the_real_diff_and_leaves_the_tree_alone(source):
+    review = submit_review.SubmitReview('Keep the `retryBudget` bounded.', source)
+    (source / 'pkg/queue/limits.go').write_text('package queue\n// changed ```\n')
+    (source / 'pkg/queue/new.go').write_text('package queue\nvar added = 1\n')
+    before = subprocess.check_output(['git', '-C', str(source), 'count-objects', '-v'])
+    text = review.before_submit(50, 900)
+    assert 'Keep the `retryBudget` bounded.' in text and '+// changed' in text and '+var added = 1' in text and '```' not in text
+    assert subprocess.check_output(['git', '-C', str(source), 'count-objects', '-v']) == before
+    assert review.before_submit(50, 900) is None
+
+
+@pytest.mark.parametrize('calls,seconds', [(3, 900), (50, 60)])
+def test_review_never_uses_the_last_calls_or_seconds(source, calls, seconds):
+    assert submit_review.SubmitReview('task', source).before_submit(calls, seconds) is None
+
+
+def test_review_names_an_empty_candidate(source):
+    assert 'unchanged' in submit_review.SubmitReview('task', source).before_submit(50, 900)
+
+
+def test_long_diff_is_clipped_with_both_ends():
+    text = submit_review._clip('A' * 9000 + 'B' * 9000, 3000)
+    assert text.startswith('A') and text.endswith('B') and 'omitted' in text and len(text) < 3100

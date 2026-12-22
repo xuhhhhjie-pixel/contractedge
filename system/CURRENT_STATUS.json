@@ -202,7 +202,7 @@
   "current_development": {
     "snapshot": "docs/development/develop-system-research150-v3-20261223.snapshot.json",
     "snapshot_id": "develop-system-research150-v3-20261223",
-    "scope": "Opt-in research150-v3: published inputs and lexical source matches in the first request, a wider observation page and measured progress notes. v1 and v2 unchanged.",
+    "scope": "Opt-in research150-v3: published inputs and lexical source matches in the first request, a wider observation page, measured progress notes and one review before the first submission. v1 and v2 unchanged.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

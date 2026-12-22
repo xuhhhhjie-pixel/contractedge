@@ -88,12 +88,13 @@ class CommonEnvironment(DockerEnvironment):
         self.recovery = None
         self.loop_fold = None
         self.progress = None
+        self.submit_review = None
         self.turn = None
         if investigation.FIELD in profile:
             version = profile[investigation.FIELD]
             self.window = investigation.Window(out / 'tools.jsonl', efficient=version == investigation.EFFICIENT,
                                                adaptive=version in investigation.ADAPTIVE_VERSIONS,
-                                               wide=version == investigation.GROUNDED)
+                                               wide=version in investigation.GROUNDED_VERSIONS)
             if version in investigation.RECOVERIES:
                 from contractedge.graph_repair.harness.source_recovery import Recovery
                 if (not isinstance(recovery_task, str) or not recovery_task.strip() or source_reader is None
@@ -107,12 +108,15 @@ class CommonEnvironment(DockerEnvironment):
             if version == investigation.FOLDED:
                 from contractedge.graph_repair.harness.loop_fold import LoopFold
                 self.loop_fold = LoopFold()
-            elif version in (investigation.REVISIT, investigation.GROUNDED):
+            elif version in (investigation.REVISIT, *investigation.GROUNDED_VERSIONS):
                 from contractedge.graph_repair.harness.loop_fold import RevisitFold
                 self.loop_fold = RevisitFold()
-            if version == investigation.GROUNDED:
+            if version in investigation.GROUNDED_VERSIONS:
                 from contractedge.graph_repair.harness.progress import Progress
                 self.progress = Progress()
+            if version == investigation.REVIEWED:
+                from contractedge.graph_repair.harness.submit_review import SubmitReview
+                self.submit_review = SubmitReview(recovery_task, source)
         self.literal_policy = literal_policy
         if literal_policy is not None and (source_writable or candidate_checks is None):
             raise ValueError('Literal actions require a read-only Shell and checked candidate boundary')
