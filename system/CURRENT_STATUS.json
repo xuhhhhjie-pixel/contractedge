@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-research-revisit-20261223.snapshot.json",
-    "snapshot_id": "develop-system-research-revisit-20261223",
-    "scope": "Opt-in investigation-window-v10 and public-fields-cited-v2: fold any run of already seen results and return the candidate error of a stopped public program. v1 and v2 unchanged. Effect not evaluated.",
+    "snapshot": "docs/development/develop-system-research150-v3-20261223.snapshot.json",
+    "snapshot_id": "develop-system-research150-v3-20261223",
+    "scope": "Work in progress for research150-v3.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

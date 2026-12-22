@@ -39,8 +39,18 @@ def test_a_failure_inside_the_slot_is_not_hidden_and_frees_it():
         assert slot == 1
 
 
-@pytest.mark.parametrize('slots', [0, 4, True, '2'])
+@pytest.mark.parametrize('slots', [0, 9, True, '2'])
 def test_other_values_are_refused(slots):
     with pytest.raises(ValueError):
         with host.exclusive_heavy_slot(slots):
             pass
+
+
+def test_eight_slots_refuse_a_ninth():
+    import contextlib
+    with contextlib.ExitStack() as stack:
+        held = [stack.enter_context(host.exclusive_heavy_slot(8)) for _ in range(8)]
+        assert held == list(range(1, 9))
+        with pytest.raises(BlockingIOError):
+            with host.exclusive_heavy_slot(8):
+                pass

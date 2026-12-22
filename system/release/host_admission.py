@@ -165,7 +165,7 @@ def check_resources(memory, floors=None, topology=None, layout=None):
     return enforce(sample,memory)
 
 
-MAX_HEAVY_SLOTS = 3
+MAX_HEAVY_SLOTS = 8
 
 
 def work_gate_path():
@@ -174,7 +174,7 @@ def work_gate_path():
 
 
 def exclusive_heavy_slot(slots=1):
-    """One holder by default. An operator may allow up to three for a small experiment.
+    """One holder by default. An operator may allow up to eight for a small experiment.
 
     The first lock is the published one, so earlier releases still count as one holder.
     Memory, pressure and disk admission stay in force for every stage.

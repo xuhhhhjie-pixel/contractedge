@@ -315,7 +315,7 @@ if __name__ == '__main__':
     parser.add_argument('--lock', required=True, type=Path)
     parser.add_argument('--lock-sha256', required=True)
     parser.add_argument('--provider', required=True, type=Path)
-    parser.add_argument('--heavy-slots', type=int, default=1, choices=(1, 2, 3),
+    parser.add_argument('--heavy-slots', type=int, default=1, choices=range(1, 9),
                         help='concurrent batches allowed on this account; small experiments only')
     args = parser.parse_args()
     lock = private(args.lock)
