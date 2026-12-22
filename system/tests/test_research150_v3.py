@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'release'))
 import research150_v2 as v2
 import research150_v3 as v3
 from contractedge.execution import field_observation
-from contractedge.graph_repair.harness import investigation, progress, public_context, submit_review
+from contractedge.graph_repair.harness import investigation, loop_fold, progress, public_context, reply_trim, submit_review
 
 FIELD = 'research_case_options'
 
@@ -180,3 +180,41 @@ def test_review_names_an_empty_candidate(source):
 def test_long_diff_is_clipped_with_both_ends():
     text = submit_review._clip('A' * 9000 + 'B' * 9000, 3000)
     assert text.startswith('A') and text.endswith('B') and 'omitted' in text and len(text) < 3100
+
+
+def conversation(*turns):
+    rows = [{'role': 'system', 'content': 's'}, {'role': 'user', 'content': 'task'}]
+    for reply, result in turns:
+        rows += [{'role': 'assistant', 'content': reply}, {'role': 'user', 'content': result}]
+    return rows
+
+
+def test_a_runaway_reply_is_shortened_and_its_copies_are_dropped():
+    trim = reply_trim.ReplyTrim()
+    rows = conversation(('look', 'seen'), ('x' * 30000, 'format'), ('x' * 30000, 'format'), ('ok', 'done'))
+    assert trim.view(rows, False) is rows
+    trim.rejected(4), trim.rejected(6)
+    view = trim.view(rows, False)
+    assert len(view) == len(rows) and view[5] is None and view[6] is None
+    assert len(view[4]['content']) < 1000 and 'last 2 replies' in view[7]['content'] and 'ce-edit' in view[7]['content']
+    assert view[:4] == rows[:4] and view[8:] == rows[8:] and len(rows[4]['content']) == 30000
+    assert 'submit it' in trim.view(rows, True)[7]['content']
+
+
+def test_a_short_rejected_reply_is_unchanged():
+    trim = reply_trim.ReplyTrim()
+    rows = conversation(('no block here', 'format'), ('ok', 'done'))
+    trim.rejected(2)
+    assert trim.view(rows, False) is rows
+
+
+def test_trimming_and_folding_compose_on_stored_positions():
+    trim, fold = reply_trim.ReplyTrim(), loop_fold.RevisitFold()
+    turns = [('a', 'A')] * 12 + [('y' * 9000, 'format')]
+    rows = conversation(*turns)
+    for i in range(12):
+        fold.observe(('source', 'cmd', 0, 'A'), 2 + 2 * i, 3 + 2 * i)
+    trim.rejected(26)
+    view = [m for m in fold.view(trim.view(rows, False)) if m is not None]
+    assert [m['role'] for m in view] == ['system', 'user', 'assistant', 'user', 'assistant', 'user']
+    assert 'omitted here' in view[3]['content'] and 'no action' in view[5]['content']

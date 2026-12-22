@@ -51,7 +51,7 @@ ADAPTIVE_GUIDE = (
 
 GROUNDED_GUIDE = (
     '\n\nEach reply costs one turn, so combine independent lookups in one Bash command (several greps or sed -n ranges '
-    'joined with ;). One observation shows up to about 8 kB. Trace the changed case and its control, then make a minimal '
+    'joined with ;). Bash starts in /testbed, the repository root. One observation shows up to about 8 kB. Trace the changed case and its control, then make a minimal '
     'complete ce-edit with unique anchors as soon as the cause is clear. The controller checks every applied edit and you can '
     'revise it. Review the diff once against each part of the task, then submit. '
     'Use ce-page alone for omitted shell or log bytes, or ce-m2 with next_read for source.'

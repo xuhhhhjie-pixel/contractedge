@@ -252,7 +252,13 @@ class ContractGraphAgent(DefaultAgent):
     def request_view(self):
         """Messages for the next request. The stored conversation is never shortened."""
         fold = getattr(self.env, 'loop_fold', None)
-        view = fold.view(self.messages) if fold else self.messages
+        trim = getattr(self.env, 'reply_trim', None)
+        view = trim.view(self.messages, self.env.window.has_edit) if trim else self.messages
+        trimmed = view is not self.messages
+        # Folding works on stored positions, so omitted replies stay as None until both views are applied.
+        view = fold.view(view) if fold else view
+        if trimmed:
+            view = [message for message in view if message is not None]
         if view is not self.messages:
             from contractedge.model.budget import BudgetExceeded
             try:
@@ -323,6 +329,8 @@ class ContractGraphAgent(DefaultAgent):
         try:
             return super().parse_action(response)
         except FormatError:
+            if getattr(self.env, 'reply_trim', None):
+                self.env.reply_trim.rejected(len(self.messages) - 1)
             if not self.ce.salvage_dsml:
                 raise
             commands = DSML_COMMAND.findall(response.get('content', '') or '')

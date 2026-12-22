@@ -89,6 +89,7 @@ class CommonEnvironment(DockerEnvironment):
         self.loop_fold = None
         self.progress = None
         self.submit_review = None
+        self.reply_trim = None
         self.turn = None
         if investigation.FIELD in profile:
             version = profile[investigation.FIELD]
@@ -117,6 +118,8 @@ class CommonEnvironment(DockerEnvironment):
             if version == investigation.REVIEWED:
                 from contractedge.graph_repair.harness.submit_review import SubmitReview
                 self.submit_review = SubmitReview(recovery_task, source)
+                from contractedge.graph_repair.harness.reply_trim import ReplyTrim
+                self.reply_trim = ReplyTrim()
         self.literal_policy = literal_policy
         if literal_policy is not None and (source_writable or candidate_checks is None):
             raise ValueError('Literal actions require a read-only Shell and checked candidate boundary')
