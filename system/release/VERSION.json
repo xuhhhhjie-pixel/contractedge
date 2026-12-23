@@ -1,6 +1,6 @@
 {
   "adopted_system_commit": "d72a0d63465558a94fb9a79a11b0d011e1938e16",
-  "implementation_sha256": "fd88e9cfefed22060e9aa5aee44a333e9edd4f0ab0f5b405bee5587227e38596",
+  "implementation_sha256": "79497b4846fecc835e4f5da82e2619371a072d8087193960158a65a1200058ed",
   "dataset_commit": "c23f3baab3e1e59371912b6f783ddbbc37e969e4",
   "m1_projection": "verified-coordinates-v1",
   "m3": "literal-c",
@@ -46,5 +46,8 @@
   "research_stopped_fields": "public-fields-cited-v2 / registered public production packages only, default off",
   "research150_v3": "research150-v3 / recommended for new research rounds, explicit selection file, same cases, order, seeds and budgets as v1 and v2",
   "research_grounded_investigation": "investigation-window-v11 and v12 / explicit ordered research only, default off",
-  "research150_v3_selection_sha256": "599498595cda3216fc1d2e05e917e2c37a31f119094b0a88a6b0633af6e47f50"
+  "research150_v3_selection_sha256": "599498595cda3216fc1d2e05e917e2c37a31f119094b0a88a6b0633af6e47f50",
+  "research150_v3_1": "research150-v3.1 / explicit research only, method, cases, order, seeds and budgets of v3, context space in measured tokens",
+  "research_measured_investigation": "investigation-window-v14 / explicit ordered research only, default off",
+  "research150_v3_1_selection_sha256": "c714f7ee3c268991ed5b1cda5a45cad24037f3731854c77d66cabd5523b028d9"
 }

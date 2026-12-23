@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-research150-v3-20261223.snapshot.json",
-    "snapshot_id": "develop-system-research150-v3-20261223",
-    "scope": "research150-v3, recommended for new research rounds: published inputs and lexical source matches in the first request, a wider observation page, measured progress notes, an optional temporary Go test helper on published modules, one review before the first submission and no runaway reply in later requests. Compared with v2 on 35 held-out cases. v1, v2 and the ordinary arm unchanged.",
+    "snapshot": "docs/development/develop-system-research150-v3.1-20261223.snapshot.json",
+    "snapshot_id": "develop-system-research150-v3.1-20261223",
+    "scope": "Opt-in research150-v3.1: the method of v3 with context space counted in measured tokens instead of bytes. v1, v2, v3 and the ordinary arm unchanged.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

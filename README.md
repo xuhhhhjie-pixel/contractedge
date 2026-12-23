@@ -7,6 +7,7 @@
 - [研究组 M0–M7 模块分工与流程图](docs/RESEARCH_150_ZH.md#模块分工)
 - [新研究组 150 案统一配置、逐案核验与分批导出](docs/RESEARCH_150_ZH.md) · [固定研究组选案](docs/research/RESEARCH_150.v1.json)
 - [研究组修复系统 v3 技术报告（设计、机制、实验结果与局限）](docs/RESEARCH_V3_TECHNICAL_REPORT_ZH.md)
+- [研究组 150 案配置 v3.1（只修正 v3 的上下文计量，方法不变）](docs/RESEARCH_150_V3_1_ZH.md) · [v3.1 选案](docs/research/RESEARCH_150.v3.1.json)
 - [研究组 150 案配置 v3（新轮次建议选用，含盲测对比与局限）](docs/RESEARCH_150_V3_ZH.md) · [v3 选案](docs/research/RESEARCH_150.v3.json)
 - [研究组 150 案配置 v2（显式选用，v1 不变）](docs/RESEARCH_150_V2_ZH.md) · [v2 选案](docs/research/RESEARCH_150.v2.json)
 - [协作者安装、运行与无付费冒烟](docs/COLLABORATOR_SETUP_ZH.md)

@@ -984,7 +984,8 @@ def run(args):
                 checks.fields = field_observation.select(profile, handoff, requirement)
                 if checks.fields:
                     # Called only on a change, after the Live agent has been initialized.
-                    checks.field_budget = lambda: (*investigation.budget_before_observation(model, live.messages),
+                    checks.field_budget = lambda: (*investigation.budget_before_observation(
+                                                       model, investigation.conversation(live, profile)),
                                                    model.deadline - time.monotonic())
                 write_json(out / 'public-field-selection.json', {
                     'version': profile[field_observation.OPTION],
@@ -1049,7 +1050,7 @@ def run(args):
                     from contractedge.graph_repair.harness import public_context
                     section, receipt = public_context.build(recovery_task, inputs_path, source, policy)
                     requirement += section
-                    if (version == investigation.REVIEWED and rerun_standard.enabled(profile)
+                    if (version in investigation.REVIEW_VERSIONS and rerun_standard.enabled(profile)
                             and common_runtime.shell_environment(profile['tools'], profile['method_image'])):
                         from contractedge.graph_repair.harness import scratch_go
                         scratch = scratch_go.plan(inputs_path)
@@ -1092,7 +1093,9 @@ def run(args):
         live = agent.ContractGraphAgent(model, env, ce_variant=active, ce_state=out / 'agent-state',
             ce_initial_retrieval=initial_retrieval, **settings)
         if window:
-            env.investigation_budget = lambda: investigation.budget_before_observation(model, live.messages)
+            env.investigation_budget = lambda: investigation.budget_before_observation(
+                model, investigation.conversation(live, profile))
+            model.measured_density = version == investigation.MEASURED
             if version in investigation.EVIDENCE_VERSIONS:
                 env.recovery.usage = lambda: investigation.usage_pressure(model)
         post_edit_public = None

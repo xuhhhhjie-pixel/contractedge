@@ -15,7 +15,10 @@ FOLDED = 'investigation-window-v9'
 REVISIT = 'investigation-window-v10'
 GROUNDED = 'investigation-window-v11'
 REVIEWED = 'investigation-window-v12'
-GROUNDED_VERSIONS = (GROUNDED, REVIEWED)
+# The method of v12 with context space counted in measured tokens. v13 was never released.
+MEASURED = 'investigation-window-v14'
+REVIEW_VERSIONS = (REVIEWED, MEASURED)
+GROUNDED_VERSIONS = (GROUNDED, *REVIEW_VERSIONS)
 EVIDENCE_VERSIONS = (EVIDENCE, FOLDED, REVISIT, *GROUNDED_VERSIONS)
 RECOVERIES = (RECOVERY, *EVIDENCE_VERSIONS)
 ADAPTIVE_VERSIONS = (ADAPTIVE, *RECOVERIES)
@@ -25,6 +28,7 @@ PUBLIC_TAIL = 320
 PAGE = live_source.READ_PRESENTATION_BYTES
 WIDE_PAGE = live_source.WIDE_PRESENTATION_BYTES
 COMMAND = 'ce-page'
+BYTES_PER_TOKEN = 3  # Low for source text, so the space is not overstated.
 GUIDE = (
     '\n\nInvestigation budget: prefer targeted symbol/text searches and narrow line ranges. '
     'A declaration miss does not exclude text matches. Large shell results show head and tail. '
@@ -67,11 +71,20 @@ def validate(profile):
         raise ValueError('Investigation windows require a new ordered RESEARCH profile')
 
 
+def conversation(live, profile):
+    """The messages the space is measured on. v14 measures what the next request really sends."""
+    return live.request_view() if profile.get(FIELD) == MEASURED else live.messages
+
+
 def budget_before_observation(model, messages):
     # No provider preparation, reservation or additional request. The actual
     # admission check includes the forthcoming observation and all wire overhead.
     profile = model.profile
     available = profile['request_capacity']['context_limit'] - profile['model']['max_output_tokens']
+    if profile.get(FIELD) == MEASURED:
+        # The limit is in tokens. Subtract tokens first, then express the rest in bytes.
+        return (max(0, profile['budget']['calls'] - model.n_calls),
+                BYTES_PER_TOKEN * max(0, available - model.measured_tokens(messages)))
     return (max(0, profile['budget']['calls'] - model.n_calls),
             max(0, available - sum(len(m['content'].encode()) for m in messages)))
 
