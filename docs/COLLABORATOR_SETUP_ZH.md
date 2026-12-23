@@ -2,7 +2,7 @@
 
 支持 Linux amd64、CPython 3.10、glibc ≥ 2.28、Git、curl、tar 和 rootless Docker（29.x，须启用 containerd 镜像库）。工作盘须允许执行 parser。未显式绑定临时目录的旧入口要求运行输出、Docker 和宿主临时目录位于同一设备。新轮次可把宿主临时目录和输出冻结到 Docker 所在设备的私有目录。CPU、内存、PID、临时盘与时间按各案合同检查。 [跨单元准备和交付恢复](EXPERIMENT_STORAGE_ROUND_ZH.md)
 
-新一轮研究组 150 案使用[统一配置与分批说明](RESEARCH_150_ZH.md)，显式选择配对版 V3 预算与已登记的研究方法。下方通用安装示例保留原有默认设置。
+新一轮研究组 150 案建议选用 [v3 配置](RESEARCH_150_V3_ZH.md)，分批、准备和执行步骤见[统一配置与分批说明](RESEARCH_150_ZH.md)，显式选择配对版 V3 预算与已登记的研究方法。下方通用安装示例保留原有默认设置。
 
 ## 安装并验证文件
 

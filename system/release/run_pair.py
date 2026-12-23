@@ -315,6 +315,8 @@ if __name__ == '__main__':
     parser.add_argument('--lock', required=True, type=Path)
     parser.add_argument('--lock-sha256', required=True)
     parser.add_argument('--provider', required=True, type=Path)
+    parser.add_argument('--heavy-slots', type=int, default=1, choices=range(1, 9),
+                        help='concurrent batches allowed on this account; small experiments only')
     args = parser.parse_args()
     lock = private(args.lock)
     unit = load(lock.parent/'batch/freeze.json').get('round_unit', {})
@@ -330,6 +332,6 @@ if __name__ == '__main__':
         selection=load(Path(unit['root'])/'SELECTION.json')
         if TECHNICAL_KEY in selection or selection.get('resource_wait_policy')==WAIT_POLICY:
             from host_admission import exclusive_heavy_slot
-            coordination = exclusive_heavy_slot()
+            coordination = exclusive_heavy_slot(args.heavy_slots)
     with activity, coordination:
         run(lock, args.lock_sha256, private(args.provider))

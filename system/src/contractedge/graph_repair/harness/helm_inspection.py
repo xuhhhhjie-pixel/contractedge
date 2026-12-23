@@ -93,7 +93,7 @@ def _values(root, profile, inputs):
         if len(docs) > 1:
             raise ValueError('Ambiguous public values')
         values.append(docs[0][1] if docs else {})
-        if profile[post.OPTION] in (post.HELM_INPUT_POLICY, post.HELM_LOG_POLICY, post.HELM_RECHECK_POLICY):
+        if profile[post.OPTION] in (post.HELM_INPUT_POLICY, post.HELM_LOG_POLICY, *post.HELM_RECHECK_POLICIES):
             summaries.append(_input_line(values[-1], inputs, filename, raw))
     return values, summaries
 
@@ -366,7 +366,7 @@ def _bound_view(record, page, profile, root, directory, inputs, output):
         raise ValueError('Public render streams differ from journal')
     values, summaries = _values(root, profile, inputs)
     return _view(streams, values, raw, page['key'], summaries,
-                 log_settings=profile[post.OPTION] in (post.HELM_LOG_POLICY, post.HELM_RECHECK_POLICY))
+                 log_settings=profile[post.OPTION] in (post.HELM_LOG_POLICY, *post.HELM_RECHECK_POLICIES))
 
 
 def project(record, result, profile, root, directory, *, inputs=None):
@@ -391,7 +391,7 @@ def project(record, result, profile, root, directory, *, inputs=None):
 
 def project_recheck(record, result, profile, root, directory, *, source, source_root, inputs=None):
     """Use the current explicit check's own streams. Keep its original first page on uncertainty."""
-    if profile.get(post.OPTION) != post.HELM_RECHECK_POLICY or 'public_log_page' not in record:
+    if profile.get(post.OPTION) not in post.HELM_RECHECK_POLICIES or 'public_log_page' not in record:
         return result
     from contractedge.graph_repair.harness.post_edit_public import START
     from contractedge.source.snapshot import compute_snapshot

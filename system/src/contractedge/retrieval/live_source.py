@@ -18,6 +18,7 @@ PREFIX = 'ce-m2'
 READ_PRESENTATION_FIELD = 'm2_read_presentation'
 READ_PRESENTATION_VERSION = 'm2-read-page-4000-v1'
 READ_PRESENTATION_BYTES = 4000
+WIDE_PRESENTATION_BYTES = 8000
 LIMITS = {'files_per_call': 32, 'file_bytes': 262144, 'response_bytes': 8000,
           'index_entries': 8, 'dependency_depth': 1}
 FIND_LIMITS = {'files': 512, 'read_bytes': 4 * 1024**2, 'ast_parses': 64, 'seconds': 2}
@@ -540,7 +541,7 @@ def identify_excerpt(row, start, end, body_sha):
 def present_read(response, offset=0, *, max_bytes=READ_PRESENTATION_BYTES):
     # Keep the retrieval result intact in the action log. Only the excerpt
     # going to the model changes, with its own material identity.
-    if type(max_bytes) is not int or not 2000 <= max_bytes <= READ_PRESENTATION_BYTES:
+    if type(max_bytes) is not int or not 2000 <= max_bytes <= WIDE_PRESENTATION_BYTES:
         raise ValueError('Invalid source presentation budget')
     if (response.get('op') != 'read' or response.get('status') != 'TEXT_RANGE'
             or len(encode(response).encode()) <= max_bytes):

@@ -200,9 +200,9 @@
     "installed_updated": false
   },
   "current_development": {
-    "snapshot": "docs/development/develop-system-research150-v1-20261222.snapshot.json",
-    "snapshot_id": "develop-system-research150-v1-20261222",
-    "scope": "Integrated opt-in research150-v1 with shared paired rerun limits, published Helm V2 and explicit research resource registrations. No official experiment.",
+    "snapshot": "docs/development/develop-system-research150-v3-20261223.snapshot.json",
+    "snapshot_id": "develop-system-research150-v3-20261223",
+    "scope": "research150-v3, recommended for new research rounds: published inputs and lexical source matches in the first request, a wider observation page, measured progress notes, an optional temporary Go test helper on published modules, one review before the first submission and no runaway reply in later requests. Compared with v2 on 35 held-out cases. v1, v2 and the ordinary arm unchanged.",
     "formal_effectiveness": "NOT_EVALUATED"
   }
 }

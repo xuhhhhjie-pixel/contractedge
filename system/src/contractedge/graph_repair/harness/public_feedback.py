@@ -174,12 +174,17 @@ def validate(profile):
         raise ValueError('Public matrix identity or time limit differs')
 
 
-def grounded(case, handoff, requirement):
-    """A relevant located change citation is required even on a registered task."""
+def grounded(case, handoff, requirement, *, any_role=False):
+    """A relevant located citation is required even on a registered task.
+
+    The quote is verified against the task. The change/preserve label is the model's own
+    reading of it, so newer policies do not let that label alone disable a check.
+    """
+    roles = ('change', 'preserve') if any_role else ('change',)
     documents = {'task': {'first_line': 1, 'text': requirement}}
     return any(src.get('document') == 'task' and m1._quoted(src, documents)
                and any(word in src['quote'] for word in FOCUSED_RULES[case].anchors)
-               for row in handoff.get('clear_requirements', []) if row.get('type') == 'change'
+               for row in handoff.get('clear_requirements', []) if row.get('type') in roles
                for src in row['sources'] if isinstance(src, dict))
 
 
@@ -364,12 +369,13 @@ class Feedback:
         self.out, self.model = out, model
         self.route = profile.get('shared_public', {}).get('kind')
         self.rule = rules(profile[FIELD]).get(self.case)
-        self.block_auto = bool(self.rule and not grounded(self.case, handoff, requirement))
+        from contractedge.graph_repair.harness import post_edit_public_pair as post
+        self.block_auto = bool(self.rule and not grounded(
+            self.case, handoff, requirement, any_role=profile.get(post.OPTION) == post.MATRIX_REPEAT_POLICY))
         self.selected = bool(self.rule and not self.block_auto)
         self.previous = None
-        from contractedge.graph_repair.harness import post_edit_public_pair as post
         self.helm_inspection = profile.get(post.OPTION) in post.HELM_POLICIES
-        self.matrix_summary = profile.get(post.OPTION) == post.MATRIX_POLICY
+        self.matrix_summary = profile.get(post.OPTION) in post.MATRIX_POLICIES
         if self.matrix_summary:
             post.verify_profile(profile, 'RESEARCH')
         self.focused = profile[FIELD] == FOCUSED
@@ -497,10 +503,17 @@ class Feedback:
             if type(balance) is not int or not 0 <= balance <= field_observation.ATTEMPT_LIMIT:
                 raise ValueError('Missing or invalid field observation balance')
             note['public_field_checks_left'] = balance
-            if self.field_spec.version == field_observation.CROSSED and build.get('public_fields'):
+            if self.field_spec.version in field_observation.DETAILED and build.get('public_fields'):
                 for key in ('diagnostic_only', 'other_mismatches'):
                     if key in build['public_fields']:
                         note[key] = build['public_fields'][key]
+            stop = build.get('public_fields', {}).get('run_error')
+            if stop and status == 'UNOBSERVED':
+                note['run_error'] = stop
+                if left >= 3:
+                    note['next'] = ('It compiled, but a registered public input stopped with run_error (data only). '
+                                    'Check whether the edit rejects an input that worked before, such as an unset value. '
+                                    'Correct it before submitting.')
             if 'public_fields_skipped' in build:
                 note['public_fields_skipped'] = build['public_fields_skipped']
             if status == 'MISMATCH' and left >= 3 and balance == 0:

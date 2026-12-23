@@ -7,6 +7,7 @@ the host. A missing capture never means the case is correct.
 from dataclasses import dataclass
 from hashlib import sha256
 import json
+import re
 from pathlib import Path
 
 from contractedge.dataset.benchmark import file_sha
@@ -16,7 +17,12 @@ OPTION = 'research_public_fields'
 VERSION = 'public-fields-v1'
 TRANSITIONS = 'public-fields-v2'
 CROSSED = 'public-fields-crossed-v1'
-MULTI_CLAUSE = (TRANSITIONS, CROSSED)
+CITED = 'public-fields-cited-v1'
+STOPPED = 'public-fields-cited-v2'
+CITED_VERSIONS = (CITED, STOPPED)
+DETAILED = (CROSSED, *CITED_VERSIONS)
+MAX_STOP = 320
+MULTI_CLAUSE = (TRANSITIONS, *DETAILED)
 PREFIX = 'CE_PUBLIC_FIELDS '
 MOUNT = '/opt/ce-observation'
 VIRTUAL = 'zz_ce_public_fields_test.go'
@@ -223,6 +229,14 @@ def crossed():
     return {item.case: item for item in (block, alarm)}
 
 
+def cited(version=CITED):
+    """The same registered programs. Every anchor needs a verified quote, whatever its role label."""
+    from dataclasses import replace
+
+    specs = {case: catalog()[case] for case in LIVE_CASES} | variants() | crossed()
+    return {case: replace(spec, version=version) for case, spec in specs.items()}
+
+
 def registered(case, version):
     if version == VERSION and case in LIVE_CASES:
         return catalog().get(case)
@@ -230,6 +244,8 @@ def registered(case, version):
         return variants().get(case)
     if version == CROSSED:
         return crossed().get(case)
+    if version in CITED_VERSIONS:
+        return cited(version).get(case)
     return None
 
 
@@ -281,7 +297,9 @@ def select(profile, handoff, task):
                 has_change = True
             covered.update(hits)
     # Multi-clause observers must ground both the subject of the edit and the behavior to preserve.
-    return spec if spec.version in MULTI_CLAUSE and has_change and covered.issuperset(spec.anchors) else None
+    # Cited: a located quote is evidence. The change/preserve label is only the model's reading of it.
+    allowed = has_change or spec.version in CITED_VERSIONS
+    return spec if spec.version in MULTI_CLAUSE and allowed and covered.issuperset(spec.anchors) else None
 
 
 def evaluate(spec, rows):
@@ -332,7 +350,7 @@ def evaluate(spec, rows):
             else:
                 value, wal = field_programs.BLOCK_PAIRS[key]
                 result['sample_input'] = {'mode': key, 'block_config.version': value, 'wal.version': wal}
-        if spec.version == CROSSED and len(json.dumps(json.dumps(result)).encode()) > MAX_WIRE:
+        if spec.version in DETAILED and len(json.dumps(json.dumps(result)).encode()) > MAX_WIRE:
             # Preserve an entire failing input and all other failing mode names.
             # The raw stream contains every field. Do not exceed the existing wire cap.
             result['differences'] = {key: differences[key]}
@@ -357,6 +375,19 @@ def summarize(spec, output, success):
         except (ValueError, RecursionError):
             pass
     return {'status': 'UNOBSERVED', 'reason': 'NO_COMPLETE_FIELD_OBSERVATION'}
+
+
+def stopped(output):
+    """The registered program's own fatal line: an error the candidate returned for a registered input.
+
+    Untrusted data. One bounded printable line, never a verdict or a field value.
+    """
+    lines = [line.strip() for line in output.splitlines()]
+    found = [line.partition(': ')[2] for line in lines if re.match(re.escape(VIRTUAL) + r':\d+: ', line)]
+    if len(found) != 1:
+        found = [line for line in lines if line.startswith('panic: ')][:1]
+    text = ''.join(c if c.isprintable() else ' ' for c in found[0]) if found else ''
+    return text[:MAX_STOP] or None
 
 
 def verified_spec(workspace, manifest, inputs, version=VERSION):
@@ -431,10 +462,16 @@ def split_output(spec, text, success):
     raw, sep, payload = text.partition(START)
     body, tail, code = payload.rpartition(END)
     normal = (success and bool(sep and tail) and START not in payload and END not in body and code == '0\n')
+    proof = summarize(spec, body, normal)
+    if (spec.version == STOPPED and success and sep and tail and not normal
+            and START not in payload and END not in body and proof['status'] == 'UNOBSERVED'):
+        message = stopped(body)
+        if message:
+            proof = {'status': 'UNOBSERVED', 'reason': 'CANDIDATE_STOPPED_PROGRAM', 'run_error': message}
     return raw, {'version': spec.version, 'case': spec.case, 'scope': spec.scope,
                  'program_sha256': spec.digest, 'stream_sha256': sha256(text.encode()).hexdigest(),
                  'capture_started': bool(sep), 'capture_finished': normal, 'hidden_semantic_evaluation': 'NOT_RUN',
-                 **summarize(spec, body, normal)}
+                 **proof}
 
 
 def collect(spec, directory, execution):

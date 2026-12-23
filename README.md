@@ -6,6 +6,8 @@
 
 - [研究组 M0–M7 模块分工与流程图](docs/RESEARCH_150_ZH.md#模块分工)
 - [新研究组 150 案统一配置、逐案核验与分批导出](docs/RESEARCH_150_ZH.md) · [固定研究组选案](docs/research/RESEARCH_150.v1.json)
+- [研究组 150 案配置 v3（新轮次建议选用，含盲测对比与局限）](docs/RESEARCH_150_V3_ZH.md) · [v3 选案](docs/research/RESEARCH_150.v3.json)
+- [研究组 150 案配置 v2（显式选用，v1 不变）](docs/RESEARCH_150_V2_ZH.md) · [v2 选案](docs/research/RESEARCH_150.v2.json)
 - [协作者安装、运行与无付费冒烟](docs/COLLABORATOR_SETUP_ZH.md)
 - [发布源、方法与资格口径](RELEASE_SOURCE_VERIFICATION.md)
 - [150 案逐案接入状态](system/release/CASE_QUALIFICATION.json) · [R1/R2 评分登记](docs/R1R2_SCORE_LOCKS_ZH.md)
