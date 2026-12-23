@@ -297,7 +297,8 @@ class ContractGraphAgent(DefaultAgent):
         if getattr(self.env, 'public_feedback', None):
             observation += '0' * self.env.public_feedback.preview_bytes
         public = self.render_automatic_public(envelope) + '9' * 20
-        messages = [*self.messages, {'role': 'user', 'content': observation}, {'role': 'user', 'content': public}]
+        sent = self.request_view() if getattr(self.model, 'measured_density', False) else self.messages
+        messages = [*sent, {'role': 'user', 'content': observation}, {'role': 'user', 'content': public}]
         if self.ce_retrieval_active or self.ce_retrieval_handoff:
             messages.append({'role': 'user', 'content': m2.INITIAL_RETRIEVAL_HANDOFF})
         self.model.admit_preview(messages)

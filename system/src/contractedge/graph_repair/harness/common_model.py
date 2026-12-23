@@ -3,6 +3,7 @@ from contextlib import contextmanager, suppress
 from dataclasses import asdict, replace
 from http.client import HTTPConnection, HTTPException
 import hashlib
+import math
 import os
 import socket
 import threading
@@ -243,7 +244,11 @@ class LiveModel:
                             metadata={'action_deadline_monotonic': self.deadline})
 
     def admit_preview(self, messages):
-        quote = self.budget.quote_request(self.request_for(messages))
+        request = self.request_for(messages)
+        quote = self.budget.quote_request(request)
+        if self.standard and self.measured_density:
+            tokens = min(self.anchored_estimate(request)[0], quote.input_tokens)
+            quote = replace(quote, input_tokens=tokens, total_tokens=tokens + quote.output_tokens)
         self.budget.require_admission(quote, deadline=self.deadline)
         self.check_capacity(quote, record=False)
 
@@ -270,7 +275,20 @@ class LiveModel:
                 tail = messages[n + 1:]
                 return tokens + sum(len(m['content'].encode('utf-8')) + self.MESSAGE_OVERHEAD_TOKENS
                                     for m in tail), 'USAGE_ANCHORED'
+            if getattr(self, 'measured_density', False):
+                size = sum(len(m['content'].encode('utf-8')) for m in covered) + len(reply.encode('utf-8'))
+                if size:
+                    return min(full, math.ceil(full * tokens / size * self.DENSITY_MARGIN)), 'MEASURED_DENSITY'
         return full, 'FULL_BYTE_BOUND'
+
+    # investigation-window-v14: after folding or trimming, price the changed history by the tokens per byte
+    # measured on the last request, with a margin. Off for every other version and for the ordinary arm.
+    measured_density = False
+    DENSITY_MARGIN = 1.3
+
+    def measured_tokens(self, messages):
+        """Size of the next request, for observation pages and notes. Admission makes its own estimate."""
+        return self.anchored_estimate(self.request_for(messages))[0]
 
     def query(self, messages, **kwargs):
         request = self.request_for(messages)

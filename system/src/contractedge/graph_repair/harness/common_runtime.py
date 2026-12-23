@@ -111,11 +111,11 @@ class CommonEnvironment(DockerEnvironment):
                 self.loop_fold = LoopFold()
             elif version in (investigation.REVISIT, *investigation.GROUNDED_VERSIONS):
                 from contractedge.graph_repair.harness.loop_fold import RevisitFold
-                self.loop_fold = (RevisitFold(start=3) if version == investigation.REVIEWED else RevisitFold())
+                self.loop_fold = (RevisitFold(start=3) if version in investigation.REVIEW_VERSIONS else RevisitFold())
             if version in investigation.GROUNDED_VERSIONS:
                 from contractedge.graph_repair.harness.progress import Progress
                 self.progress = Progress()
-            if version == investigation.REVIEWED:
+            if version in investigation.REVIEW_VERSIONS:
                 from contractedge.graph_repair.harness.submit_review import SubmitReview
                 self.submit_review = SubmitReview(recovery_task, source)
                 from contractedge.graph_repair.harness.reply_trim import ReplyTrim
