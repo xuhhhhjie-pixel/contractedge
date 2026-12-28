@@ -12,7 +12,7 @@ from pathlib import Path
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 try:
-    from audit_calibration_pairs import audit, load_index
+    from audit_calibration_pairs import audit, load_index, verify_observation
 finally:
     sys.path.pop(0)
 
@@ -42,6 +42,27 @@ def sample():
 
 
 class CalibrationTests(unittest.TestCase):
+    def test_lossless_capture_checks_the_exact_bytes_of_this_run(self):
+        wire = b'{"result": "ok"}\n'
+        tag = hashlib.sha256(wire).hexdigest()
+        verify_observation(wire, wire, tag, tag, len(wire))
+        for actual in (wire.rstrip(), wire + b" ", b"", b'{"result": null}\n'):
+            with self.subTest(actual=actual), self.assertRaises(ValueError):
+                # Both files match their own checksums but the capture changed on the way.
+                verify_observation(wire, actual, tag, hashlib.sha256(actual).hexdigest(), len(actual))
+        for length in (0, len(wire) + 1, float(len(wire))):
+            with self.assertRaises(ValueError):
+                verify_observation(wire, wire, tag, tag, length)
+        with self.assertRaises(ValueError):
+            verify_observation(b"x", b"x", digest("x"), digest("x"), True)
+
+    def test_empty_or_modified_capture_is_not_adjudicable(self):
+        with self.assertRaises(ValueError):
+            verify_observation(b"", b"", digest(""), digest(""), 0)
+        for first, second in (("x", "y"), ("y", "x"), ("y", "y")):
+            with self.assertRaises(ValueError):
+                verify_observation(b"x", b"x", digest(first), digest(second), 1)
+
     def test_equal_tree_counts_once_for_one_task(self):
         p, r = sample()
         result = audit(p, r)
@@ -74,6 +95,26 @@ class CalibrationTests(unittest.TestCase):
             self.assertEqual(result["trees"]["incorrect"]["paired"], 1)
             self.assertEqual(result["trees"]["incorrect"]["gains"], 0)
             self.assertFalse(result["complete"])
+
+    def test_technical_outcomes_remain_distinguishable(self):
+        for status in ("EXECUTION_FAIL", "BUDGET_EXCEEDED", "INVALID_OBSERVATION",
+                       "UNCLASSIFIED", "BYPASS_ATTEMPT"):
+            with self.subTest(status=status):
+                plan, receipts = sample()
+                receipts["runs"][1]["status"] = status
+                result = audit(plan, receipts)
+                self.assertEqual(result["excluded_pairs"], [
+                    {"id": "variant1", "before": "PASS", "after": status}
+                ])
+                self.assertEqual(result["trees"]["incorrect"]["missing"], 1)
+                self.assertEqual(result["patches"]["incorrect"]["paired"], 2)
+                self.assertFalse(result["complete"])
+
+    def test_a_receipt_for_an_unknown_outcome_does_not_count(self):
+        plan, receipts = sample()
+        receipts["runs"][1]["status"] = "OTHER_OUTCOME"
+        with self.assertRaises(ValueError):
+            audit(plan, receipts)
 
     def test_both_sides_missing_are_still_planned(self):
         p, r = sample()

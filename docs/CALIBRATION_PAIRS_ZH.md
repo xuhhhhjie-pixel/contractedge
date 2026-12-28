@@ -21,6 +21,12 @@
 
 导出前，由有权访问受控原件的人员复核输入与版本、候选树、实际执行环境、评分入口、运行退出及回执内容，再将其投影为上述最少字段。脚本检查索引内部的一致性。原件真实性、标签正确性、环境等价和运行独立性需要单独的证据。不得把失败尝试覆盖成新调用。独立重复实验使用独立索引并单列所有尝试。未取得可绑定的回执时保留原计划位置，在 runs 中留缺，并在单独的事件记录中说明原因。
 
+## 原样转交输出的完整性
+
+仅对约定逐字节转交非空输出的入口，在制作索引前调用同文件的 `verify_observation(captured, observed, capture_sha256, observation_sha256, observation_bytes)`。传入同一次运行的采集原文、判据实际读取的观察文件、各自登记的 SHA-256 和登记的观察字节数。函数要求两份内容一致且与各自记录匹配。若捕获后损坏，保留技术异常和原始判定，暂停采纳这份判定。
+
+该检查不访问其他候选，也不把参考答案的长度或内容用作要求。程序自己少输出一个对象、采集前内容不全、日志经过合法转换或两份记录的信任来源不明，均需另行核查。只读命令行只消费索引，无法代替原件核对。
+
 ## 复算
 
 从仓库根执行。两份预期摘要应取自独立留存的记录。
@@ -32,7 +38,7 @@ python3 -B system/scripts/audit_calibration_pairs.py \
 ```
 
 - 身份错绑、重复的补丁或回执、同一棵树的相反真值、重复调用及未知类别，均导致命令报错。
-- 只有 PASS 和 SEMANTIC_FAIL 参与配对。BUILD_FAIL、UNKNOWN、INFRA_ERROR、TIMEOUT、INVALID_PATCH 与缺项保留在 excluded_pairs。命令成功只表示汇总可读，需另查 complete 和缺失数。
+- 只有 PASS 和 SEMANTIC_FAIL 参与配对。BUILD_FAIL、UNKNOWN、INFRA_ERROR、TIMEOUT、INVALID_PATCH、EXECUTION_FAIL、BUDGET_EXCEEDED、INVALID_OBSERVATION、UNCLASSIFIED、BYPASS_ATTEMPT 与缺项保留在 excluded_pairs。命令成功只表示汇总可读，需另查 complete 和缺失数。
 - patches 按任务与补丁统计。trees 按任务与候选树去重，同一树的多份补丁必须两侧均有判定且同侧判定一致。有一处缺失即在树口径下整组记缺。若两侧都没有可核验的树，报告 unresolved_trees 并将整份树统计置为 null，以免推算分母。
 - correct 统计能否接受符合要求的实现，incorrect 统计能否拒绝已知错误。planned 是计划数，paired 是行为判定完整的配对数。before 和 after 分别报告在这同一子集上的正确判定数。gains 与 losses 分别计数从误判转为正确、从正确转为误判的样例。complete 描述数据齐备性，允许存在误判或退化。
 

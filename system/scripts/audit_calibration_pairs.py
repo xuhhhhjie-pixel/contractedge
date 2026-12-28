@@ -16,9 +16,30 @@ from typing import Any
 
 SIDES = ("before", "after")
 EXPECTED = {"correct": "PASS", "incorrect": "SEMANTIC_FAIL"}
-MISSING = {"UNKNOWN", "BUILD_FAIL", "INFRA_ERROR", "TIMEOUT", "INVALID_PATCH"}
+MISSING = {
+    "UNKNOWN", "BUILD_FAIL", "INFRA_ERROR", "TIMEOUT", "INVALID_PATCH",
+    "EXECUTION_FAIL", "BUDGET_EXCEEDED", "INVALID_OBSERVATION",
+    "UNCLASSIFIED", "BYPASS_ATTEMPT",
+}
 IDENTITY = ("task", "source", "patch")
 Row = dict[str, Any]
+
+
+def verify_observation(captured: bytes, observed: bytes, capture_sha256: str,
+                       observation_sha256: str, observation_bytes: int) -> None:
+    """For lossless capture only, check two independent records from the same invocation.
+
+    Call in the trusted exporter *before* making a pair index. Comparing with a
+    reference run would conflate a genuine change in behavior with data loss.
+    """
+    if (not isinstance(captured, bytes) or not isinstance(observed, bytes)
+            or type(observation_bytes) is not int
+            or observation_bytes <= 0 or observation_bytes != len(observed)):
+        raise ValueError("Missing or incomplete observation")
+    if (hashlib.sha256(captured).hexdigest() != capture_sha256
+            or hashlib.sha256(observed).hexdigest() != observation_sha256
+            or captured != observed):
+        raise ValueError("Observation does not match captured output")
 
 
 def _fields(row: Any, *keys: str) -> None:
