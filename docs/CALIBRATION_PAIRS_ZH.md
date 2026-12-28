@@ -51,3 +51,24 @@ python3 -B system/tests/test_audit_calibration_pairs.py
 ```
 
 测试只包含合成的标识和结果，不需要网络或容器。
+
+## 按已登记的观察格式补查
+
+在独立复核环境中，先用 `verify_observation` 比对本次捕获和实际传入的内容。调用 `audit_observation_format.verify_json_format` 可对已确认格式的有限字节流做第二项检查。先核实读取端的约定再选择模式，传入参数仅来自锁定版本。不要按候选输出猜测格式。以下为合成示例。
+
+```python
+from audit_observation_format import verify_json_format
+
+verify_json_format(b'{"samples":[1]}', mode="document", root="object")
+verify_json_format(b'[1]\n[2]', mode="json-lines", root="array", count=2)
+verify_json_format(b'log\nRESULT [1]', mode="prefixed", root="array", selector="RESULT ")
+verify_json_format(b'log\n{"samples":[1]}', mode="last-object", root="object", selector="samples")
+```
+
+`document` 消费整份 JSON。`json-lines` 检查逐行记录与规定的非空行数。`prefixed` 只接受一条带指定前缀的记录。`last-object` 选择最后一个仅含指定键的对象，若另给出 `tag` 则选择最后一个指定字段等于该字符串的对象。其余日志不参加严格判读。选中后按原文检查根类型、嵌套重复字段和非法数值常量。对明确允许日志的入口，追加合法日志应单列对照。若有独立旁证绑定原文摘要，应同时核实旁证。
+
+失败会抛出 `ValueError`。复核工具不作行为归因，不能替代身份核验、独立评测或原协议对无效候选输出的处理。对 YAML、二进制和其他格式不适用。应在有内存、输入长度、时间和访问权限限制的离线环境中使用。未修改正式评分入口。
+
+```sh
+python3 -B system/tests/test_audit_observation_format.py
+```
