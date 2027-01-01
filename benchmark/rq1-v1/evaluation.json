@@ -1,0 +1,69 @@
+{
+  "administrative_files": {
+    "system/CURRENT_STATUS.json": "6d828bf09acab4abb4fb364fcfec6a3d13f372222cac3478656ea147e098302e",
+    "system/docs/development/contractedge-rq1-v1-20270101.snapshot.json": "e3129c99c2ff12f150e0a5a6da61d46af0e5d8fef2a2361b521985c74fb6e602",
+    "system/release/DEVELOP_SYSTEM_SHA256SUMS": "42e46d179c6928920eb1b9ffad9408d178b5eebdf8e8417d0a475d0d4469ef4b",
+    "system/release/SHA256SUMS": "228bd909261c672d0ad3f05809195bd7567b51dd590a7fdd6e95bc1ab411b752",
+    "system/release/main140_cases.json": "52d1be7c5217e089141003e5589d5ce655b0b25180a44667f1417ae45da68cfe",
+    "system/release/main140_score_locks.json": "879263419b40fc92ac9fa9cb475fb3f4f9ded959379946692a90439cc457e2b4"
+  },
+  "administrative_tree": "8ecd4abbfba5d9daf4901fd3d003a0c3f8a5911c",
+  "base_registry_sha256": {
+    "cases.json": "c7cbce9ac444c9e69b2491150aa605bc3a0e6f16694e4edbc4dac6ba70aac228",
+    "main140_cases.json": "0344ada9d8a51009057f5fdc7b661c2d828e3b21b4f54489d7e847fbe9f36746",
+    "main140_dedicated_tools.json": "3f4c5e4b6b453290359fd6e84ff0defa76b62415c976f10c86ca8bb00311b413",
+    "main140_rebuilt_public.json": "8f755234def8bec9d23f6a5ad1578f291ed7c2dbced0e91c2f1f85c7af4fc3f9",
+    "main140_score_locks.json": "e699006bcb86d30d166f73a040eff90bf899fc7edbd2da50cb50c2a76eccb70d"
+  },
+  "cases_sha256": "b184d16cde557a7dd3f2609b9c1f5f04b4a1112e027e78f5f4714c0941d71896",
+  "coverage": {
+    "boundary_samples": 3,
+    "calibration_receipts": 945,
+    "cases": 150,
+    "control_samples": 453,
+    "minimum_one": 109,
+    "minimum_three": 41,
+    "paired_endpoints": 150,
+    "projects": 87,
+    "receipts": {
+      "A": 151,
+      "B": 245,
+      "T": 244,
+      "U": 150,
+      "W": 154,
+      "X": 1
+    },
+    "reference_eligible": 146,
+    "samples": {
+      "A": 151,
+      "B": 150,
+      "T": 150,
+      "U": 150,
+      "W": 152,
+      "X": 3
+    }
+  },
+  "implementation_sha256": "79497b4846fecc835e4f5da82e2619371a072d8087193960158a65a1200058ed",
+  "metric": "patch_line_prf_v1",
+  "registry_sha256": {
+    "cases.json": "c7cbce9ac444c9e69b2491150aa605bc3a0e6f16694e4edbc4dac6ba70aac228",
+    "main140_cases.json": "52d1be7c5217e089141003e5589d5ce655b0b25180a44667f1417ae45da68cfe",
+    "main140_dedicated_tools.json": "3f4c5e4b6b453290359fd6e84ff0defa76b62415c976f10c86ca8bb00311b413",
+    "main140_rebuilt_public.json": "8f755234def8bec9d23f6a5ad1578f291ed7c2dbced0e91c2f1f85c7af4fc3f9",
+    "main140_score_locks.json": "879263419b40fc92ac9fa9cb475fb3f4f9ded959379946692a90439cc457e2b4"
+  },
+  "release_sha256": "625a3ecb9104f0e25ff2f6db52f54edf2c7238fd20fc7dfb0b6a3a3ad33384ad",
+  "restricted_sha256": {
+    "evidence/line-policy.json": "30b43a364440810b94cb535df3e2035736cb069662de8d10bbab65cb3bb0e23d",
+    "evidence/panel.json": "2ffe9af08f356c95fda3ede4da2696469f3713a5263b0f6a52bf999f4c0a123c",
+    "evidence/receipts.json": "43ee866aa330c59e849a49e9c94e61ccc2ba24bb4a5ddaec2166306c486a4d1e",
+    "supplement/layout.json": "8fadb26693a015c63bee8099911414c8d5816faea767398d833a18f4badf8761",
+    "supplement/public-delta.json": "4058025f330790da9a3f8850093a88c332707843f8eb273eec875497e5fb4d0a",
+    "supplement/review-index.json": "446b85af1a8490cd797e96b026813b6254e809029c5e374b7e944a8c028d07ed"
+  },
+  "rows_sha256": "221f95aa365abcba89763731fccb1eb1d87496d65d8f447c5d22f44c388ef0de",
+  "schema": "contractedge.evaluation.rq1.v1",
+  "tag": "contractedge-rq1-v1-20270101",
+  "tools_commit": "aadf34a5cc759aeaf04061afcd96d042c21c46bb",
+  "tools_tree": "5dac158c217f88c98ed8a65e19f09ad1e55d3db1"
+}

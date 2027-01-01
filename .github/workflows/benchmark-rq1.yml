@@ -1,0 +1,50 @@
+name: RQ1 benchmark
+on:
+  pull_request:
+    paths:
+      - 'benchmark/rq1-v1/**'
+      - 'benchmark/baseline100/**'
+      - 'benchmark/baseline-batch3/**'
+      - '.github/workflows/benchmark-rq1.yml'
+  push:
+    paths:
+      - 'benchmark/rq1-v1/**'
+      - 'benchmark/baseline100/**'
+      - 'benchmark/baseline-batch3/**'
+      - '.github/workflows/benchmark-rq1.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  public:
+    name: RQ1 offline contracts / Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.12', '3.13']
+    defaults:
+      run:
+        working-directory: benchmark/rq1-v1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Rebuild the public index and verify evaluation metadata
+        run: |
+          sha256sum --strict --quiet -c SHA256SUMS
+          python -B ce_rq1.py plan
+          python -B audit_release.py
+          python -B -m unittest discover -s tests -v
+          umask 077
+          python -B -m unittest discover -s tests
+      - name: Check compatibility with the two source releases
+        run: |
+          (cd ../baseline100 && python -B -m unittest discover -s tests)
+          (cd ../baseline-batch3 && python -B -m unittest discover -s tests)

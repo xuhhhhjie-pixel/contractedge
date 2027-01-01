@@ -1,0 +1,12 @@
+schema_version: contractedge.method_task.v1
+requirement: "When a Kubernetes Dapr Configuration declares a custom control-plane trust domain matching the cluster DNS suffix, scheduler peer TLS authentication must establish the embedded peer quorum under that declared domain. The default domain must continue working.\n\nIn this benchmark, peer identities are limited to the three scheduler replica hostnames under the configured namespace and DNS suffix. The requested, signed and accepted DNS name sets must contain all three and no additional names. Order is immaterial. Each peer must verify its counterpart's hostname and certificate, with mutual TLS enabled and no verification bypass. The embedded peers must establish a working quorum and commit and read data."
+source_archive: source.tar.gz
+source_root_policy: single-directory root normalization
+task_status: SOURCE_AND_ISOLATED_SCORER_CALIBRATION_CLOSED; FINAL_FAMILY_PORTABLE_RELEASE_PENDING
+observation_limit: Original operator.LoadConfiguration consumes local Kubernetes API
+  Configuration; public Sentry.SignCertificate selects DNS SANs through a local CA/validator
+  fixture; returned certificate drives original scheduler config and two real embed.StartEtcd
+  peers using HTTPS. Observe real peer ReadyNotify, two-member quorum, committed put/get
+  and explicit verified TLS handshakes under each declared peer hostname. No Kubernetes
+  API server, full Dapr deployment, remote CA or controller convergence is observed.
+execution_config: environment.json
