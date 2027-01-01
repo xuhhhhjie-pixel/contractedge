@@ -58,12 +58,37 @@ python3 -B "$RQ1/ce_rq1.py" collect --batch 1 --root "$DATA" \
   --case RW-HELM-CONTROLLER-1411 --method swe-agent
 ```
 
-使用 ContractEdge 自身的运行入口时，先完成三批安装。`stage_public.py` 为 145 个补充案导出新布局，对剩余 5 个原生路由返回 `needs_assets_py`。用下节锁定的系统检出 `TOOLS` 安装这 5 个公开包及研究工具。两次操作须指向同一份新的公开工作根。该转换不读取独立评价材料。
+## 用于 ContractEdge 运行系统
+
+以下步骤仅供需要调用系统原生入口的人使用。前面的公开安装、试装和外部方法交接无需安装本节依赖。从新的工作目录固定工具，按 [Linux 部署说明](https://github.com/xuhhhhjie-pixel/contractedge/blob/aadf34a5cc759aeaf04061afcd96d042c21c46bb/docs/DEPLOY_ZH.md) 使用 CPython 3.10、Linux/amd64、glibc ≥ 2.28、Git、curl 和 rootless Docker。工具和依赖目录应在公开工作根之外。数据分支的 `system/` 及漂移的维护分支头均不能替代以下提交。
+
+```bash
+umask 077
+TOOLS="$PWD/../rq1-tools"
+PIN=aadf34a5cc759aeaf04061afcd96d042c21c46bb
+test ! -e "$TOOLS"
+git init --quiet "$TOOLS"
+git -C "$TOOLS" fetch --depth=1 https://github.com/xuhhhhjie-pixel/contractedge.git "$PIN"
+git -C "$TOOLS" checkout --detach FETCH_HEAD
+test "$(git -C "$TOOLS" rev-parse HEAD)" = "$PIN"
+VENV="$PWD/../rq1-venv"
+test ! -e "$VENV"
+python3.10 -m venv "$VENV"
+P="$VENV/bin/python"
+"$P" -m pip install --index-url https://pypi.org/simple --only-binary=:all: --no-deps \
+  --require-hashes -r "$TOOLS/system/release/requirements-linux-amd64-py310.lock"
+"$P" -m pip check
+```
+
+锁文件逐项给出直接和传递依赖的版本与哈希。上述命令显式安装每条锁定记录，避免解析器另选可选依赖版本。保留哈希核验和 `pip check`，任一步失败均应先排查环境。
+
+使用 ContractEdge 自身的运行入口时，先完成三批安装。`stage_public.py` 为 145 个补充案导出新布局，对剩余 5 个原生路由返回 `needs_assets_py`。用上面锁定的系统检出 `TOOLS` 安装这 5 个公开包及研究工具。两次操作须指向同一份新的公开工作根。该转换不读取独立评价材料。
 
 ```bash
 CE_WORK="$PWD/../rq1-public-work"
 python3 -B "$RQ1/stage_public.py" --root "$DATA" --output "$CE_WORK"
-python3 -B "$TOOLS/system/release/assets.py" --root "$CE_WORK" \
+PYTHONPATH="$TOOLS/system/src:$TOOLS/system" \
+  "$P" -B "$TOOLS/system/release/assets.py" --root "$CE_WORK" \
   --case R3-KUSTOMIZE-5940 --case R3-KUSTOMIZE-6237 \
   --case RW-KUBE-STATE-METRICS-2955 --case RW-OTEL-COLLECTOR-10795 \
   --case RW-TEMPO-6435 --with-research-tools
@@ -79,15 +104,7 @@ python3 -B "$TOOLS/system/release/assets.py" --root "$CE_WORK" \
 | 受控增量 `contractedge-rq1-v1-20270101-evaluator.tar.gz` | SHA-256 `0a6fd95f385810f4b69cb821f819bbae92759862065d64582a7998992b1bb29e` |
 | 由固定工具和增量生成的本地管理树 | `8ecd4abbfba5d9daf4901fd3d003a0c3f8a5911c` |
 
-先在独立 Git 检出中固定工具。数据分支的 `system/` 及漂移的维护分支头均不能替代此提交。
-
-```bash
-TOOLS="$PWD/../rq1-tools"
-git clone --branch develop-system --no-checkout https://github.com/xuhhhhjie-pixel/contractedge.git "$TOOLS"
-git -C "$TOOLS" checkout --detach aadf34a5cc759aeaf04061afcd96d042c21c46bb
-```
-
-以下操作只供非 root 评价账号执行。先核对受控归档摘要并安全解包。`PRIVATE` 是仅评价账号可读写的已有私有目录，内含 `rq1-evaluator`。`DEPLOY` 必须是尚不存在的目录。运行前按系统锁定依赖准备 Python 环境。
+以下操作只供非 root 评价账号执行。先核对受控归档摘要并安全解包。`PRIVATE` 是仅评价账号可读写的已有私有目录，内含 `rq1-evaluator`。`DEPLOY` 必须是尚不存在的目录。先在评价侧独立完成上节固定工具与依赖的步骤。无需向生成端传递评价文件。
 
 ```bash
 umask 077
@@ -108,7 +125,8 @@ CID=RW-HELM-CONTROLLER-1411
 python3 -B "$RQ1/stage_evaluation.py" --supplement "$SUP" \
   --output "$PRIVATE/$CID" case --deployment "$DEPLOY" \
   --case "$CID" --evaluation "$ORIGINAL_EVALUATION"
-python3 -B "$DEPLOY/system/release/bind_score_assets.py" --case "$CID" \
+PYTHONPATH="$DEPLOY/system/release:$DEPLOY/system/src:$DEPLOY/system" \
+  "$P" -B "$DEPLOY/system/release/bind_score_assets.py" --case "$CID" \
   --tools "$ORIGINAL_TOOLS" --evaluation "$PRIVATE/$CID" --admin "$ADMIN"
 ```
 
