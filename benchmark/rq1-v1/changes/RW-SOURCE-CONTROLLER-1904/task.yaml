@@ -1,0 +1,7 @@
+schema_version: contractedge.method_task.v1
+requirement: "A Flux OCI HelmRepository that declares only certSecretRef must use the certificate for TLS transport without initiating a registry login; login options are created only when credentials or provider authentication exist.\n\nKeep authentication separate from trust in the registry CA. For valid registry credentials or a valid provider token, request and invoke registry login, including without a custom CA. Login and retrieval must work when registry trust and authentication are both configured. Without a trusted CA, a TLS failure is acceptable, but verification must stay enabled. An unauthenticated pull must not require login. If the configured provider denies authentication, do not log in, send credentials to the registry or retrieve the artifact."
+source_archive: source.tar.gz
+source_root_policy: single-directory root normalization
+task_status: STAGING_SOURCE_TASK; REQUIREMENT_PROVENANCE_AND_SCORER_ACCEPTANCE_PENDING
+observation_limit: Check the stated controller decision only; no downstream cluster
+  convergence is implied.

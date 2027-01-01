@@ -1,0 +1,2 @@
+# Preserve every hashed input byte on checkout.
+* -text

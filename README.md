@@ -17,16 +17,20 @@
 
 ---
 
+> **论文基准 RQ1 v1** · [正式发布](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/contractedge-rq1-v1-20270101) · [安装与核验](benchmark/rq1-v1/README.md) · [逐案变更与复测](benchmark/rq1-v1/CHANGES.md)
+> 三批共 150 案。请使用新版入口装配论文数据。单独运行历史入口会得到旧版任务。
+
 ## 简介
 
 ContractEdge 收集真实开源项目中的**跨工件契约缺陷**：声明（Helm 模板、CRD、配置、外部资源规格等）经过生产执行路径后，与另一个工件的约定被破坏，最终产生可观察的错误结果。每个案例给出自然语言需求、带缺陷的源码和可编辑范围，修复方法只需提交一个补丁；评价方在隔离环境中独立运行隐藏的行为评分，并另行计算与参考修复（GT）的相似度。
 
 - **150 个案例，R1–R5 五类各 30 个**，全部来自真实项目的生产故障边界。
 - **公开与评价严格分离**：模型只看得到公开任务；评分器、GT 和校准材料只发给评价方。
-- **完全可复现**：每个文件、归档和容器镜像都按 SHA-256 固定；所有下载、核验和工作区试装步骤都不调用模型。
+- **版本与核验**。公开任务和评分登记按摘要固定。可离线核对清单和修订边界。重现独立评分还需相应的评价材料与运行环境。
 
 ## 最新动态
 
+- **2027-01-01**　[论文基准 RQ1 v1](benchmark/rq1-v1/README.md) 保持 150 案原序、缺陷源码和种子，修订 5 案公开要求及共 15 案评分包。主行相似度有 146 案具备参考资格。
 - **2026-12-19**　第三批 50 案（第 101–150 位）并入 `main`，150 案公开任务入口齐备。`RW-DAPR-10220` 改为[通用评分包](benchmark/live-score32/README.md#3-安装-dapr-的-go-模块目录)，任何主机按相对布局安装即可评分，不再依赖发布者主机路径。
 - **2026-12-19**　发布 [32 案 Live 评分锁补充包](benchmark/live-score32/README.md)，补齐普通组重跑缺少的评分材料。
 - **2026-12-15**　发布[第三批公开数据](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/baseline-batch3-public-20261215)和 [R3–R5 独立评分包](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r3r5-score-20261215)。
@@ -46,7 +50,7 @@ ContractEdge 收集真实开源项目中的**跨工件契约缺陷**：声明（
 
 共同范围是“声明/事件 → 生产执行路径 → 被破坏的协调关系 → 可观察结果”。五类是本项目的操作性分类，不是 Kubernetes、Helm 或某篇论文规定的标准。完整定义见[分类说明](benchmark/RULES_AND_TAXONOMY.md)。
 
-### 三批发布
+### 三批基础归档
 
 150 案按正式普通组的原顺序分为三批，每批 50 案，可分别安装。
 
@@ -59,6 +63,19 @@ ContractEdge 收集真实开源项目中的**跨工件契约缺陷**：声明（
 清单逐案登记公开文件的大小、权限和 SHA-256，以及案序、种子、运行镜像和可编辑范围。第三批中有 8 案的实际登记输入与旧索引不同，差异列在 [index-differences.json](benchmark/baseline-batch3/index-differences.json)。
 
 ## 快速开始
+
+论文数据请固定标签 `contractedge-rq1-v1-20270101`。以下示例核对所有清单并安装第一批，安装其他批次可将两处批号换成 2 或 3。使用空的新目录。完整说明见[论文版安装与核验](benchmark/rq1-v1/README.md)。
+
+```bash
+git clone --branch contractedge-rq1-v1-20270101 --depth 1 https://github.com/xuhhhhjie-pixel/contractedge.git contractedge-rq1
+cd contractedge-rq1
+(cd benchmark/rq1-v1 && sha256sum --quiet --strict -c SHA256SUMS)
+python3 -B benchmark/rq1-v1/audit_release.py
+python3 -B benchmark/rq1-v1/ce_rq1.py fetch --batch 1 --root ../rq1-data
+python3 -B benchmark/rq1-v1/ce_rq1.py verify --batch 1 --root ../rq1-data
+```
+
+### 复现修订前的历史版本
 
 环境要求：Linux/amd64、rootless Docker、git、Python 3.10 及以上（推荐 3.12）。以下命令在仓库根目录执行，只下载并核验公开材料、试装工作区，**不调用任何模型，也不运行正式评分**。
 
@@ -97,12 +114,12 @@ python3 -B benchmark/baseline-batch3/ce3.py smoke  --batch 3
 
 ## 评测
 
-正式评分由评价方在提交补丁后独立执行，包含两个指标：
+论文版以[评价版本清单](benchmark/rq1-v1/evaluation.json)与[逐案登记](benchmark/rq1-v1/evaluation.jsonl)为准。评价方在候选封存后分别报告以下两项。
 
 1. **行为评分**：在隔离容器中构建并运行隐藏判定，结果为 `PASS`、`SEMANTIC_FAIL`、`BUILD_FAIL`、`INVALID_PATCH` 等；`INFRA_ERROR` 表示评分环境问题，不构成结论。
-2. **GT 相似度**：与参考修复比较的离线行级相似度，见 [R3–R5 GT 发布](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/r3r5-gt-20261216)。
+2. **GT 相似度**：论文版单独报告符合条件的参考补丁与封存候选的行级 P/R/F1。4 个无适用参考的位置保留缺失原因，行为评价仍保留 150 案。
 
-评价侧材料按类别分别发布，只交给评价方：
+以下历史材料是原版评分来源。论文版另需[受控增量与绑定核验](benchmark/rq1-v1/README.md#独立评价)，旧包单独使用无法复现变更后的判据。
 
 | 范围 | 评价侧材料 |
 |---|---|
@@ -118,6 +135,7 @@ python3 -B benchmark/baseline-batch3/ce3.py smoke  --batch 3
 
 | 标签 | 用途 |
 |---|---|
+| [`contractedge-rq1-v1-20270101`](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/contractedge-rq1-v1-20270101) | 论文版任务与评价清单、修订包、验收工具 |
 | [`baseline100-public-20261214`](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/baseline100-public-20261214) | 第一、二批公开任务与离线镜像 |
 | [`baseline-batch3-public-20261215`](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/baseline-batch3-public-20261215) | 第三批公开任务与离线镜像 |
 | [`live-score32-20261219`](https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/live-score32-20261219) | 32 案评分锁原件与间接依赖 |
@@ -165,6 +183,7 @@ GitHub Release 单个附件必须小于 2 GiB，较大的包会分卷。下载�
 ```text
 contractedge/
 ├── benchmark/
+│   ├── rq1-v1/             论文版入口、公开修订与评价版本清单
 │   ├── baseline100/        第一、二批清单与 ce100.py（下载、核验、试装）
 │   ├── baseline-batch3/    第三批清单与 ce3.py
 │   ├── live-score32/       32 案评分锁补充工具（评价侧），含通用 Dapr 评分包
@@ -184,13 +203,14 @@ contractedge/
 
 ## 引用
 
-如在研究中使用 ContractEdge，请引用本仓库：
+如使用论文基准，请同时报告标签 `contractedge-rq1-v1-20270101`、实际数据提交、评价清单摘要与实验配置。历史实验请引用各自的冻结版本。
 
 ```bibtex
-@misc{contractedge2026,
+@misc{contractedgeRQ1v1,
   title        = {ContractEdge: A Benchmark of Real Cross-Artifact Contract Defects in Cloud-Native Declarative Deployment and Configuration},
-  year         = {2026},
-  howpublished = {\url{https://github.com/xuhhhhjie-pixel/contractedge}}
+  year         = {2027},
+  note         = {Benchmark release contractedge-rq1-v1-20270101},
+  howpublished = {\url{https://github.com/xuhhhhjie-pixel/contractedge/releases/tag/contractedge-rq1-v1-20270101}}
 }
 ```
 

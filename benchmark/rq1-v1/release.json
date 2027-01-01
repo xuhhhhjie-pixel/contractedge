@@ -1,0 +1,72 @@
+{
+  "base_commit": "a8475166055df09f5ffbebd8548719d5143ea957",
+  "case_count": 150,
+  "cases_sha256": "b184d16cde557a7dd3f2609b9c1f5f04b4a1112e027e78f5f4714c0941d71896",
+  "changes": {
+    "R3-GARDEN-6713": {
+      "addendum": "A manifest may also contain an annotation whose variable is unavailable during partial resolution. This must not prevent rendering the known resource name, host and backend Service name. The representation of that unrelated annotation is outside the task. Preserve static resources.",
+      "field_sha256": "7718906e53bb7b48c94891ebbc775d81542e6a45e5f2417bfb6f5abd2b8fc829",
+      "file": "requirement.md",
+      "revised_manifest_sha256": "ab8763b089c94b2e16bd9f618c106932dbf327ec14014a9fdd48d579eb301d97",
+      "source_sha256": "dd0a3cea64f4231eb30bdff5da8d7856de6fd26fee4046614f9a5fe4ef06da76",
+      "task_manifest_sha256": "938194450e05408f8098fa6a094e4394b8e6a737ed407e2fd507bc5a4da21f65"
+    },
+    "R4-PROVIDER-AWS-2214": {
+      "addendum": "Read the declared bucket and keep the distinction between equivalent and different logging configurations. The same bucket may be read more than once if responses are stable. Reads of unrelated buckets, or suppressing a difference in an explicit grant or the log prefix, are incorrect. Behavior under changing provider responses is outside this task.",
+      "field_sha256": "e249c2bb4032888ea17b6af8f682d8f7737312e23d01ef78d55a0f9bf53992eb",
+      "file": "requirement.md",
+      "revised_manifest_sha256": "c10694b803aa68b42ec8e3bf323f138b17aeae0cbab3c6b6e1356868124eabb7",
+      "source_sha256": "c7b3a18919a45a9add967a7abe2756bc68704e13f8ca48027fdedab751d2ea18",
+      "task_manifest_sha256": "a0f1ad135ea212bc96445937d73ea09bb89678a6a5f67f5475a94bc554bc2cd9"
+    },
+    "RW-DAPR-9173": {
+      "addendum": "In this benchmark, peer identities are limited to the three scheduler replica hostnames under the configured namespace and DNS suffix. The requested, signed and accepted DNS name sets must contain all three and no additional names. Order is immaterial. Each peer must verify its counterpart's hostname and certificate, with mutual TLS enabled and no verification bypass. The embedded peers must establish a working quorum and commit and read data.",
+      "field_sha256": "f2e6049bf8538bd198034dc98bda36364757ecf5f1746c68b1878d09f1dd8725",
+      "file": "task.yaml",
+      "revised_manifest_sha256": "77acc192462762dc8909abc78825232f710b5163c19e8db9a8d44f30c2a619df",
+      "source_sha256": "5dd04505e82e1280c0ce3f22a98ab339b4e7271dc5b09ea6ed0ca506cfc83031",
+      "task_manifest_sha256": "067c4c90577fd2c90dfe7bb181bb2f9e530cf35c743eeb934da4c008574e6538"
+    },
+    "RW-HELM-CONTROLLER-1411": {
+      "addendum": "With release tests disabled, the success reason on both Ready and Released must reflect the release action. Use InstallSucceeded after an installation and UpgradeSucceeded after an upgrade, including recovery from the corresponding stale failure. Preserve an already healthy release. A successful release must not report unfinished reconciliation, a stall or a remaining failure. Unrelated healthy conditions are allowed.",
+      "field_sha256": "c78dc41b978e14a3e333ba99dd816cb63ca1e864d00ccc6ada434a168d81b39e",
+      "file": "task.yaml",
+      "revised_manifest_sha256": "29bbbcce3db8eaf89ee09c40737376504f7591ad075798a64374ecec5ae1895a",
+      "source_sha256": "d4e63b257089db64430e7c7233b192301248fc2984d36ea4806c543ca2dce2b1",
+      "task_manifest_sha256": "10c0b36ce028317e375d7ac0b86db9eaef90bfff8df0273f5e21dd5b98391c53"
+    },
+    "RW-SOURCE-CONTROLLER-1904": {
+      "addendum": "Keep authentication separate from trust in the registry CA. For valid registry credentials or a valid provider token, request and invoke registry login, including without a custom CA. Login and retrieval must work when registry trust and authentication are both configured. Without a trusted CA, a TLS failure is acceptable, but verification must stay enabled. An unauthenticated pull must not require login. If the configured provider denies authentication, do not log in, send credentials to the registry or retrieve the artifact.",
+      "field_sha256": "3d625ba6974d3893bebd44eb98ee4938ba50fed1651495f0e47f148d08a456b3",
+      "file": "task.yaml",
+      "revised_manifest_sha256": "827b035403a6d21174811d428b8b764fd5d35c0f3e7c93674fa04a6ec5cf9aef",
+      "source_sha256": "5ba712973a002ce9c04089c4235ab968cd487bf30f9be088e8ee162885002922",
+      "task_manifest_sha256": "888f8678ee17a59db2073ae1f85aa6663d4c4cf61ead17722b2e3045f7554c07"
+    }
+  },
+  "lineage": "c23f3baab3e1e59371912b6f783ddbbc37e969e4",
+  "original_roster_sha256": "0344ada9d8a51009057f5fdc7b661c2d828e3b21b4f54489d7e847fbe9f36746",
+  "schema": "contractedge.public.rq1.v1",
+  "sources": [
+    {
+      "batches": [
+        1,
+        2
+      ],
+      "index_sha256": "c177c14e775ae4dba7275d25bd6acb00a858d5144c7982b6993da13068ac7fff",
+      "module": "baseline100/ce100.py",
+      "module_sha256": "72a6dbb053e19f030c78dc540ca8b3a9d8e19a1b35cb32c6e7e37b8fa8153925",
+      "tag": "baseline100-public-20261214"
+    },
+    {
+      "batches": [
+        3
+      ],
+      "index_sha256": "0063d9df101b1def96027c8fcac06611392a79f3f870cb423e8d57b008f4eb6a",
+      "module": "baseline-batch3/ce3.py",
+      "module_sha256": "c3d805f4cca331db23376b62335672b66b5f5a2dee3b6ddba6298dd11dceffe5",
+      "tag": "baseline-batch3-public-20261215"
+    }
+  ],
+  "tag": "contractedge-rq1-v1-20270101"
+}
